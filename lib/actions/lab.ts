@@ -48,6 +48,7 @@ const rackInput = z.object({
   depthMm: z.number().positive().max(3000).nullable().optional(),
   purposeMarkdown: z.string().max(20000).default(""),
   zoneId: z.string().nullable().optional(),
+  imageId: z.string().nullable().optional(),
   isPublic: z.boolean(),
 });
 
@@ -66,6 +67,7 @@ export const saveRack = adminAction(
       depthMm: input.depthMm ?? null,
       purposeMarkdown: input.purposeMarkdown,
       zoneId: input.zoneId ?? null,
+      imageId: input.imageId ?? null,
       isPublic: input.isPublic,
       updatedAt: new Date(),
     };

@@ -769,6 +769,19 @@ function RackDetails({
         <Badge>{rack.devices.length} devices</Badge>
       </div>
 
+      {rack.imageId && (
+        <figure className="relative w-full overflow-hidden rounded-md border border-hairline bg-surface-2 aspect-4/3">
+          {/* eslint-disable-next-line @next/next/no-img-element -- served from
+              this instance's own upload route; the optimiser adds nothing. */}
+          <img
+            src={`/api/media/${rack.imageId}/large`}
+            alt={`${rack.name}`}
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        </figure>
+      )}
+
       {rack.purposeMarkdown && (
         <p className="text-xs text-ink-secondary leading-relaxed whitespace-pre-line">
           {rack.purposeMarkdown}

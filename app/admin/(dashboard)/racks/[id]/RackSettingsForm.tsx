@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Field, FieldGroup, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
 import { Notice, SectionHeading } from "@/components/ui/Primitives";
+import { RackImagePicker } from "@/components/editor/RackImagePicker";
 
 /**
  * Rack properties.
@@ -48,6 +49,7 @@ export function RackSettingsForm({
     depthMm: rack?.depthMm ?? null,
     purposeMarkdown: rack?.purposeMarkdown ?? "",
     zoneId: rack?.zoneId ?? null,
+    imageId: rack?.imageId ?? null,
     isPublic: rack?.isPublic ?? true,
   }));
 
@@ -294,6 +296,12 @@ export function RackSettingsForm({
               rows={5}
               value={draft.purposeMarkdown}
               onChange={(e) => set("purposeMarkdown", e.target.value)}
+            />
+          </Field>
+          <Field label="Photograph" htmlFor="r-image" hint="Optional.">
+            <RackImagePicker
+              value={draft.imageId}
+              onChange={(imageId) => set("imageId", imageId)}
             />
           </Field>
           <Toggle

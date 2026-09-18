@@ -94,12 +94,16 @@
   --vr-border: oklch(0.88 0.007 250);
   --vr-border-strong: oklch(0.78 0.01 250);
 
-  --vr-rail: oklch(0.74 0.006 260);
-  --vr-rail-hole: oklch(0.56 0.008 260);
-  --vr-chassis: oklch(0.87 0.005 255);
-  --vr-chassis-alt: oklch(0.83 0.005 255);
-  --vr-chassis-edge: oklch(0.96 0.003 255);
-  --vr-chassis-vent: oklch(0.72 0.006 255);
+  /* Equipment needs to read as solid objects against a white rack, so the
+     chassis sits further from the surface than a straight inversion of the
+     dark values would put it, and the lit top edge is pulled back — at these
+     lightnesses a bright bevel just dissolves the box into the background. */
+  --vr-rail: oklch(0.72 0.006 260);
+  --vr-rail-hole: oklch(0.5 0.008 260);
+  --vr-chassis: oklch(0.81 0.006 255);
+  --vr-chassis-alt: oklch(0.74 0.007 255);
+  --vr-chassis-edge: oklch(0.9 0.004 255);
+  --vr-chassis-vent: oklch(0.61 0.008 255);
 
   --vr-text: oklch(0.22 0.014 250);
   --vr-text-secondary: oklch(0.42 0.012 250);
