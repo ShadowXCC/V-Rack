@@ -190,6 +190,30 @@ export function findFreeRun(
 }
 
 /**
+ * The tallest device that would fit anchored at `uStart`, or 0 if nothing
+ * fits there at all.
+ *
+ * The editor asks this before offering the catalogue: clicking a single free
+ * unit under a 2U server has to stop offering 2U servers, and the notice above
+ * the palette needs a number to put in "1U free here".
+ */
+export function freeRunAt(
+  rack: Pick<LabRack, "uHeight" | "formFactor">,
+  occupancy: OccupancyMap,
+  uStart: number,
+  placement: Omit<Placement, "uStart" | "uHeight">,
+): number {
+  let fits = 0;
+  for (let uHeight = 1; uHeight <= rack.uHeight - uStart + 1; uHeight++) {
+    if (!checkPlacement(rack, occupancy, { ...placement, uStart, uHeight }).ok) {
+      break;
+    }
+    fits = uHeight;
+  }
+  return fits;
+}
+
+/**
  * Snaps a pointer offset to the nearest rack unit. `offsetU` is how far the
  * top of the dragged device is from the top of the rack, in fractional units.
  */

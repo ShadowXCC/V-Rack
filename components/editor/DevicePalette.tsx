@@ -28,6 +28,13 @@ export interface DevicePaletteProps {
   onPick: (model: CatalogModel | null, typeSlug: string) => void;
   targetLabel?: string;
   disabled?: boolean;
+  /**
+   * Whether a device of this size would fit at the unit being added to. Left
+   * out when nothing is targeted, in which case everything stays pickable.
+   */
+  fitsAt?: (uHeight: number, widthFraction: string) => boolean;
+  /** The targeted unit, for explaining why an entry is greyed out. */
+  targetUnit?: number | null;
 }
 
 export function DevicePalette({
@@ -35,8 +42,16 @@ export function DevicePalette({
   onPick,
   targetLabel,
   disabled,
+  fitsAt,
+  targetUnit,
 }: DevicePaletteProps) {
   const [query, setQuery] = React.useState("");
+
+  // A pick that cannot work is better greyed out than refused after the click.
+  function tooBig(uHeight: number, widthFraction: string): string | null {
+    if (!fitsAt || fitsAt(uHeight, widthFraction)) return null;
+    return `${uHeight}U does not fit at U${targetUnit}`;
+  }
 
   const results = React.useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -96,11 +111,14 @@ export function DevicePalette({
                 {DEVICE_GROUP_LABELS[group]}
               </h3>
               <ul className="flex flex-col gap-1">
-                {list.map((model) => (
+                {list.map((model) => {
+                  const blocked = tooBig(model.uHeight, model.widthFraction);
+                  return (
                   <li key={model.slug}>
                     <button
                       type="button"
-                      disabled={disabled}
+                      disabled={disabled || blocked != null}
+                      title={blocked ?? undefined}
                       onClick={() => onPick(model, model.typeSlug)}
                       className={cn(
                         "w-full text-left rounded border border-hairline bg-surface-2/50 px-2 py-1.5",
@@ -119,16 +137,21 @@ export function DevicePalette({
                           {model.model}
                         </span>
                         {model.uHeight > 0 && (
-                          <span className="text-[10px] font-mono text-ink-muted shrink-0">
+                          <span
+                            className={cn(
+                              "text-[10px] font-mono shrink-0",
+                              blocked ? "text-danger" : "text-ink-muted",
+                            )}
+                          >
                             {model.uHeight}U
                           </span>
                         )}
                       </span>
                       <span className="flex items-center gap-1.5 mt-0.5 pl-[18px]">
                         <span className="text-[10px] text-ink-muted truncate">
-                          {model.vendor}
+                          {blocked ?? model.vendor}
                         </span>
-                        {model.powerIdleW != null && (
+                        {!blocked && model.powerIdleW != null && (
                           <span className="text-[10px] text-ink-muted/70 font-mono shrink-0">
                             {model.powerIdleW} W
                           </span>
@@ -136,7 +159,8 @@ export function DevicePalette({
                       </span>
                     </button>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </section>
           );
@@ -157,27 +181,35 @@ export function DevicePalette({
             Start blank and fill in your own specifications.
           </p>
           <ul className="grid grid-cols-2 gap-1">
-            {Object.values(DEVICE_TYPES).map((type) => (
-              <li key={type.slug}>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => onPick(null, type.slug)}
-                  className={cn(
-                    "w-full flex items-center gap-1.5 rounded border border-hairline px-1.5 py-1",
-                    "text-[11px] text-ink-secondary hover:border-accent/50 hover:text-ink transition-colors",
-                    "disabled:opacity-50 disabled:pointer-events-none",
-                  )}
-                >
-                  <Icon
-                    name={iconForDeviceType(type.slug)}
-                    size={11}
-                    className="shrink-0"
-                  />
-                  <span className="truncate">{type.label}</span>
-                </button>
-              </li>
-            ))}
+            {Object.values(DEVICE_TYPES).map((type) => {
+              // A generic device arrives at its type's default height, which is
+              // what has to fit — the inspector can resize it afterwards.
+              const blocked = type.consumesU
+                ? tooBig(type.defaultUHeight, "full")
+                : null;
+              return (
+                <li key={type.slug}>
+                  <button
+                    type="button"
+                    disabled={disabled || blocked != null}
+                    title={blocked ?? undefined}
+                    onClick={() => onPick(null, type.slug)}
+                    className={cn(
+                      "w-full flex items-center gap-1.5 rounded border border-hairline px-1.5 py-1",
+                      "text-[11px] text-ink-secondary hover:border-accent/50 hover:text-ink transition-colors",
+                      "disabled:opacity-50 disabled:pointer-events-none",
+                    )}
+                  >
+                    <Icon
+                      name={iconForDeviceType(type.slug)}
+                      size={11}
+                      className="shrink-0"
+                    />
+                    <span className="truncate">{type.label}</span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </section>
 

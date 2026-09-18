@@ -4,6 +4,7 @@ import {
   checkPlacement,
   consumesUnits,
   findFreeRun,
+  freeRunAt,
   railLabel,
   topOffsetToUStart,
   uStartToTopOffset,
@@ -152,6 +153,60 @@ describe("rack unit occupancy", () => {
         face: "both",
       }),
     ).toBeNull();
+  });
+});
+
+describe("how much room a unit has", () => {
+  const full = { widthFraction: "full" as const, face: "both" as const };
+
+  // The reported bug: a 1U gap under a 2U server accepted a second 2U server,
+  // because nothing asked how tall the gap actually was.
+  it("stops at the device above it", () => {
+    const occupancy = buildOccupancy([
+      device({ id: "console", uStart: 8, uHeight: 1 }),
+      device({ id: "r730xd", uStart: 10, uHeight: 2 }),
+    ]);
+    expect(freeRunAt(rack, occupancy, 9, full)).toBe(1);
+  });
+
+  it("runs to the top of the rack when nothing is above", () => {
+    expect(freeRunAt(rack, buildOccupancy([]), 9, full)).toBe(4);
+    expect(freeRunAt(rack, buildOccupancy([]), 1, full)).toBe(12);
+  });
+
+  it("is zero on an occupied unit", () => {
+    const occupancy = buildOccupancy([
+      device({ id: "a", uStart: 4, uHeight: 2 }),
+    ]);
+    expect(freeRunAt(rack, occupancy, 4, full)).toBe(0);
+    expect(freeRunAt(rack, occupancy, 5, full)).toBe(0);
+  });
+
+  it("is zero outside the rack", () => {
+    expect(freeRunAt(rack, buildOccupancy([]), 13, full)).toBe(0);
+    expect(freeRunAt(rack, buildOccupancy([]), 0, full)).toBe(0);
+  });
+
+  it("ignores a neighbour that shares the unit without blocking it", () => {
+    // Half-width beside half-width, and rear-only under a front-only
+    // candidate: neither takes room the candidate needs, so neither shortens
+    // the run compared with an empty rack.
+    const empty = buildOccupancy([]);
+
+    const halfRight = { widthFraction: "half-right" as const, face: "both" as const };
+    const halves = buildOccupancy([
+      device({ id: "a", uStart: 3, widthFraction: "half-left" }),
+    ]);
+    expect(freeRunAt(rack, halves, 3, halfRight)).toBe(
+      freeRunAt(rack, empty, 3, halfRight),
+    );
+
+    const front = { widthFraction: "full" as const, face: "front" as const };
+    const rear = buildOccupancy([device({ id: "b", uStart: 6, face: "rear" })]);
+    expect(freeRunAt(rack, rear, 6, front)).toBe(freeRunAt(rack, empty, 6, front));
+
+    // ...but it does block a device that wants both faces.
+    expect(freeRunAt(rack, rear, 6, full)).toBe(0);
   });
 });
 

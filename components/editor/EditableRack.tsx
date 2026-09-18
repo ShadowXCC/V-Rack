@@ -3,7 +3,13 @@
 import * as React from "react";
 import { deviceType } from "@/lib/specs/deviceTypes";
 import { asWidthFraction } from "@/lib/specs/deviceTypes";
-import { railLabel, uStartToTopOffset, widthBounds } from "@/lib/editor/occupancy";
+import {
+  buildOccupancy,
+  checkPlacement,
+  railLabel,
+  uStartToTopOffset,
+  widthBounds,
+} from "@/lib/editor/occupancy";
 import { useRackDrag } from "@/lib/editor/useRackDrag";
 import type { LabRack } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
@@ -60,13 +66,22 @@ export function EditableRack({
       (device.face === "both" || device.face === face),
   );
 
-  const occupied = new Set<number>();
-  for (const device of visible) {
-    if (device.uStart == null) continue;
-    for (let u = device.uStart; u < device.uStart + device.uHeight; u++) {
-      occupied.add(u);
-    }
-  }
+  // Whether a unit can take anything at all, asked the same way the server
+  // asks it. A per-unit set of its own would drift: it would miss that a
+  // rear-only PDU blocks a both-faces device, and that two half-width switches
+  // can share a unit. The probe is the smallest standard device, so a unit that
+  // fails it has no room for anything.
+  const occupancy = React.useMemo(
+    () => buildOccupancy(rack.devices),
+    [rack.devices],
+  );
+  const isFree = (uStart: number) =>
+    checkPlacement(rack, occupancy, {
+      uStart,
+      uHeight: 1,
+      widthFraction: "full",
+      face: "both",
+    }).ok;
 
   return (
     <div className="flex flex-col items-center gap-2">
@@ -75,7 +90,7 @@ export function EditableRack({
         <div className="shrink-0 relative" style={{ width: Math.max(18, uPx * 0.8) }}>
           {rows.map((_, i) => {
             const label = railLabel(rack, i);
-            const free = !occupied.has(label);
+            const free = isFree(label);
             return (
               <div
                 key={i}
@@ -86,6 +101,9 @@ export function EditableRack({
                   <button
                     type="button"
                     onClick={() => onAddAt(label)}
+                    // Without this the button announces as just its number,
+                    // which says nothing about what pressing it does.
+                    aria-label={`Add a device at U${label}`}
                     title={`Add a device at U${label}`}
                     className="group flex items-center gap-0.5 rounded px-0.5 text-ink-muted/60 hover:text-accent transition-colors"
                   >
@@ -128,7 +146,7 @@ export function EditableRack({
             <div className="relative shrink-0" style={{ width: geo.bodyWidthPx }}>
               {rows.map((_, i) => {
                 const label = railLabel(rack, i);
-                const free = !occupied.has(label);
+                const free = isFree(label);
                 return (
                   <button
                     key={i}

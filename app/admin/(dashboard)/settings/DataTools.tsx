@@ -68,8 +68,14 @@ export function DataTools({
       startTransition(async () => {
         const result = await importLab({ json, applySettings: false });
         if (result.ok) {
+          const { racks, devices, unplaced } = result.data;
           setMessage(
-            `Imported ${result.data.racks} racks and ${result.data.devices} devices. The previous lab was saved to the timeline first.`,
+            `Imported ${racks} racks and ${devices} devices. The previous lab ` +
+              `was saved to the timeline first.` +
+              (unplaced > 0
+                ? ` ${unplaced} device${unplaced === 1 ? "" : "s"} overlapped ` +
+                  `something and came in unmounted — give ${unplaced === 1 ? "it" : "them"} a position in the rack editor.`
+                : ""),
           );
           router.refresh();
         } else {

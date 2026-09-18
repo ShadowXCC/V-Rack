@@ -11,7 +11,14 @@ import {
   workloads,
   zones,
 } from "@/db/schema";
+import {
+  buildOccupancy,
+  checkPlacement,
+  consumesUnits,
+  type OccupancyMap,
+} from "@/lib/editor/occupancy";
 import { updateSettings } from "@/lib/settings";
+import { asWidthFraction } from "@/lib/specs/deviceTypes";
 import type { LabContent, LabFile } from "./labFile";
 
 /**
@@ -42,6 +49,65 @@ export interface ApplyResult {
   ports: number;
   cables: number;
   workloads: number;
+  /** Devices that arrived overlapping and came in unmounted instead. */
+  unplaced: number;
+}
+
+/**
+ * Finds devices in a lab file whose rack position collides with another.
+ *
+ * A file can predate the placement rules, or have been edited by hand, and a
+ * failed restore would be far worse than an imperfect one — so an offender
+ * loses its position rather than the whole import. It still arrives, still
+ * keeps its ports and specs, and the caller reports how many need re-mounting.
+ */
+function unplaceableDevices(content: LabContent): Set<string> {
+  const byRack = new Map<string, LabContent["devices"]>();
+  for (const device of content.devices) {
+    if (!device.rackId) continue;
+    const list = byRack.get(device.rackId) ?? [];
+    list.push(device);
+    byRack.set(device.rackId, list);
+  }
+
+  const unplaceable = new Set<string>();
+  for (const [rackId, list] of byRack) {
+    const rack = content.racks.find((r) => r.id === rackId);
+    if (!rack) continue;
+
+    // Built up one device at a time so the first device to claim a unit keeps
+    // it and only the later arrival is unmounted.
+    const occupancy: OccupancyMap = new Map();
+    for (const device of list) {
+      const placement = {
+        id: device.id,
+        typeSlug: device.typeSlug,
+        mountStyle: device.mountStyle,
+        parentDeviceId: device.parentDeviceId ?? null,
+        uStart: device.uStart ?? null,
+        uHeight: device.uHeight,
+        widthFraction: asWidthFraction(device.widthFraction),
+        face: device.face,
+      };
+      if (!consumesUnits(placement) || placement.uStart == null) continue;
+
+      const result = checkPlacement(rack, occupancy, {
+        uStart: placement.uStart,
+        uHeight: placement.uHeight,
+        widthFraction: placement.widthFraction,
+        face: placement.face,
+        deviceId: placement.id,
+      });
+      if (!result.ok) {
+        unplaceable.add(device.id);
+        continue;
+      }
+      for (const [cell, id] of buildOccupancy([placement])) {
+        occupancy.set(cell, id);
+      }
+    }
+  }
+  return unplaceable;
 }
 
 export async function applyLabFile(
@@ -49,6 +115,7 @@ export async function applyLabFile(
   options: ApplyOptions = {},
 ): Promise<ApplyResult> {
   const content = file.lab;
+  const unplaceable = unplaceableDevices(content);
 
   // Written as a synchronous better-sqlite3 transaction: SQLite gives us a real
   // all-or-nothing restore for free, and a partially applied lab would be far
@@ -119,7 +186,7 @@ export async function applyLabFile(
             vendor: d.vendor,
             model: d.model,
             mountStyle: d.mountStyle,
-            uStart: d.uStart ?? null,
+            uStart: unplaceable.has(d.id) ? null : d.uStart ?? null,
             uHeight: d.uHeight,
             face: d.face,
             widthFraction: d.widthFraction,
@@ -265,6 +332,7 @@ export async function applyLabFile(
     ports: content.ports.length,
     cables: content.cables.length,
     workloads: content.workloads.length,
+    unplaced: unplaceable.size,
   };
 }
 

@@ -17,7 +17,13 @@ import {
   WIDTH_FRACTIONS,
 } from "@/lib/specs/deviceTypes";
 import { RACK_FORM_FACTOR_SLUGS, rackFormFactor } from "@/lib/specs/rackTypes";
-import { buildOccupancy, checkPlacement, findFreeRun } from "@/lib/editor/occupancy";
+import {
+  buildOccupancy,
+  checkPlacement,
+  consumesUnits,
+  findFreeRun,
+  type PlacementCandidate,
+} from "@/lib/editor/occupancy";
 
 /**
  * Every write the config tool performs.
@@ -73,6 +79,41 @@ export const saveRack = adminAction(
     };
 
     if (input.id) {
+      // Shrinking a rack past what is mounted in it would leave devices
+      // hanging off the top. Only a shrink is checked: a rack that is already
+      // too short for its contents still has to be editable to be fixed.
+      const existing = await db
+        .select()
+        .from(racks)
+        .where(eq(racks.id, input.id))
+        .get();
+      const hanging =
+        existing && input.uHeight < existing.uHeight
+          ? (
+              await db
+                .select()
+                .from(devices)
+                .where(eq(devices.rackId, input.id))
+                .all()
+            ).filter(
+              (device) =>
+                consumesUnits(device) &&
+                device.uStart != null &&
+                device.uStart + device.uHeight - 1 > input.uHeight,
+            )
+          : [];
+      const [first, ...rest] = hanging;
+      if (first) {
+        const who =
+          rest.length === 0
+            ? `${first.name} is mounted at U${first.uStart}`
+            : `${first.name} and ${rest.length} other` +
+              `${rest.length > 1 ? "s are" : " is"} mounted above it`;
+        throw new Error(
+          `${input.uHeight}U is not tall enough — ${who}. Move it down first.`,
+        );
+      }
+
       await db.update(racks).set(values).where(eq(racks.id, input.id));
     } else {
       const count = await db
@@ -122,6 +163,59 @@ export const reorderRacks = adminAction(
 /* Devices                                                                    */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * The placement guard every rack write shares.
+ *
+ * Adding, moving and editing a device all have to answer the same question, and
+ * an add path that answered it differently is how two devices ended up sharing
+ * a unit — so there is one implementation and all three go through it.
+ *
+ * Throws on a bad placement; `adminAction` turns that into the error the editor
+ * renders.
+ */
+async function assertPlacement(
+  rackId: string,
+  candidate: PlacementCandidate,
+): Promise<void> {
+  const rack = await db.select().from(racks).where(eq(racks.id, rackId)).get();
+  if (!rack) throw new Error("That rack no longer exists.");
+
+  const siblings = await db
+    .select()
+    .from(devices)
+    .where(eq(devices.rackId, rackId))
+    .all();
+
+  const result = checkPlacement(
+    rack,
+    buildOccupancy(siblings, candidate.deviceId),
+    candidate,
+  );
+  if (result.ok) return;
+
+  // "That position is taken" leaves the user hunting for what took it, so name
+  // the offender and where it sits.
+  if (result.problem === "occupied") {
+    const blockers = result.collidesWith.flatMap((id) => {
+      const hit = siblings.find((sibling) => sibling.id === id);
+      return hit ? [hit] : [];
+    });
+    const [first, ...rest] = blockers;
+    if (first) {
+      const who =
+        rest.length === 0
+          ? `${first.name} is already at U${first.uStart}`
+          : `${first.name} and ${rest.length} other` +
+            `${rest.length > 1 ? "s are" : " is"} already in the way`;
+      throw new Error(
+        `A ${candidate.uHeight}U device won't fit at U${candidate.uStart} — ${who}.`,
+      );
+    }
+  }
+
+  throw new Error(result.message ?? "That position is not free.");
+}
+
 const deviceInput = z.object({
   id: z.string().optional(),
   rackId: z.string().nullable(),
@@ -161,30 +255,13 @@ export const saveDevice = adminAction(
     // Placement is re-validated on the server: the editor prevents a bad drop,
     // but the action has to assume the request did not come from the editor.
     if (input.rackId && input.mountStyle === "rackmount" && input.uStart != null) {
-      const rack = await db
-        .select()
-        .from(racks)
-        .where(eq(racks.id, input.rackId))
-        .get();
-      if (!rack) throw new Error("That rack no longer exists.");
-
-      const siblings = await db
-        .select()
-        .from(devices)
-        .where(eq(devices.rackId, input.rackId))
-        .all();
-
-      const occupancy = buildOccupancy(siblings, id);
-      const result = checkPlacement(rack, occupancy, {
+      await assertPlacement(input.rackId, {
         uStart: input.uStart,
         uHeight: input.uHeight,
         widthFraction: input.widthFraction,
         face: input.face,
         deviceId: id,
       });
-      if (!result.ok) {
-        throw new Error(result.message ?? "That position is not free.");
-      }
     }
 
     const values = {
@@ -264,22 +341,38 @@ export const addDeviceFromCatalog = adminAction(
         ? "rackmount"
         : type.defaultMountStyle;
 
+    const widthFraction = model?.widthFraction ?? "full";
+
     let uStart = input.uStart ?? null;
-    if (input.rackId && mountStyle === "rackmount" && uStart == null) {
-      const rack = await db
-        .select()
-        .from(racks)
-        .where(eq(racks.id, input.rackId))
-        .get();
-      if (rack) {
-        const siblings = await db
+    if (input.rackId && mountStyle === "rackmount") {
+      if (uStart == null) {
+        // No unit asked for: drop it in the lowest run tall enough.
+        const rack = await db
           .select()
-          .from(devices)
-          .where(eq(devices.rackId, input.rackId))
-          .all();
-        uStart = findFreeRun(rack, buildOccupancy(siblings), {
+          .from(racks)
+          .where(eq(racks.id, input.rackId))
+          .get();
+        if (rack) {
+          const siblings = await db
+            .select()
+            .from(devices)
+            .where(eq(devices.rackId, input.rackId))
+            .all();
+          uStart = findFreeRun(rack, buildOccupancy(siblings), {
+            uHeight,
+            widthFraction,
+            face: "both",
+          });
+        }
+      } else {
+        // A unit was asked for, so honour it or refuse — quietly moving the
+        // device somewhere else would be worse than saying it does not fit.
+        // The values checked here are the ones written below, so the check
+        // cannot disagree with what lands in the row.
+        await assertPlacement(input.rackId, {
+          uStart,
           uHeight,
-          widthFraction: model?.widthFraction ?? "full",
+          widthFraction,
           face: "both",
         });
       }
@@ -298,7 +391,7 @@ export const addDeviceFromCatalog = adminAction(
       uStart,
       uHeight,
       face: "both",
-      widthFraction: model?.widthFraction ?? "full",
+      widthFraction,
       powerIdleW: model?.powerIdleW ?? null,
       powerMaxW: model?.powerMaxW ?? null,
       specs: model?.defaultSpecs ?? emptySpecs(type.specKind),
@@ -354,27 +447,13 @@ export const moveDevice = adminAction(
     const face = input.face ?? device.face;
 
     if (input.rackId && input.uStart != null) {
-      const rack = await db
-        .select()
-        .from(racks)
-        .where(eq(racks.id, input.rackId))
-        .get();
-      if (!rack) throw new Error("That rack no longer exists.");
-
-      const siblings = await db
-        .select()
-        .from(devices)
-        .where(eq(devices.rackId, input.rackId))
-        .all();
-
-      const result = checkPlacement(rack, buildOccupancy(siblings, input.id), {
+      await assertPlacement(input.rackId, {
         uStart: input.uStart,
         uHeight: device.uHeight,
         widthFraction,
         face,
         deviceId: input.id,
       });
-      if (!result.ok) throw new Error(result.message ?? "That position is taken.");
     }
 
     await db

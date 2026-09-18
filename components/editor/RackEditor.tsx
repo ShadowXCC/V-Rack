@@ -10,7 +10,12 @@ import {
 } from "@/lib/actions/lab";
 import type { CatalogModel } from "@/lib/catalog/schema";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
-import { deviceType } from "@/lib/specs/deviceTypes";
+import { asWidthFraction, deviceType } from "@/lib/specs/deviceTypes";
+import {
+  buildOccupancy,
+  checkPlacement,
+  freeRunAt,
+} from "@/lib/editor/occupancy";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -58,6 +63,32 @@ export function RackEditor({ rack, models }: RackEditorProps) {
 
   const selected = devices.find((device) => device.id === selectedId) ?? null;
   const shelves = devices.filter((d) => deviceType(d.typeSlug).canHostChildren);
+
+  // With a unit picked, the palette can say up front what will not go there
+  // rather than letting the server refuse it after the click. The headline
+  // figure is for a full-width device; `fitsAt` re-asks per model, so a
+  // half-width switch can still sit beside another one.
+  const occupancy = React.useMemo(() => buildOccupancy(devices), [devices]);
+  const freeAtTarget =
+    addAtUnit == null
+      ? null
+      : freeRunAt(rack, occupancy, addAtUnit, {
+          widthFraction: "full",
+          face: "both",
+        });
+
+  const fitsAt = React.useCallback(
+    (uHeight: number, widthFraction: string) => {
+      if (addAtUnit == null || uHeight < 1) return true;
+      return checkPlacement(rack, occupancy, {
+        uStart: addAtUnit,
+        uHeight,
+        widthFraction: asWidthFraction(widthFraction),
+        face: "both",
+      }).ok;
+    },
+    [addAtUnit, rack, occupancy],
+  );
 
   function run<T>(
     action: () => Promise<
@@ -185,7 +216,11 @@ export function RackEditor({ rack, models }: RackEditorProps) {
 
       {addAtUnit != null && (
         <Notice tone="info">
-          Choose something from the catalogue to put at U{addAtUnit}.
+          Choose something from the catalogue to put at U{addAtUnit}
+          {freeAtTarget != null &&
+            (freeAtTarget > 0
+              ? ` — ${freeAtTarget}U free here.`
+              : " — nothing fits here.")}
           <button
             type="button"
             onClick={() => setAddAtUnit(null)}
@@ -202,6 +237,8 @@ export function RackEditor({ rack, models }: RackEditorProps) {
             models={models}
             onPick={handleAdd}
             disabled={pending}
+            fitsAt={addAtUnit != null ? fitsAt : undefined}
+            targetUnit={addAtUnit}
             targetLabel={
               addAtUnit != null ? `${rack.name} at U${addAtUnit}` : rack.name
             }
