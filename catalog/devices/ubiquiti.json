@@ -1,0 +1,232 @@
+{
+  "models": [
+    {
+      "slug": "ubiquiti-udm-pro",
+      "vendor": "Ubiquiti",
+      "model": "Dream Machine Pro",
+      "aliases": ["UDM-Pro", "UDMP"],
+      "typeSlug": "firewall",
+      "uHeight": 1,
+      "depthMm": 285,
+      "powerIdleW": 33,
+      "powerMaxW": 50,
+      "releaseYear": 2019,
+      "sourceUrl": "https://techspecs.ui.com/unifi/cloud-gateways/udm-pro",
+      "notes": "Gateway, controller, switch and NVR in one. The 3.5\" bay takes a surveillance drive.",
+      "ports": [
+        { "labelPrefix": "WAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "front", "uplink": true },
+        { "labelPrefix": "WAN SFP+", "kind": "sfp+", "count": 1, "speedMbps": 10000, "face": "front", "uplink": true },
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 8, "speedMbps": 1000, "face": "front" },
+        { "labelPrefix": "LAN SFP+", "kind": "sfp+", "count": 1, "speedMbps": 10000, "face": "front" },
+        { "labelPrefix": "Power", "kind": "c14", "count": 1, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "fanless": false,
+        "ports": [
+          { "label": "LAN", "kind": "rj45", "count": 8, "speedMbps": 1000 },
+          { "label": "SFP+", "kind": "sfp+", "count": 2, "speedMbps": 10000 }
+        ]
+      }
+    },
+    {
+      "slug": "ubiquiti-udm-se",
+      "vendor": "Ubiquiti",
+      "model": "Dream Machine Special Edition",
+      "aliases": ["UDM-SE"],
+      "typeSlug": "firewall",
+      "uHeight": 1,
+      "depthMm": 285,
+      "powerIdleW": 40,
+      "powerMaxW": 120,
+      "releaseYear": 2022,
+      "sourceUrl": "https://techspecs.ui.com/unifi/cloud-gateways/udm-se",
+      "notes": "UDM Pro with PoE++ on the LAN ports and a 2.5GbE WAN.",
+      "ports": [
+        { "labelPrefix": "WAN", "kind": "rj45", "count": 1, "speedMbps": 2500, "face": "front", "uplink": true },
+        { "labelPrefix": "WAN SFP+", "kind": "sfp+", "count": 1, "speedMbps": 10000, "face": "front", "uplink": true },
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 8, "speedMbps": 1000, "poe": "bt", "face": "front" },
+        { "labelPrefix": "LAN SFP+", "kind": "sfp+", "count": 1, "speedMbps": 10000, "face": "front" },
+        { "labelPrefix": "Power", "kind": "c14", "count": 1, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "poeBudgetW": 180,
+        "ports": [
+          { "label": "PoE LAN", "kind": "rj45", "count": 8, "speedMbps": 1000, "poe": "bt" }
+        ]
+      }
+    },
+    {
+      "slug": "ubiquiti-usw-pro-24-poe",
+      "vendor": "Ubiquiti",
+      "model": "Switch Pro 24 PoE",
+      "aliases": ["USW-Pro-24-PoE"],
+      "typeSlug": "switch",
+      "uHeight": 1,
+      "depthMm": 285,
+      "powerIdleW": 40,
+      "powerMaxW": 450,
+      "releaseYear": 2020,
+      "sourceUrl": "https://techspecs.ui.com/unifi/switching/usw-pro-24-poe",
+      "ports": [
+        { "labelPrefix": "Port", "kind": "rj45", "count": 24, "speedMbps": 1000, "poe": "bt", "face": "front" },
+        { "labelPrefix": "SFP+", "kind": "sfp+", "count": 2, "speedMbps": 10000, "face": "front", "uplink": true },
+        { "labelPrefix": "Power", "kind": "c14", "count": 1, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "poeBudgetW": 400,
+        "switchingCapacityGbps": 88,
+        "ports": [
+          { "label": "PoE", "kind": "rj45", "count": 24, "speedMbps": 1000, "poe": "bt" },
+          { "label": "SFP+", "kind": "sfp+", "count": 2, "speedMbps": 10000, "uplink": true }
+        ]
+      }
+    },
+    {
+      "slug": "ubiquiti-usw-24-poe",
+      "vendor": "Ubiquiti",
+      "model": "Switch 24 PoE",
+      "aliases": ["USW-24-PoE"],
+      "typeSlug": "switch",
+      "uHeight": 1,
+      "depthMm": 285,
+      "powerIdleW": 20,
+      "powerMaxW": 145,
+      "releaseYear": 2020,
+      "sourceUrl": "https://techspecs.ui.com/unifi/switching/usw-24-poe",
+      "ports": [
+        { "labelPrefix": "PoE", "kind": "rj45", "count": 16, "speedMbps": 1000, "poe": "at", "face": "front" },
+        { "labelPrefix": "Port", "kind": "rj45", "count": 8, "speedMbps": 1000, "face": "front", "startIndex": 16 },
+        { "labelPrefix": "SFP", "kind": "sfp", "count": 2, "speedMbps": 1000, "face": "front", "uplink": true },
+        { "labelPrefix": "Power", "kind": "c14", "count": 1, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "managed",
+        "poeBudgetW": 95,
+        "ports": [
+          { "label": "PoE", "kind": "rj45", "count": 16, "speedMbps": 1000, "poe": "at" },
+          { "label": "Non-PoE", "kind": "rj45", "count": 8, "speedMbps": 1000 },
+          { "label": "SFP", "kind": "sfp", "count": 2, "speedMbps": 1000, "uplink": true }
+        ]
+      }
+    },
+    {
+      "slug": "ubiquiti-usw-aggregation",
+      "vendor": "Ubiquiti",
+      "model": "Switch Aggregation",
+      "aliases": ["USW-Aggregation"],
+      "typeSlug": "switch",
+      "uHeight": 1,
+      "depthMm": 160,
+      "powerIdleW": 18,
+      "powerMaxW": 30,
+      "releaseYear": 2020,
+      "sourceUrl": "https://techspecs.ui.com/unifi/switching/usw-aggregation",
+      "notes": "Eight SFP+ ports; the usual answer to needing 10G between racks.",
+      "ports": [
+        { "labelPrefix": "SFP+", "kind": "sfp+", "count": 8, "speedMbps": 10000, "face": "front" },
+        { "labelPrefix": "Power", "kind": "c14", "count": 1, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "managed",
+        "switchingCapacityGbps": 160,
+        "fanless": true,
+        "ports": [{ "label": "SFP+", "kind": "sfp+", "count": 8, "speedMbps": 10000 }]
+      }
+    },
+    {
+      "slug": "ubiquiti-usw-flex-mini",
+      "vendor": "Ubiquiti",
+      "model": "Switch Flex Mini",
+      "aliases": ["USW-Flex-Mini"],
+      "typeSlug": "switch",
+      "uHeight": 0,
+      "widthFraction": "third-left",
+      "powerIdleW": 3,
+      "powerMaxW": 5,
+      "releaseYear": 2020,
+      "sourceUrl": "https://techspecs.ui.com/unifi/switching/usw-flex-mini",
+      "ports": [
+        { "labelPrefix": "Port", "kind": "rj45", "count": 5, "speedMbps": 1000, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "managed",
+        "fanless": true,
+        "ports": [{ "label": "Port", "kind": "rj45", "count": 5, "speedMbps": 1000 }]
+      }
+    },
+    {
+      "slug": "ubiquiti-u6-pro",
+      "vendor": "Ubiquiti",
+      "model": "U6 Pro",
+      "aliases": ["U6-Pro"],
+      "typeSlug": "access-point",
+      "uHeight": 0,
+      "powerIdleW": 5,
+      "powerMaxW": 13,
+      "releaseYear": 2021,
+      "sourceUrl": "https://techspecs.ui.com/unifi/wifi/u6-pro",
+      "ports": [
+        { "labelPrefix": "Uplink", "kind": "rj45", "count": 1, "speedMbps": 1000, "poe": "af", "face": "rear", "uplink": true }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "managed",
+        "wifiStandards": ["Wi-Fi 6", "802.11ax"],
+        "fanless": true
+      }
+    },
+    {
+      "slug": "ubiquiti-unvr",
+      "vendor": "Ubiquiti",
+      "model": "UniFi Network Video Recorder",
+      "aliases": ["UNVR"],
+      "typeSlug": "nas",
+      "uHeight": 1,
+      "depthMm": 285,
+      "powerIdleW": 30,
+      "powerMaxW": 60,
+      "releaseYear": 2020,
+      "sourceUrl": "https://techspecs.ui.com/unifi/unifi-protect/unvr",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "front", "uplink": true },
+        { "labelPrefix": "Power", "kind": "c14", "count": 1, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "storage": [
+          { "label": "Camera storage", "protocol": "sata", "medium": "hdd", "formFactor": "3.5in", "count": 4 }
+        ]
+      }
+    },
+    {
+      "slug": "ubiquiti-cloud-key-g2-plus",
+      "vendor": "Ubiquiti",
+      "model": "Cloud Key Gen2 Plus",
+      "aliases": ["UCK-G2-Plus"],
+      "typeSlug": "mini-pc",
+      "uHeight": 0,
+      "powerIdleW": 5,
+      "powerMaxW": 12,
+      "releaseYear": 2018,
+      "sourceUrl": "https://techspecs.ui.com/unifi/unifi-cloud-keys/uck-g2-plus",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "poe": "af", "face": "rear", "uplink": true }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "storage": [
+          { "label": "Internal", "protocol": "sata", "medium": "hdd", "formFactor": "2.5in", "count": 1, "capacityTb": 1 }
+        ]
+      }
+    }
+  ]
+}

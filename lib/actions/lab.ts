@@ -1,0 +1,668 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { and, eq, sql } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "@/db";
+import { cables, devices, ports, racks, workloads } from "@/db/schema";
+import { adminAction } from "@/lib/auth/guard";
+import { catalogModel, expandPorts } from "@/lib/catalog";
+import { newId } from "@/lib/id";
+import { deviceSpecsSchema, emptySpecs } from "@/lib/specs/schemas";
+import {
+  asWidthFraction,
+  DEVICE_TYPE_SLUGS,
+  deviceType,
+  MOUNT_STYLES,
+  WIDTH_FRACTIONS,
+} from "@/lib/specs/deviceTypes";
+import { RACK_FORM_FACTOR_SLUGS, rackFormFactor } from "@/lib/specs/rackTypes";
+import { buildOccupancy, checkPlacement, findFreeRun } from "@/lib/editor/occupancy";
+
+/**
+ * Every write the config tool performs.
+ *
+ * All of these go through `adminAction`, which checks the session, validates
+ * the input with zod and writes an audit entry. A mutation that skips it is a
+ * hole, so there are no other exported writers in this file.
+ */
+
+function touch(path = "/") {
+  revalidatePath(path);
+  revalidatePath("/admin", "layout");
+}
+
+/* -------------------------------------------------------------------------- */
+/* Racks                                                                      */
+/* -------------------------------------------------------------------------- */
+
+const rackInput = z.object({
+  id: z.string().optional(),
+  name: z.string().trim().min(1, "Give the rack a name.").max(80),
+  formFactor: z.enum(RACK_FORM_FACTOR_SLUGS as [string, ...string[]]),
+  uHeight: z.number().int().min(0).max(100),
+  uNumbering: z.enum(["bottom-up", "top-down"]),
+  holeType: z.enum(["square", "round", "threaded"]),
+  mountingHardware: z.enum(["cagenut", "rackstud", "bolt", "none"]),
+  widthMm: z.number().positive().max(3000).nullable().optional(),
+  depthMm: z.number().positive().max(3000).nullable().optional(),
+  purposeMarkdown: z.string().max(20000).default(""),
+  zoneId: z.string().nullable().optional(),
+  isPublic: z.boolean(),
+});
+
+export const saveRack = adminAction(
+  rackInput,
+  async (input) => {
+    const id = input.id ?? newId();
+    const values = {
+      name: input.name,
+      formFactor: input.formFactor,
+      uHeight: input.uHeight,
+      uNumbering: input.uNumbering,
+      holeType: input.holeType,
+      mountingHardware: input.mountingHardware,
+      widthMm: input.widthMm ?? null,
+      depthMm: input.depthMm ?? null,
+      purposeMarkdown: input.purposeMarkdown,
+      zoneId: input.zoneId ?? null,
+      isPublic: input.isPublic,
+      updatedAt: new Date(),
+    };
+
+    if (input.id) {
+      await db.update(racks).set(values).where(eq(racks.id, input.id));
+    } else {
+      const count = await db
+        .select({ n: sql<number>`count(*)` })
+        .from(racks)
+        .get();
+      await db
+        .insert(racks)
+        .values({ ...values, id, sortOrder: count?.n ?? 0 });
+    }
+
+    touch();
+    return { id };
+  },
+  {
+    name: "rack.save",
+    targetType: "rack",
+    targetId: (_i, out) => out.id,
+    summary: (input) => `Saved rack "${input.name}"`,
+  },
+);
+
+export const deleteRack = adminAction(
+  z.object({ id: z.string() }),
+  async (input) => {
+    // Devices cascade with the rack; their ports and cables cascade in turn.
+    await db.delete(racks).where(eq(racks.id, input.id));
+    touch();
+    return { id: input.id };
+  },
+  { name: "rack.delete", targetType: "rack", targetId: (i) => i.id },
+);
+
+export const reorderRacks = adminAction(
+  z.object({ ids: z.array(z.string()).max(200) }),
+  async (input) => {
+    for (const [index, id] of input.ids.entries()) {
+      await db.update(racks).set({ sortOrder: index }).where(eq(racks.id, id));
+    }
+    touch();
+    return { count: input.ids.length };
+  },
+  { name: "rack.reorder" },
+);
+
+/* -------------------------------------------------------------------------- */
+/* Devices                                                                    */
+/* -------------------------------------------------------------------------- */
+
+const deviceInput = z.object({
+  id: z.string().optional(),
+  rackId: z.string().nullable(),
+  parentDeviceId: z.string().nullable().optional(),
+  catalogModelId: z.string().nullable().optional(),
+  typeSlug: z.enum(DEVICE_TYPE_SLUGS as [string, ...string[]]),
+  name: z.string().trim().min(1, "Give the device a name.").max(80),
+  vendor: z.string().trim().max(60).default(""),
+  model: z.string().trim().max(120).default(""),
+  mountStyle: z.enum(MOUNT_STYLES),
+  uStart: z.number().int().min(1).max(100).nullable(),
+  uHeight: z.number().int().min(0).max(60),
+  face: z.enum(["front", "rear", "both"]),
+  widthFraction: z.enum(WIDTH_FRACTIONS),
+  powerIdleW: z.number().nonnegative().max(20000).nullable().optional(),
+  powerMaxW: z.number().nonnegative().max(20000).nullable().optional(),
+  hostname: z.string().trim().max(120).default(""),
+  primaryIp: z.string().trim().max(60).default(""),
+  macAddress: z.string().trim().max(60).default(""),
+  managementUrl: z.string().trim().max(300).default(""),
+  serialNumber: z.string().trim().max(120).default(""),
+  assetTag: z.string().trim().max(120).default(""),
+  firmwareVersion: z.string().trim().max(80).default(""),
+  priceCents: z.number().int().nonnegative().nullable().optional(),
+  status: z.enum(["active", "standby", "offline", "retired", "planned"]),
+  specs: deviceSpecsSchema,
+  notesMarkdown: z.string().max(20000).default(""),
+  privateNotes: z.string().max(20000).default(""),
+  isPublic: z.boolean(),
+});
+
+export const saveDevice = adminAction(
+  deviceInput,
+  async (input) => {
+    const id = input.id ?? newId();
+
+    // Placement is re-validated on the server: the editor prevents a bad drop,
+    // but the action has to assume the request did not come from the editor.
+    if (input.rackId && input.mountStyle === "rackmount" && input.uStart != null) {
+      const rack = await db
+        .select()
+        .from(racks)
+        .where(eq(racks.id, input.rackId))
+        .get();
+      if (!rack) throw new Error("That rack no longer exists.");
+
+      const siblings = await db
+        .select()
+        .from(devices)
+        .where(eq(devices.rackId, input.rackId))
+        .all();
+
+      const occupancy = buildOccupancy(siblings, id);
+      const result = checkPlacement(rack, occupancy, {
+        uStart: input.uStart,
+        uHeight: input.uHeight,
+        widthFraction: input.widthFraction,
+        face: input.face,
+        deviceId: id,
+      });
+      if (!result.ok) {
+        throw new Error(result.message ?? "That position is not free.");
+      }
+    }
+
+    const values = {
+      rackId: input.rackId,
+      parentDeviceId: input.parentDeviceId ?? null,
+      catalogModelId: input.catalogModelId ?? null,
+      typeSlug: input.typeSlug,
+      name: input.name,
+      vendor: input.vendor,
+      model: input.model,
+      mountStyle: input.mountStyle,
+      uStart: input.uStart,
+      uHeight: input.uHeight,
+      face: input.face,
+      widthFraction: input.widthFraction,
+      powerIdleW: input.powerIdleW ?? null,
+      powerMaxW: input.powerMaxW ?? null,
+      hostname: input.hostname,
+      primaryIp: input.primaryIp,
+      macAddress: input.macAddress,
+      managementUrl: input.managementUrl,
+      serialNumber: input.serialNumber,
+      assetTag: input.assetTag,
+      firmwareVersion: input.firmwareVersion,
+      priceCents: input.priceCents ?? null,
+      status: input.status,
+      specs: input.specs,
+      notesMarkdown: input.notesMarkdown,
+      privateNotes: input.privateNotes,
+      isPublic: input.isPublic,
+      updatedAt: new Date(),
+    };
+
+    if (input.id) {
+      await db.update(devices).set(values).where(eq(devices.id, input.id));
+    } else {
+      await db.insert(devices).values({ ...values, id });
+    }
+
+    touch();
+    return { id };
+  },
+  {
+    name: "device.save",
+    targetType: "device",
+    targetId: (_i, out) => out.id,
+    summary: (input) => `Saved device "${input.name}"`,
+  },
+);
+
+/**
+ * Adds a device from a catalogue model.
+ *
+ * The model's values are copied into the new row rather than referenced, so a
+ * later catalogue update never silently rewrites someone's documented lab.
+ */
+export const addDeviceFromCatalog = adminAction(
+  z.object({
+    rackId: z.string().nullable(),
+    catalogModelId: z.string().nullable(),
+    typeSlug: z.enum(DEVICE_TYPE_SLUGS as [string, ...string[]]),
+    uStart: z.number().int().min(1).max(100).nullable().optional(),
+    parentDeviceId: z.string().nullable().optional(),
+    name: z.string().trim().max(80).optional(),
+  }),
+  async (input) => {
+    const model = input.catalogModelId
+      ? catalogModel(input.catalogModelId)
+      : null;
+    const type = deviceType(model?.typeSlug ?? input.typeSlug);
+
+    const id = newId();
+    const uHeight = model?.uHeight ?? type.defaultUHeight;
+    const mountStyle = input.parentDeviceId
+      ? "shelf"
+      : input.rackId && type.consumesU && uHeight > 0
+        ? "rackmount"
+        : type.defaultMountStyle;
+
+    let uStart = input.uStart ?? null;
+    if (input.rackId && mountStyle === "rackmount" && uStart == null) {
+      const rack = await db
+        .select()
+        .from(racks)
+        .where(eq(racks.id, input.rackId))
+        .get();
+      if (rack) {
+        const siblings = await db
+          .select()
+          .from(devices)
+          .where(eq(devices.rackId, input.rackId))
+          .all();
+        uStart = findFreeRun(rack, buildOccupancy(siblings), {
+          uHeight,
+          widthFraction: model?.widthFraction ?? "full",
+          face: "both",
+        });
+      }
+    }
+
+    await db.insert(devices).values({
+      id,
+      rackId: input.rackId,
+      parentDeviceId: input.parentDeviceId ?? null,
+      catalogModelId: model?.slug ?? null,
+      typeSlug: model?.typeSlug ?? input.typeSlug,
+      name: input.name?.trim() || model?.model || type.label,
+      vendor: model?.vendor ?? "",
+      model: model?.model ?? "",
+      mountStyle,
+      uStart,
+      uHeight,
+      face: "both",
+      widthFraction: model?.widthFraction ?? "full",
+      powerIdleW: model?.powerIdleW ?? null,
+      powerMaxW: model?.powerMaxW ?? null,
+      specs: model?.defaultSpecs ?? emptySpecs(type.specKind),
+    });
+
+    if (model && model.ports.length > 0) {
+      const expanded = expandPorts(model.ports);
+      await db.insert(ports).values(
+        expanded.map((port) => ({
+          id: `${id}-p${port.index}`,
+          deviceId: id,
+          label: port.label,
+          kind: port.kind,
+          speedMbps: port.speedMbps,
+          poe: port.poe,
+          face: port.face,
+          index: port.index,
+          groupLabel: port.groupLabel,
+          isUplink: port.isUplink,
+        })),
+      );
+    }
+
+    touch();
+    return { id, placed: uStart != null };
+  },
+  {
+    name: "device.add",
+    targetType: "device",
+    targetId: (_i, out) => out.id,
+  },
+);
+
+/** Moves a device to a new rack unit — the drag-and-drop commit. */
+export const moveDevice = adminAction(
+  z.object({
+    id: z.string(),
+    rackId: z.string().nullable(),
+    uStart: z.number().int().min(1).max(100).nullable(),
+    widthFraction: z.enum(WIDTH_FRACTIONS).optional(),
+    face: z.enum(["front", "rear", "both"]).optional(),
+  }),
+  async (input) => {
+    const device = await db
+      .select()
+      .from(devices)
+      .where(eq(devices.id, input.id))
+      .get();
+    if (!device) throw new Error("That device no longer exists.");
+
+    const widthFraction =
+      input.widthFraction ?? asWidthFraction(device.widthFraction);
+    const face = input.face ?? device.face;
+
+    if (input.rackId && input.uStart != null) {
+      const rack = await db
+        .select()
+        .from(racks)
+        .where(eq(racks.id, input.rackId))
+        .get();
+      if (!rack) throw new Error("That rack no longer exists.");
+
+      const siblings = await db
+        .select()
+        .from(devices)
+        .where(eq(devices.rackId, input.rackId))
+        .all();
+
+      const result = checkPlacement(rack, buildOccupancy(siblings, input.id), {
+        uStart: input.uStart,
+        uHeight: device.uHeight,
+        widthFraction,
+        face,
+        deviceId: input.id,
+      });
+      if (!result.ok) throw new Error(result.message ?? "That position is taken.");
+    }
+
+    await db
+      .update(devices)
+      .set({
+        rackId: input.rackId,
+        uStart: input.uStart,
+        widthFraction,
+        face,
+        mountStyle: input.uStart != null ? "rackmount" : device.mountStyle,
+        updatedAt: new Date(),
+      })
+      .where(eq(devices.id, input.id));
+
+    touch();
+    return { id: input.id };
+  },
+  {
+    name: "device.move",
+    targetType: "device",
+    targetId: (i) => i.id,
+    summary: (i) => `Moved device to U${i.uStart ?? "—"}`,
+  },
+);
+
+export const deleteDevice = adminAction(
+  z.object({ id: z.string() }),
+  async (input) => {
+    await db.delete(devices).where(eq(devices.id, input.id));
+    touch();
+    return { id: input.id };
+  },
+  { name: "device.delete", targetType: "device", targetId: (i) => i.id },
+);
+
+/* -------------------------------------------------------------------------- */
+/* Ports and cables                                                           */
+/* -------------------------------------------------------------------------- */
+
+export const savePort = adminAction(
+  z.object({
+    id: z.string().optional(),
+    deviceId: z.string(),
+    label: z.string().trim().min(1).max(40),
+    kind: z.string().max(30),
+    speedMbps: z.number().int().positive().max(1_600_000).nullable().optional(),
+    poe: z.enum(["none", "passive", "af", "at", "bt"]),
+    face: z.enum(["front", "rear"]),
+    groupLabel: z.string().trim().max(40).default(""),
+    isUplink: z.boolean().default(false),
+  }),
+  async (input) => {
+    const id = input.id ?? newId();
+    const values = {
+      deviceId: input.deviceId,
+      label: input.label,
+      kind: input.kind,
+      speedMbps: input.speedMbps ?? null,
+      poe: input.poe,
+      face: input.face,
+      groupLabel: input.groupLabel,
+      isUplink: input.isUplink,
+    };
+
+    if (input.id) {
+      await db.update(ports).set(values).where(eq(ports.id, input.id));
+    } else {
+      const existing = await db
+        .select({ n: sql<number>`count(*)` })
+        .from(ports)
+        .where(eq(ports.deviceId, input.deviceId))
+        .get();
+      await db.insert(ports).values({ ...values, id, index: existing?.n ?? 0 });
+    }
+
+    touch();
+    return { id };
+  },
+  { name: "port.save", targetType: "port", targetId: (_i, out) => out.id },
+);
+
+export const deletePort = adminAction(
+  z.object({ id: z.string() }),
+  async (input) => {
+    await db.delete(ports).where(eq(ports.id, input.id));
+    touch();
+    return { id: input.id };
+  },
+  { name: "port.delete", targetType: "port", targetId: (i) => i.id },
+);
+
+export const saveCable = adminAction(
+  z.object({
+    id: z.string().optional(),
+    aPortId: z.string(),
+    bPortId: z.string(),
+    medium: z.string().max(30),
+    lengthCm: z.number().int().positive().max(100000).nullable().optional(),
+    colorHex: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/, "Use a hex colour like #ff8800.")
+      .nullable()
+      .optional(),
+    negotiatedSpeedMbps: z
+      .number()
+      .int()
+      .positive()
+      .max(1_600_000)
+      .nullable()
+      .optional(),
+    label: z.string().trim().max(80).default(""),
+    isPublic: z.boolean().default(true),
+  }),
+  async (input) => {
+    if (input.aPortId === input.bPortId) {
+      throw new Error("A cable cannot connect a port to itself.");
+    }
+
+    // A port takes one cable. Silently allowing two would make the free-port
+    // count and the topology view lie.
+    const clash = await db
+      .select({ id: cables.id })
+      .from(cables)
+      .where(
+        sql`(${cables.aPortId} IN (${input.aPortId}, ${input.bPortId}) OR ${cables.bPortId} IN (${input.aPortId}, ${input.bPortId}))`,
+      )
+      .all();
+    const conflicting = clash.filter((row) => row.id !== input.id);
+    if (conflicting.length > 0) {
+      throw new Error("One of those ports already has a cable in it.");
+    }
+
+    const id = input.id ?? newId();
+    const values = {
+      aPortId: input.aPortId,
+      bPortId: input.bPortId,
+      medium: input.medium,
+      lengthCm: input.lengthCm ?? null,
+      colorHex: input.colorHex ?? null,
+      negotiatedSpeedMbps: input.negotiatedSpeedMbps ?? null,
+      label: input.label,
+      isPublic: input.isPublic,
+    };
+
+    if (input.id) {
+      await db.update(cables).set(values).where(eq(cables.id, input.id));
+    } else {
+      await db.insert(cables).values({ ...values, id });
+    }
+
+    touch();
+    return { id };
+  },
+  { name: "cable.save", targetType: "cable", targetId: (_i, out) => out.id },
+);
+
+export const deleteCable = adminAction(
+  z.object({ id: z.string() }),
+  async (input) => {
+    await db.delete(cables).where(eq(cables.id, input.id));
+    touch();
+    return { id: input.id };
+  },
+  { name: "cable.delete", targetType: "cable", targetId: (i) => i.id },
+);
+
+/* -------------------------------------------------------------------------- */
+/* Workloads                                                                  */
+/* -------------------------------------------------------------------------- */
+
+export const saveWorkload = adminAction(
+  z.object({
+    id: z.string().optional(),
+    deviceId: z.string(),
+    parentWorkloadId: z.string().nullable().optional(),
+    kind: z.enum(["os", "hypervisor", "vm", "container", "service"]),
+    name: z.string().trim().min(1).max(80),
+    vendor: z.string().trim().max(60).default(""),
+    version: z.string().trim().max(40).default(""),
+    role: z.string().trim().max(80).default(""),
+    vcpu: z.number().int().positive().max(512).nullable().optional(),
+    ramMb: z.number().int().positive().max(8_388_608).nullable().optional(),
+    diskGb: z.number().positive().max(1_000_000).nullable().optional(),
+    url: z.string().trim().max(300).default(""),
+    isPublic: z.boolean().default(true),
+  }),
+  async (input) => {
+    const id = input.id ?? newId();
+
+    if (input.parentWorkloadId === id) {
+      throw new Error("A workload cannot be nested inside itself.");
+    }
+
+    const values = {
+      deviceId: input.deviceId,
+      parentWorkloadId: input.parentWorkloadId ?? null,
+      kind: input.kind,
+      name: input.name,
+      vendor: input.vendor,
+      version: input.version,
+      role: input.role,
+      vcpu: input.vcpu ?? null,
+      ramMb: input.ramMb ?? null,
+      diskGb: input.diskGb ?? null,
+      url: input.url,
+      isPublic: input.isPublic,
+      updatedAt: new Date(),
+    };
+
+    if (input.id) {
+      await db.update(workloads).set(values).where(eq(workloads.id, input.id));
+    } else {
+      const existing = await db
+        .select({ n: sql<number>`count(*)` })
+        .from(workloads)
+        .where(eq(workloads.deviceId, input.deviceId))
+        .get();
+      await db
+        .insert(workloads)
+        .values({ ...values, id, sortOrder: existing?.n ?? 0 });
+    }
+
+    touch();
+    return { id };
+  },
+  { name: "workload.save", targetType: "workload", targetId: (_i, out) => out.id },
+);
+
+export const deleteWorkload = adminAction(
+  z.object({ id: z.string() }),
+  async (input) => {
+    // Children are re-parented to the grandparent rather than deleted: removing
+    // "Docker" should not silently take every container documented under it.
+    const target = await db
+      .select()
+      .from(workloads)
+      .where(eq(workloads.id, input.id))
+      .get();
+    if (target) {
+      await db
+        .update(workloads)
+        .set({ parentWorkloadId: target.parentWorkloadId })
+        .where(eq(workloads.parentWorkloadId, input.id));
+    }
+    await db.delete(workloads).where(eq(workloads.id, input.id));
+    touch();
+    return { id: input.id };
+  },
+  { name: "workload.delete", targetType: "workload", targetId: (i) => i.id },
+);
+
+/* -------------------------------------------------------------------------- */
+/* Helpers used by the editor UI                                              */
+/* -------------------------------------------------------------------------- */
+
+export const suggestRackDefaults = adminAction(
+  z.object({ formFactor: z.string() }),
+  async (input) => {
+    const form = rackFormFactor(input.formFactor);
+    return {
+      uHeight: form.defaultUHeight,
+      widthMm: form.outerWidthMm,
+      depthMm: form.defaultDepthMm,
+      holeTypes: form.supportsHoleTypes,
+      layout: form.layout,
+    };
+  },
+  { name: "rack.defaults" },
+);
+
+export const setDeviceParent = adminAction(
+  z.object({
+    id: z.string(),
+    parentDeviceId: z.string().nullable(),
+  }),
+  async (input) => {
+    if (input.parentDeviceId === input.id) {
+      throw new Error("A device cannot sit on itself.");
+    }
+    await db
+      .update(devices)
+      .set({
+        parentDeviceId: input.parentDeviceId,
+        mountStyle: input.parentDeviceId ? "shelf" : "rackmount",
+        uStart: input.parentDeviceId ? null : undefined,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(devices.id, input.id)));
+    touch();
+    return { id: input.id };
+  },
+  { name: "device.reparent", targetType: "device", targetId: (i) => i.id },
+);

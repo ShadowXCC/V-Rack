@@ -1,0 +1,265 @@
+import type { DeviceFace, WidthFraction } from "@/lib/specs/deviceTypes";
+import type { LabDevice, LabRack } from "@/lib/lab/types";
+
+/**
+ * Rack unit occupancy.
+ *
+ * A rack unit is not a single slot: two half-width switches share one U, and a
+ * front-mounted patch panel and a rear-mounted PDU can sit at the same height
+ * on opposite faces. Occupancy is therefore tracked as (unit, column, face)
+ * cells, with the width fraction mapped onto six columns so halves and thirds
+ * both divide evenly.
+ */
+
+const COLUMNS = 6;
+
+const WIDTH_COLUMNS: Record<WidthFraction, [number, number]> = {
+  full: [0, 6],
+  "half-left": [0, 3],
+  "half-right": [3, 6],
+  "third-left": [0, 2],
+  "third-center": [2, 4],
+  "third-right": [4, 6],
+};
+
+export interface Placement {
+  uStart: number;
+  uHeight: number;
+  widthFraction: WidthFraction;
+  face: DeviceFace;
+}
+
+export interface PlacementCandidate extends Placement {
+  /** Excluded from collision checks so a device can be dropped on itself. */
+  deviceId?: string;
+}
+
+/**
+ * Whether a device claims rack units.
+ *
+ * This is decided by how the device is mounted, not by what kind of device it
+ * is: a tower PC bolted into a LackRack really does occupy those units, even
+ * though a tower sitting on the floor does not. The device type's `consumesU`
+ * only supplies the default mount style when a device is created.
+ *
+ * Devices on a shelf are the deliberate exception — a Pi on a shelf is
+ * documented in the rack without eating a unit of its own.
+ */
+export function consumesUnits(device: {
+  mountStyle: string;
+  parentDeviceId: string | null;
+}): boolean {
+  if (device.parentDeviceId) return false;
+  return device.mountStyle === "rackmount";
+}
+
+function facesOf(face: DeviceFace): ("front" | "rear")[] {
+  return face === "both" ? ["front", "rear"] : [face];
+}
+
+function cellsFor(placement: Placement): string[] {
+  const [from, to] = WIDTH_COLUMNS[placement.widthFraction] ?? WIDTH_COLUMNS.full;
+  const cells: string[] = [];
+  for (let u = placement.uStart; u < placement.uStart + placement.uHeight; u++) {
+    for (let col = from; col < to; col++) {
+      for (const face of facesOf(placement.face)) {
+        cells.push(`${u}:${col}:${face}`);
+      }
+    }
+  }
+  return cells;
+}
+
+export type OccupancyMap = Map<string, string>;
+
+/** Maps every occupied cell to the id of the device occupying it. */
+export function buildOccupancy(
+  devices: Pick<
+    LabDevice,
+    | "id"
+    | "typeSlug"
+    | "mountStyle"
+    | "parentDeviceId"
+    | "uStart"
+    | "uHeight"
+    | "widthFraction"
+    | "face"
+  >[],
+  exclude?: string,
+): OccupancyMap {
+  const map: OccupancyMap = new Map();
+  for (const device of devices) {
+    if (device.id === exclude) continue;
+    if (!consumesUnits(device)) continue;
+    if (device.uStart == null) continue;
+
+    const cells = cellsFor({
+      uStart: device.uStart,
+      uHeight: device.uHeight,
+      widthFraction: device.widthFraction as WidthFraction,
+      face: device.face,
+    });
+    for (const cell of cells) map.set(cell, device.id);
+  }
+  return map;
+}
+
+export type PlacementProblem =
+  | "out-of-bounds"
+  | "occupied"
+  | "invalid-height"
+  | "not-rackable";
+
+export interface PlacementResult {
+  ok: boolean;
+  problem?: PlacementProblem;
+  /** Ids of the devices already sitting in the way. */
+  collidesWith: string[];
+  message?: string;
+}
+
+export function checkPlacement(
+  rack: Pick<LabRack, "uHeight" | "formFactor">,
+  occupancy: OccupancyMap,
+  candidate: PlacementCandidate,
+): PlacementResult {
+  if (candidate.uHeight < 1) {
+    return {
+      ok: false,
+      problem: "invalid-height",
+      collidesWith: [],
+      message: "A rack-mounted device has to be at least 1U tall.",
+    };
+  }
+
+  if (
+    candidate.uStart < 1 ||
+    candidate.uStart + candidate.uHeight - 1 > rack.uHeight
+  ) {
+    return {
+      ok: false,
+      problem: "out-of-bounds",
+      collidesWith: [],
+      message: `That would hang off the rack — it only has ${rack.uHeight}U.`,
+    };
+  }
+
+  const hits = new Set<string>();
+  for (const cell of cellsFor(candidate)) {
+    const occupant = occupancy.get(cell);
+    if (occupant && occupant !== candidate.deviceId) hits.add(occupant);
+  }
+
+  if (hits.size > 0) {
+    return {
+      ok: false,
+      problem: "occupied",
+      collidesWith: [...hits],
+      message:
+        hits.size === 1
+          ? "Something is already mounted there."
+          : `${hits.size} devices are already mounted there.`,
+    };
+  }
+
+  return { ok: true, collidesWith: [] };
+}
+
+/**
+ * Finds the lowest free run tall enough for a device, which is what the editor
+ * uses to place a newly dropped item sensibly instead of at U1.
+ */
+export function findFreeRun(
+  rack: Pick<LabRack, "uHeight" | "formFactor">,
+  occupancy: OccupancyMap,
+  placement: Omit<Placement, "uStart">,
+  options: { from?: number; preferHigh?: boolean } = {},
+): number | null {
+  const start = options.from ?? 1;
+  const candidates: number[] = [];
+  for (let u = start; u <= rack.uHeight - placement.uHeight + 1; u++) {
+    candidates.push(u);
+  }
+  if (options.preferHigh) candidates.reverse();
+
+  for (const uStart of candidates) {
+    const result = checkPlacement(rack, occupancy, { ...placement, uStart });
+    if (result.ok) return uStart;
+  }
+  return null;
+}
+
+/**
+ * Snaps a pointer offset to the nearest rack unit. `offsetU` is how far the
+ * top of the dragged device is from the top of the rack, in fractional units.
+ */
+export function snapToUnit(
+  rack: Pick<LabRack, "uHeight" | "uNumbering">,
+  offsetU: number,
+  deviceHeight: number,
+): number {
+  const fromTop = Math.round(offsetU);
+  const clamped = Math.max(0, Math.min(rack.uHeight - deviceHeight, fromTop));
+  return topOffsetToUStart(rack, clamped, deviceHeight);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Numbering                                                                  */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Converts a device's rack-unit position into how many units sit above it.
+ * Racks usually number upward from the bottom, but some number down from the
+ * top, and the renderer only ever wants a distance from the top.
+ */
+export function uStartToTopOffset(
+  rack: Pick<LabRack, "uHeight" | "uNumbering">,
+  uStart: number,
+  uHeight: number,
+): number {
+  if (rack.uNumbering === "top-down") return uStart - 1;
+  return rack.uHeight - (uStart + uHeight - 1);
+}
+
+export function topOffsetToUStart(
+  rack: Pick<LabRack, "uHeight" | "uNumbering">,
+  topOffset: number,
+  uHeight: number,
+): number {
+  if (rack.uNumbering === "top-down") return topOffset + 1;
+  return rack.uHeight - topOffset - uHeight + 1;
+}
+
+/** The label drawn on the rail beside a given row, counting from the top. */
+export function railLabel(
+  rack: Pick<LabRack, "uHeight" | "uNumbering">,
+  rowFromTop: number,
+): number {
+  return rack.uNumbering === "top-down"
+    ? rowFromTop + 1
+    : rack.uHeight - rowFromTop;
+}
+
+/** Percentage bounds of a width fraction, for absolute positioning. */
+export function widthBounds(fraction: WidthFraction): {
+  left: number;
+  width: number;
+} {
+  const [from, to] = WIDTH_COLUMNS[fraction] ?? WIDTH_COLUMNS.full;
+  return {
+    left: (from / COLUMNS) * 100,
+    width: ((to - from) / COLUMNS) * 100,
+  };
+}
+
+/** How many units of a rack are in use, for the capacity readout. */
+export function usedUnits(devices: Parameters<typeof buildOccupancy>[0]): number {
+  const seen = new Set<number>();
+  for (const device of devices) {
+    if (!consumesUnits(device) || device.uStart == null) continue;
+    for (let u = device.uStart; u < device.uStart + device.uHeight; u++) {
+      seen.add(u);
+    }
+  }
+  return seen.size;
+}

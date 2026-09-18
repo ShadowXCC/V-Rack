@@ -1,0 +1,860 @@
+"use client";
+
+import * as React from "react";
+import { deviceType } from "@/lib/specs/deviceTypes";
+import { rackFormFactor, MOUNTING_HARDWARE_LABELS, MOUNTING_HOLE_LABELS } from "@/lib/specs/rackTypes";
+import {
+  formatSpeed,
+  pcieBandwidthGbps,
+  totalRamGb,
+  totalStorageTb,
+} from "@/lib/specs/common";
+import { usedUnits } from "@/lib/editor/occupancy";
+import type { LabCable, LabDevice, LabRack, LabWorkload } from "@/lib/lab/types";
+import { cn } from "@/lib/cn";
+import { Icon, iconForDeviceType } from "@/components/ui/Icon";
+import { Badge, Led, SpecList, SpecRow } from "@/components/ui/Primitives";
+
+/**
+ * The panel that opens when something in a rack is clicked.
+ *
+ * It is the payoff for all the data entry, so it is organised the way someone
+ * would actually ask about a machine: what is it, what is it made of, what is
+ * running on it, and what is it plugged into.
+ */
+
+export interface DetailPanelProps {
+  device: LabDevice | null;
+  rack: LabRack | null;
+  cables: LabCable[];
+  rackOf: (deviceId: string) => LabRack | null;
+  onClose: () => void;
+  onSelectDevice: (deviceId: string) => void;
+}
+
+export function DetailPanel({
+  device,
+  rack,
+  cables,
+  rackOf,
+  onClose,
+  onSelectDevice,
+}: DetailPanelProps) {
+  const headingRef = React.useRef<HTMLHeadingElement>(null);
+
+  // Moving focus into the panel is what makes this usable from the keyboard:
+  // activating a device and then tabbing should land you in its details, not
+  // back at the top of the rack.
+  React.useEffect(() => {
+    if (device || rack) headingRef.current?.focus();
+  }, [device, rack]);
+
+  React.useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  if (!device && !rack) return null;
+
+  return (
+    <aside
+      className={cn(
+        "vr-panel rounded-lg flex flex-col min-h-0 overflow-hidden",
+        "w-full lg:w-[22rem] xl:w-[26rem] shrink-0",
+      )}
+      aria-label={device ? `${device.name} details` : `${rack?.name} details`}
+    >
+      <header className="flex items-start gap-2 px-4 py-3 border-b border-hairline shrink-0">
+        <div className="min-w-0 flex-1">
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-sm font-semibold text-ink outline-none truncate"
+          >
+            {device ? device.name : rack?.name}
+          </h2>
+          <p className="text-[11px] text-ink-muted mt-0.5 truncate">
+            {device
+              ? [device.vendor, device.model].filter(Boolean).join(" ") ||
+                deviceType(device.typeSlug).label
+              : rackFormFactor(rack!.formFactor).label}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close details"
+          className="rounded p-1 text-ink-muted hover:text-ink hover:bg-surface-2 transition-colors"
+        >
+          <Icon name="close" size={16} />
+        </button>
+      </header>
+
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 flex flex-col gap-5">
+        {device ? (
+          <DeviceDetails
+            device={device}
+            cables={cables}
+            rackOf={rackOf}
+            onSelectDevice={onSelectDevice}
+          />
+        ) : (
+          <RackDetails rack={rack!} onSelectDevice={onSelectDevice} />
+        )}
+      </div>
+    </aside>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Device                                                                     */
+/* -------------------------------------------------------------------------- */
+
+function DeviceDetails({
+  device,
+  cables,
+  rackOf,
+  onSelectDevice,
+}: {
+  device: LabDevice;
+  cables: LabCable[];
+  rackOf: (deviceId: string) => LabRack | null;
+  onSelectDevice: (deviceId: string) => void;
+}) {
+  const type = deviceType(device.typeSlug);
+  const connections = cables.filter(
+    (c) => c.a.deviceId === device.id || c.b.deviceId === device.id,
+  );
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Badge hue={type.hue}>
+          <Icon name={iconForDeviceType(device.typeSlug)} size={11} />
+          {type.label}
+        </Badge>
+        {device.uStart != null && (
+          <Badge>
+            U{device.uStart}
+            {device.uHeight > 1 && `–${device.uStart + device.uHeight - 1}`}
+          </Badge>
+        )}
+        {device.status !== "active" && (
+          <Badge tone={device.status === "retired" ? "danger" : "warning"}>
+            {device.status}
+          </Badge>
+        )}
+        {device.face !== "both" && <Badge>{device.face} face</Badge>}
+      </div>
+
+      {device.notesMarkdown && (
+        <p className="text-xs text-ink-secondary leading-relaxed whitespace-pre-line">
+          {device.notesMarkdown}
+        </p>
+      )}
+
+      <Section title="Identity">
+        <SpecList>
+          <SpecRow label="Hostname" value={device.hostname} />
+          <SpecRow label="IP address" value={device.primaryIp} />
+          <SpecRow label="MAC" value={device.macAddress} />
+          <SpecRow label="Serial" value={device.serialNumber} />
+          <SpecRow label="Asset tag" value={device.assetTag} />
+          <SpecRow label="Firmware" value={device.firmwareVersion} />
+          <SpecRow
+            label="Power"
+            value={
+              device.powerIdleW || device.powerMaxW
+                ? `${device.powerIdleW ?? "?"} W idle · ${device.powerMaxW ?? "?"} W max`
+                : null
+            }
+          />
+        </SpecList>
+      </Section>
+
+      <SpecsSection device={device} />
+
+      {device.workloads.length > 0 && (
+        <Section title="Running on it">
+          <WorkloadTree workloads={device.workloads} />
+        </Section>
+      )}
+
+      {connections.length > 0 && (
+        <Section title={`Connections (${connections.length})`}>
+          <ul className="flex flex-col gap-1">
+            {connections.map((cable) => {
+              const isA = cable.a.deviceId === device.id;
+              const near = isA ? cable.a : cable.b;
+              const far = isA ? cable.b : cable.a;
+              const farRack = rackOf(far.deviceId);
+
+              return (
+                <li key={cable.id}>
+                  <button
+                    type="button"
+                    onClick={() => onSelectDevice(far.deviceId)}
+                    className="w-full text-left rounded border border-hairline bg-surface-2/60 px-2 py-1.5 hover:border-accent/50 transition-colors"
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] text-ink-muted truncate">
+                        {near.portLabel}
+                      </span>
+                      <Icon
+                        name="chevronRight"
+                        size={11}
+                        className="text-ink-muted shrink-0"
+                      />
+                      <span className="text-[11px] text-ink truncate flex-1 text-right">
+                        {far.deviceName}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-1.5 mt-1 text-[10px] text-ink-muted">
+                      <span className="uppercase tracking-wide">
+                        {cable.medium}
+                      </span>
+                      {cable.negotiatedSpeedMbps && (
+                        <span className="font-mono">
+                          {formatSpeed(cable.negotiatedSpeedMbps)}
+                        </span>
+                      )}
+                      {farRack && <span className="truncate">· {farRack.name}</span>}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
+      )}
+
+      {device.children.length > 0 && (
+        <Section title={`On this shelf (${device.children.length})`}>
+          <ul className="flex flex-col gap-1">
+            {device.children.map((child) => (
+              <li key={child.id}>
+                <button
+                  type="button"
+                  onClick={() => onSelectDevice(child.id)}
+                  className="w-full flex items-center gap-2 rounded border border-hairline bg-surface-2/60 px-2 py-1.5 text-left hover:border-accent/50 transition-colors"
+                >
+                  <Icon
+                    name={iconForDeviceType(child.typeSlug)}
+                    size={13}
+                    className="text-ink-muted"
+                  />
+                  <span className="text-xs text-ink truncate">{child.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {device.managementUrl && (
+        <a
+          href={device.managementUrl}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="inline-flex items-center gap-1.5 text-xs text-accent hover:underline"
+        >
+          <Icon name="external" size={12} />
+          Management interface
+        </a>
+      )}
+    </>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Specs, per kind                                                            */
+/* -------------------------------------------------------------------------- */
+
+function SpecsSection({ device }: { device: LabDevice }) {
+  const specs = device.specs;
+
+  if (specs.kind === "compute") {
+    const ramGb = totalRamGb(specs.ram);
+    const storageTb = totalStorageTb(specs.storage);
+
+    return (
+      <>
+        {specs.cpu && (
+          <Section title="CPU">
+            <SpecList>
+              <SpecRow
+                label="Model"
+                value={
+                  specs.cpu.count && specs.cpu.count > 1
+                    ? `${specs.cpu.count} × ${specs.cpu.name ?? "—"}`
+                    : specs.cpu.name
+                }
+                mono={false}
+              />
+              <SpecRow
+                label="Cores / threads"
+                value={
+                  specs.cpu.cores
+                    ? `${specs.cpu.cores * (specs.cpu.count ?? 1)} / ${
+                        (specs.cpu.threads ?? specs.cpu.cores) *
+                        (specs.cpu.count ?? 1)
+                      }`
+                    : null
+                }
+              />
+              <SpecRow
+                label="Clock"
+                value={
+                  specs.cpu.baseClockGhz
+                    ? `${specs.cpu.baseClockGhz} GHz${
+                        specs.cpu.boostClockGhz
+                          ? ` → ${specs.cpu.boostClockGhz} GHz`
+                          : ""
+                      }`
+                    : null
+                }
+              />
+              <SpecRow label="Socket" value={specs.cpu.socket} />
+              <SpecRow
+                label="TDP"
+                value={specs.cpu.tdpW ? `${specs.cpu.tdpW} W` : null}
+              />
+            </SpecList>
+          </Section>
+        )}
+
+        {specs.ram && specs.ram.length > 0 && (
+          <Section title={`Memory · ${ramGb} GB`}>
+            {specs.ram.map((module, i) => (
+              <SpecList key={i} className={i > 0 ? "mt-2" : undefined}>
+                <SpecRow
+                  label="Configuration"
+                  value={
+                    module.moduleCount && module.gbPerModule
+                      ? `${module.moduleCount} × ${module.gbPerModule} GB`
+                      : null
+                  }
+                />
+                <SpecRow
+                  label="Type"
+                  value={[
+                    module.type?.toUpperCase(),
+                    module.speedMts ? `${module.speedMts} MT/s` : null,
+                    module.ecc ? "ECC" : null,
+                    module.registered ? "Registered" : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                />
+                <SpecRow label="Channels" value={module.channels} />
+                <SpecRow label="Part number" value={module.partNumber} />
+              </SpecList>
+            ))}
+          </Section>
+        )}
+
+        {specs.storage && specs.storage.length > 0 && (
+          <Section
+            title={`Storage${storageTb ? ` · ${round(storageTb)} TB raw` : ""}`}
+          >
+            {specs.storage.map((entry, i) => (
+              <SpecList key={i} className={i > 0 ? "mt-2" : undefined}>
+                <SpecRow
+                  label={entry.label || `Group ${i + 1}`}
+                  value={
+                    entry.count && entry.capacityTb
+                      ? `${entry.count} × ${entry.capacityTb} TB`
+                      : entry.count
+                        ? `${entry.count} drives`
+                        : null
+                  }
+                />
+                <SpecRow
+                  label="Interface"
+                  value={[
+                    entry.protocol?.toUpperCase(),
+                    entry.medium?.toUpperCase(),
+                    entry.formFactor,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                />
+                <SpecRow label="Layout" value={entry.arrangement} />
+                <SpecRow label="Model" value={entry.model} mono={false} />
+              </SpecList>
+            ))}
+          </Section>
+        )}
+
+        {specs.pcie && specs.pcie.length > 0 && (
+          <Section title="Expansion cards">
+            {specs.pcie.map((card, i) => {
+              const bandwidth = pcieBandwidthGbps(card);
+              return (
+                <SpecList key={i} className={i > 0 ? "mt-2" : undefined}>
+                  <SpecRow label="Card" value={card.name} mono={false} />
+                  <SpecRow label="Type" value={card.kind?.toUpperCase()} />
+                  <SpecRow
+                    label="Link"
+                    value={
+                      card.generation && card.lanes
+                        ? `PCIe ${card.generation.replace("_", ".")} ×${card.lanes}`
+                        : null
+                    }
+                  />
+                  {/* Bandwidth is computed from generation and lanes, never
+                      stored, so it cannot drift from the two values above. */}
+                  <SpecRow
+                    label="Bandwidth"
+                    value={bandwidth ? `${bandwidth} GB/s` : null}
+                  />
+                  <SpecRow
+                    label="VRAM"
+                    value={card.vramGb ? `${card.vramGb} GB` : null}
+                  />
+                </SpecList>
+              );
+            })}
+          </Section>
+        )}
+
+        {(specs.psu || specs.cooler || specs.motherboard) && (
+          <Section title="Build">
+            <SpecList>
+              <SpecRow label="Motherboard" value={specs.motherboard} mono={false} />
+              <SpecRow
+                label="PSU"
+                value={
+                  specs.psu?.wattage
+                    ? `${specs.psu.count && specs.psu.count > 1 ? `${specs.psu.count} × ` : ""}${specs.psu.wattage} W${specs.psu.redundant ? " redundant" : ""}`
+                    : specs.psu?.name
+                }
+                mono={false}
+              />
+              <SpecRow label="Efficiency" value={specs.psu?.efficiency} mono={false} />
+              <SpecRow
+                label="Cooler"
+                value={specs.cooler?.name ?? specs.cooler?.kind}
+                mono={false}
+              />
+              <SpecRow label="Chassis" value={specs.chassis} mono={false} />
+              <SpecRow label="BMC" value={specs.bmc} mono={false} />
+            </SpecList>
+          </Section>
+        )}
+      </>
+    );
+  }
+
+  if (specs.kind === "network") {
+    return (
+      <Section title="Networking">
+        <SpecList>
+          <SpecRow label="Management" value={specs.managed?.toUpperCase()} />
+          <SpecRow
+            label="Switching capacity"
+            value={
+              specs.switchingCapacityGbps
+                ? `${specs.switchingCapacityGbps} Gbps`
+                : null
+            }
+          />
+          <SpecRow
+            label="PoE budget"
+            value={specs.poeBudgetW ? `${specs.poeBudgetW} W` : null}
+          />
+          <SpecRow label="Firmware" value={specs.firmware} />
+          <SpecRow
+            label="Wi-Fi"
+            value={specs.wifiStandards?.filter(Boolean).join(", ")}
+            mono={false}
+          />
+          <SpecRow label="Fanless" value={specs.fanless ? "Yes" : null} />
+        </SpecList>
+        {specs.ports && specs.ports.length > 0 && (
+          <ul className="mt-2 flex flex-col gap-1">
+            {specs.ports.map((group, i) => (
+              <li
+                key={i}
+                className="flex items-center justify-between gap-2 text-[11px] rounded bg-surface-2/60 px-2 py-1"
+              >
+                <span className="text-ink-secondary truncate">
+                  {group.label || group.kind}
+                </span>
+                <span className="font-mono text-ink shrink-0">
+                  {group.count} × {formatSpeed(group.speedMbps)}
+                  {group.poe && group.poe !== "none" && (
+                    <span className="text-led-amber"> PoE</span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    );
+  }
+
+  if (specs.kind === "pdu") {
+    return (
+      <Section title="Power distribution">
+        <SpecList>
+          <SpecRow label="Style" value={specs.style} />
+          <SpecRow
+            label="Input"
+            value={specs.inputVoltage ? `${specs.inputVoltage} V` : null}
+          />
+          <SpecRow label="Surge protection" value={specs.surgeProtection ? "Yes" : null} />
+        </SpecList>
+        {specs.circuits?.map((circuit, i) => (
+          <SpecList key={i} className="mt-2">
+            <SpecRow
+              label={circuit.label || `Circuit ${i + 1}`}
+              value={`${circuit.outletCount} outlets · ${circuit.ampRating} A`}
+            />
+          </SpecList>
+        ))}
+      </Section>
+    );
+  }
+
+  if (specs.kind === "disk-shelf") {
+    return (
+      <Section title="Disk shelf">
+        <SpecList>
+          <SpecRow label="Bays" value={specs.bayCount} />
+          <SpecRow label="Bay size" value={specs.bayFormFactor} />
+          <SpecRow label="Interface" value={specs.interface} mono={false} />
+          <SpecRow label="Expanders" value={specs.expanderModules} />
+          <SpecRow
+            label="Populated"
+            value={
+              specs.populated?.length
+                ? `${round(totalStorageTb(specs.populated))} TB`
+                : null
+            }
+          />
+        </SpecList>
+      </Section>
+    );
+  }
+
+  if (specs.kind === "cloud") {
+    return (
+      <Section title="Cloud service">
+        <SpecList>
+          <SpecRow label="Provider" value={specs.provider} mono={false} />
+          <SpecRow label="Region" value={specs.region} />
+          <SpecRow label="Plan" value={specs.plan} mono={false} />
+          <SpecRow label="vCPU" value={specs.vcpu} />
+          <SpecRow label="Memory" value={specs.ramGb ? `${specs.ramGb} GB` : null} />
+          <SpecRow
+            label="Storage"
+            value={specs.storageGb ? `${specs.storageGb} GB` : null}
+          />
+          <SpecRow
+            label="Monthly cost"
+            value={
+              specs.monthlyCostCents != null
+                ? `${(specs.monthlyCostCents / 100).toFixed(2)}`
+                : null
+            }
+          />
+        </SpecList>
+      </Section>
+    );
+  }
+
+  if (specs.kind === "ups") {
+    return (
+      <Section title="UPS">
+        <SpecList>
+          <SpecRow label="Capacity" value={specs.capacityVa ? `${specs.capacityVa} VA` : null} />
+          <SpecRow label="Output" value={specs.capacityW ? `${specs.capacityW} W` : null} />
+          <SpecRow label="Topology" value={specs.topology} />
+          <SpecRow label="Batteries" value={specs.batteryCount} />
+          <SpecRow label="Outlets" value={specs.outletCount} />
+        </SpecList>
+      </Section>
+    );
+  }
+
+  if (specs.kind === "patch-panel") {
+    return (
+      <Section title="Patch panel">
+        <SpecList>
+          <SpecRow label="Style" value={specs.style} />
+          <SpecRow label="Positions" value={specs.portCount} />
+          <SpecRow label="Category" value={specs.category} />
+          <SpecRow label="Shielded" value={specs.shielded ? "Yes" : null} />
+        </SpecList>
+        {specs.keystones && specs.keystones.length > 0 && (
+          <ul className="mt-2 grid grid-cols-2 gap-1">
+            {specs.keystones.map((k) => (
+              <li
+                key={k.position}
+                className="text-[10px] rounded bg-surface-2/60 px-1.5 py-1 flex gap-1.5"
+              >
+                <span className="font-mono text-ink-muted">{k.position}</span>
+                <span className="truncate text-ink-secondary">
+                  {k.label || k.kind || "—"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    );
+  }
+
+  if (specs.kind === "monitor") {
+    return (
+      <Section title="Display">
+        <SpecList>
+          <SpecRow label="Size" value={specs.sizeInches ? `${specs.sizeInches}"` : null} />
+          <SpecRow label="Resolution" value={specs.resolution} />
+          <SpecRow label="Refresh" value={specs.refreshHz ? `${specs.refreshHz} Hz` : null} />
+          <SpecRow label="Mount" value={specs.mount} />
+        </SpecList>
+      </Section>
+    );
+  }
+
+  if (specs.kind === "kvm") {
+    return (
+      <Section title="KVM">
+        <SpecList>
+          <SpecRow label="Style" value={specs.style} />
+          <SpecRow label="Ports" value={specs.portCount} />
+          <SpecRow label="Max resolution" value={specs.maxResolution} />
+          <SpecRow label="Networked" value={specs.networked ? "Yes" : null} />
+          <SpecRow
+            label="Integrated display"
+            value={specs.hasIntegratedDisplay ? "Yes" : null}
+          />
+        </SpecList>
+      </Section>
+    );
+  }
+
+  if (specs.kind === "shelf") {
+    return (
+      <Section title="Shelf">
+        <SpecList>
+          <SpecRow label="Style" value={specs.style} />
+          <SpecRow label="Depth" value={specs.depthMm ? `${specs.depthMm} mm` : null} />
+          <SpecRow label="Max load" value={specs.maxLoadKg ? `${specs.maxLoadKg} kg` : null} />
+        </SpecList>
+      </Section>
+    );
+  }
+
+  if (specs.kind === "generic" && specs.fields?.length) {
+    return (
+      <Section title="Details">
+        <SpecList>
+          {specs.fields.map((field, i) => (
+            <SpecRow
+              key={i}
+              label={field.label}
+              value={field.value}
+              mono={field.mono ?? false}
+            />
+          ))}
+        </SpecList>
+      </Section>
+    );
+  }
+
+  return null;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Workloads                                                                  */
+/* -------------------------------------------------------------------------- */
+
+const WORKLOAD_TONE: Record<LabWorkload["kind"], string> = {
+  os: "text-led-blue",
+  hypervisor: "text-accent",
+  vm: "text-led-green",
+  container: "text-led-amber",
+  service: "text-ink-secondary",
+};
+
+function WorkloadTree({
+  workloads,
+  depth = 0,
+}: {
+  workloads: LabWorkload[];
+  depth?: number;
+}) {
+  return (
+    <ul
+      className={cn(
+        "flex flex-col gap-1",
+        depth > 0 && "ml-3 pl-2 border-l border-hairline mt-1",
+      )}
+    >
+      {workloads.map((workload) => (
+        <li key={workload.id}>
+          <div className="flex items-baseline gap-2 min-w-0">
+            <Led
+              state={
+                workload.kind === "vm"
+                  ? "green"
+                  : workload.kind === "container"
+                    ? "amber"
+                    : "blue"
+              }
+            />
+            <span className="text-xs text-ink truncate">{workload.name}</span>
+            {workload.version && (
+              <span className="text-[10px] font-mono text-ink-muted shrink-0">
+                {workload.version}
+              </span>
+            )}
+            <span
+              className={cn(
+                "text-[9px] uppercase tracking-wide shrink-0 ml-auto",
+                WORKLOAD_TONE[workload.kind],
+              )}
+            >
+              {workload.kind}
+            </span>
+          </div>
+          {(workload.role || workload.vcpu || workload.ramMb) && (
+            <p className="text-[10px] text-ink-muted ml-4 mt-0.5 truncate">
+              {[
+                workload.role,
+                workload.vcpu ? `${workload.vcpu} vCPU` : null,
+                workload.ramMb ? `${(workload.ramMb / 1024).toFixed(0)} GB` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
+          {workload.children.length > 0 && (
+            <WorkloadTree workloads={workload.children} depth={depth + 1} />
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Rack                                                                       */
+/* -------------------------------------------------------------------------- */
+
+function RackDetails({
+  rack,
+  onSelectDevice,
+}: {
+  rack: LabRack;
+  onSelectDevice: (id: string) => void;
+}) {
+  const form = rackFormFactor(rack.formFactor);
+  const used = usedUnits(rack.devices);
+
+  return (
+    <>
+      <div className="flex flex-wrap gap-1.5">
+        <Badge tone={form.standard ? "accent" : "neutral"}>
+          {form.standard ? "Standard" : "Non-standard"}
+        </Badge>
+        {form.layout === "u" && <Badge>{rack.uHeight}U</Badge>}
+        <Badge>{rack.devices.length} devices</Badge>
+      </div>
+
+      {rack.purposeMarkdown && (
+        <p className="text-xs text-ink-secondary leading-relaxed whitespace-pre-line">
+          {rack.purposeMarkdown}
+        </p>
+      )}
+
+      <Section title="Specification">
+        <SpecList>
+          <SpecRow label="Form factor" value={form.label} mono={false} />
+          {form.layout === "u" && (
+            <>
+              <SpecRow label="Capacity" value={`${used} of ${rack.uHeight}U used`} />
+              <SpecRow
+                label="Numbering"
+                value={rack.uNumbering === "bottom-up" ? "Bottom-up" : "Top-down"}
+                mono={false}
+              />
+              <SpecRow
+                label="Mounting holes"
+                value={MOUNTING_HOLE_LABELS[rack.holeType]}
+                mono={false}
+              />
+              <SpecRow
+                label="Hardware"
+                value={MOUNTING_HARDWARE_LABELS[rack.mountingHardware]}
+                mono={false}
+              />
+            </>
+          )}
+          <SpecRow label="Width" value={rack.widthMm ? `${rack.widthMm} mm` : null} />
+          <SpecRow label="Depth" value={rack.depthMm ? `${rack.depthMm} mm` : null} />
+        </SpecList>
+      </Section>
+
+      {rack.devices.length > 0 && (
+        <Section title="Contents">
+          <ul className="flex flex-col gap-1">
+            {[...rack.devices]
+              .sort((a, b) => (b.uStart ?? 0) - (a.uStart ?? 0))
+              .map((device) => (
+                <li key={device.id}>
+                  <button
+                    type="button"
+                    onClick={() => onSelectDevice(device.id)}
+                    className="w-full flex items-center gap-2 rounded border border-hairline bg-surface-2/60 px-2 py-1.5 text-left hover:border-accent/50 transition-colors"
+                  >
+                    {device.uStart != null && (
+                      <span className="font-mono text-[10px] text-ink-muted w-7 shrink-0">
+                        U{device.uStart}
+                      </span>
+                    )}
+                    <Icon
+                      name={iconForDeviceType(device.typeSlug)}
+                      size={13}
+                      className="text-ink-muted shrink-0"
+                    />
+                    <span className="text-xs text-ink truncate">{device.name}</span>
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </Section>
+      )}
+    </>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+
+function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section>
+      <h3 className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted mb-1.5">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+function round(value: number): string {
+  return value >= 100 ? value.toFixed(0) : value.toFixed(1);
+}

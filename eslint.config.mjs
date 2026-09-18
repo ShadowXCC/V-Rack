@@ -1,0 +1,34 @@
+import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
+import nextTypescript from "eslint-config-next/typescript";
+
+/**
+ * Flat config, used directly rather than through FlatCompat.
+ *
+ * Next 16 removed `next lint` and `@next/eslint-plugin-next` now ships flat
+ * config natively, so the compat shim is both unnecessary and broken here — it
+ * throws on a circular reference in the plugin's config object.
+ */
+const config = [
+  ...nextCoreWebVitals,
+  ...nextTypescript,
+  {
+    ignores: [
+      ".next/**",
+      "node_modules/**",
+      "data/**",
+      "db/migrations/**",
+      "playwright-report/**",
+      "test-results/**",
+    ],
+  },
+  {
+    rules: {
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
+      ],
+    },
+  },
+];
+
+export default config;

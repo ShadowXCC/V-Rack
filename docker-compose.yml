@@ -1,0 +1,24 @@
+services:
+  v-rack:
+    # Build from this checkout. Swap for `image: ghcr.io/shadowxcc/v-rack:latest`
+    # once you are pulling a published image instead.
+    build: .
+    container_name: v-rack
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      # Everything V-Rack keeps lives here: the SQLite database, uploaded
+      # images and the auto-generated session secret. Back this up and you have
+      # backed up the whole application.
+      - v-rack-data:/data
+    environment:
+      # All optional. V-Rack generates its own session secret on first boot and
+      # needs no configuration at all to start.
+      # - SESSION_SECRET=set-this-to-pin-sessions-across-replicas
+      # - VRACK_BASE_PATH=/vrack        # when proxied at a sub-path
+      # - TRUST_PROXY=true              # to log real client IPs behind a proxy
+      - TZ=UTC
+
+volumes:
+  v-rack-data:

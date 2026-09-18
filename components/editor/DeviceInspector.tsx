@@ -1,0 +1,656 @@
+"use client";
+
+import * as React from "react";
+import {
+  DEVICE_TYPES,
+  MOUNT_STYLES,
+  WIDTH_FRACTIONS,
+  asWidthFraction,
+  deviceType,
+  type MountStyle,
+  type WidthFraction,
+} from "@/lib/specs/deviceTypes";
+import { PORT_KINDS, POE_MODES } from "@/lib/specs/common";
+import { emptySpecs, type DeviceSpecs } from "@/lib/specs/schemas";
+import type { LabDevice, LabRack } from "@/lib/lab/types";
+import { cn } from "@/lib/cn";
+import { Button } from "@/components/ui/Button";
+import { Field, FieldGroup, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
+import { Icon } from "@/components/ui/Icon";
+import { Notice } from "@/components/ui/Primitives";
+import { SpecsForm } from "./SpecsForm";
+
+/**
+ * The device form.
+ *
+ * Grouped the way someone thinks about a machine rather than the way the table
+ * is laid out: what it is and where it sits, then what it is made of, then what
+ * it is plugged into, then what runs on it.
+ */
+
+export interface DeviceDraft {
+  id?: string;
+  rackId: string | null;
+  parentDeviceId: string | null;
+  catalogModelId: string | null;
+  typeSlug: string;
+  name: string;
+  vendor: string;
+  model: string;
+  mountStyle: MountStyle;
+  uStart: number | null;
+  uHeight: number;
+  face: "front" | "rear" | "both";
+  widthFraction: WidthFraction;
+  powerIdleW: number | null;
+  powerMaxW: number | null;
+  hostname: string;
+  primaryIp: string;
+  macAddress: string;
+  managementUrl: string;
+  serialNumber: string;
+  assetTag: string;
+  firmwareVersion: string;
+  priceCents: number | null;
+  status: "active" | "standby" | "offline" | "retired" | "planned";
+  specs: DeviceSpecs;
+  notesMarkdown: string;
+  privateNotes: string;
+  isPublic: boolean;
+}
+
+export function draftFromDevice(device: LabDevice): DeviceDraft {
+  return {
+    id: device.id,
+    rackId: device.rackId,
+    parentDeviceId: device.parentDeviceId,
+    catalogModelId: device.catalogModelId,
+    typeSlug: device.typeSlug,
+    name: device.name,
+    vendor: device.vendor,
+    model: device.model,
+    mountStyle: device.mountStyle as MountStyle,
+    uStart: device.uStart,
+    uHeight: device.uHeight,
+    face: device.face,
+    widthFraction: asWidthFraction(device.widthFraction),
+    powerIdleW: device.powerIdleW,
+    powerMaxW: device.powerMaxW,
+    hostname: device.hostname,
+    primaryIp: device.primaryIp,
+    macAddress: device.macAddress,
+    managementUrl: device.managementUrl,
+    serialNumber: device.serialNumber,
+    assetTag: device.assetTag,
+    firmwareVersion: device.firmwareVersion,
+    priceCents: device.priceCents,
+    status: device.status,
+    specs: device.specs,
+    notesMarkdown: device.notesMarkdown,
+    privateNotes: device.privateNotes,
+    isPublic: device.isPublic,
+  };
+}
+
+type Tab = "details" | "specs" | "ports" | "software";
+
+export interface DeviceInspectorProps {
+  device: LabDevice;
+  rack: LabRack | null;
+  shelves: LabDevice[];
+  saving: boolean;
+  error: string | null;
+  onSave: (draft: DeviceDraft) => void;
+  onDelete: () => void;
+  onClose: () => void;
+  onEditPorts: () => void;
+  onEditSoftware: () => void;
+}
+
+export function DeviceInspector({
+  device,
+  rack,
+  shelves,
+  saving,
+  error,
+  onSave,
+  onDelete,
+  onClose,
+  onEditPorts,
+  onEditSoftware,
+}: DeviceInspectorProps) {
+  // The parent mounts this with key={device.id}, so selecting a different
+  // device gives a fresh component and a fresh draft. That is cheaper and far
+  // less error-prone than syncing props into state in an effect, and it means
+  // half-typed edits can never leak from one machine to the next.
+  const [draft, setDraft] = React.useState<DeviceDraft>(() =>
+    draftFromDevice(device),
+  );
+  const [tab, setTab] = React.useState<Tab>("details");
+  const [confirmDelete, setConfirmDelete] = React.useState(false);
+
+  const type = deviceType(draft.typeSlug);
+  const set = <K extends keyof DeviceDraft>(key: K, value: DeviceDraft[K]) =>
+    setDraft((current) => ({ ...current, [key]: value }));
+
+  const dirty = React.useMemo(
+    () => JSON.stringify(draft) !== JSON.stringify(draftFromDevice(device)),
+    [draft, device],
+  );
+
+  return (
+    <div className="flex flex-col min-h-0 h-full">
+      <header className="flex items-start gap-2 px-4 py-3 border-b border-hairline shrink-0">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-sm font-semibold text-ink truncate">
+            {draft.name || "Untitled device"}
+          </h2>
+          <p className="text-[11px] text-ink-muted truncate">{type.label}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="rounded p-1 text-ink-muted hover:text-ink hover:bg-surface-2"
+        >
+          <Icon name="close" size={16} />
+        </button>
+      </header>
+
+      <nav
+        className="flex border-b border-hairline shrink-0 overflow-x-auto"
+        role="tablist"
+      >
+        {(
+          [
+            ["details", "Details"],
+            ["specs", "Specs"],
+            ["ports", "Ports"],
+            ["software", "Software"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={tab === value}
+            onClick={() => setTab(value)}
+            className={cn(
+              "px-3 h-9 text-xs whitespace-nowrap border-b-2 -mb-px transition-colors",
+              tab === value
+                ? "border-accent text-accent font-medium"
+                : "border-transparent text-ink-secondary hover:text-ink",
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 flex flex-col gap-5">
+        {error && <Notice tone="danger">{error}</Notice>}
+
+        {tab === "details" && (
+          <>
+            <FieldGroup title="Identity">
+              <Field label="Name" htmlFor="d-name" required>
+                <Input
+                  id="d-name"
+                  value={draft.name}
+                  onChange={(e) => set("name", e.target.value)}
+                />
+              </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Vendor" htmlFor="d-vendor">
+                  <Input
+                    id="d-vendor"
+                    value={draft.vendor}
+                    onChange={(e) => set("vendor", e.target.value)}
+                  />
+                </Field>
+                <Field label="Model" htmlFor="d-model">
+                  <Input
+                    id="d-model"
+                    value={draft.model}
+                    onChange={(e) => set("model", e.target.value)}
+                  />
+                </Field>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Type" htmlFor="d-type">
+                  <Select
+                    id="d-type"
+                    value={draft.typeSlug}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      const nextType = deviceType(next);
+                      setDraft((current) => ({
+                        ...current,
+                        typeSlug: next,
+                        // Changing type changes which spec shape applies, so
+                        // the specs are reset rather than left invalid.
+                        specs:
+                          current.specs.kind === nextType.specKind
+                            ? current.specs
+                            : emptySpecs(nextType.specKind),
+                      }));
+                    }}
+                  >
+                    {Object.values(DEVICE_TYPES).map((t) => (
+                      <option key={t.slug} value={t.slug}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Status" htmlFor="d-status">
+                  <Select
+                    id="d-status"
+                    value={draft.status}
+                    onChange={(e) =>
+                      set("status", e.target.value as DeviceDraft["status"])
+                    }
+                  >
+                    <option value="active">Active</option>
+                    <option value="standby">Standby</option>
+                    <option value="offline">Offline</option>
+                    <option value="planned">Planned</option>
+                    <option value="retired">Retired</option>
+                  </Select>
+                </Field>
+              </div>
+            </FieldGroup>
+
+            <FieldGroup
+              title="Placement"
+              description={
+                rack
+                  ? `In ${rack.name}. Drag it in the rack or set the unit here — both do the same thing.`
+                  : "This device is not in a rack."
+              }
+            >
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Mounting" htmlFor="d-mount">
+                  <Select
+                    id="d-mount"
+                    value={draft.mountStyle}
+                    onChange={(e) =>
+                      set("mountStyle", e.target.value as MountStyle)
+                    }
+                  >
+                    {MOUNT_STYLES.map((style) => (
+                      <option key={style} value={style}>
+                        {style === "ontop" ? "On top of rack" : style}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field
+                  label="Lowest unit"
+                  htmlFor="d-ustart"
+                  hint={rack ? `1 to ${rack.uHeight}` : undefined}
+                >
+                  <Input
+                    id="d-ustart"
+                    type="number"
+                    min={1}
+                    max={rack?.uHeight ?? 100}
+                    mono
+                    value={draft.uStart ?? ""}
+                    disabled={draft.mountStyle !== "rackmount"}
+                    onChange={(e) =>
+                      set(
+                        "uStart",
+                        e.target.value === "" ? null : Number(e.target.value),
+                      )
+                    }
+                  />
+                </Field>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <Field label="Height (U)" htmlFor="d-uheight">
+                  <Input
+                    id="d-uheight"
+                    type="number"
+                    min={0}
+                    max={60}
+                    mono
+                    value={draft.uHeight}
+                    onChange={(e) => set("uHeight", Number(e.target.value))}
+                  />
+                </Field>
+                <Field label="Width" htmlFor="d-width">
+                  <Select
+                    id="d-width"
+                    value={draft.widthFraction}
+                    onChange={(e) =>
+                      set("widthFraction", e.target.value as WidthFraction)
+                    }
+                  >
+                    {WIDTH_FRACTIONS.map((fraction) => (
+                      <option key={fraction} value={fraction}>
+                        {fraction}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Face" htmlFor="d-face">
+                  <Select
+                    id="d-face"
+                    value={draft.face}
+                    onChange={(e) =>
+                      set("face", e.target.value as DeviceDraft["face"])
+                    }
+                  >
+                    <option value="both">Both</option>
+                    <option value="front">Front only</option>
+                    <option value="rear">Rear only</option>
+                  </Select>
+                </Field>
+              </div>
+
+              {shelves.length > 0 && (
+                <Field
+                  label="Sitting on a shelf"
+                  htmlFor="d-parent"
+                  hint="Devices on a shelf are documented in the rack without claiming a unit of their own."
+                >
+                  <Select
+                    id="d-parent"
+                    value={draft.parentDeviceId ?? ""}
+                    onChange={(e) => {
+                      const value = e.target.value || null;
+                      setDraft((current) => ({
+                        ...current,
+                        parentDeviceId: value,
+                        mountStyle: value ? "shelf" : current.mountStyle,
+                        uStart: value ? null : current.uStart,
+                      }));
+                    }}
+                  >
+                    <option value="">Not on a shelf</option>
+                    {shelves
+                      .filter((shelf) => shelf.id !== draft.id)
+                      .map((shelf) => (
+                        <option key={shelf.id} value={shelf.id}>
+                          {shelf.name}
+                        </option>
+                      ))}
+                  </Select>
+                </Field>
+              )}
+            </FieldGroup>
+
+            <FieldGroup
+              title="Power"
+              description="Used for the lab's power budget and the per-circuit warnings."
+            >
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Idle draw (W)" htmlFor="d-idle">
+                  <Input
+                    id="d-idle"
+                    type="number"
+                    min={0}
+                    mono
+                    value={draft.powerIdleW ?? ""}
+                    onChange={(e) =>
+                      set(
+                        "powerIdleW",
+                        e.target.value === "" ? null : Number(e.target.value),
+                      )
+                    }
+                  />
+                </Field>
+                <Field label="Peak draw (W)" htmlFor="d-max">
+                  <Input
+                    id="d-max"
+                    type="number"
+                    min={0}
+                    mono
+                    value={draft.powerMaxW ?? ""}
+                    onChange={(e) =>
+                      set(
+                        "powerMaxW",
+                        e.target.value === "" ? null : Number(e.target.value),
+                      )
+                    }
+                  />
+                </Field>
+              </div>
+            </FieldGroup>
+
+            <FieldGroup
+              title="Operational detail"
+              description="Most of this can be hidden from the public site in Settings → Visibility."
+            >
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Hostname" htmlFor="d-host">
+                  <Input
+                    id="d-host"
+                    mono
+                    value={draft.hostname}
+                    onChange={(e) => set("hostname", e.target.value)}
+                  />
+                </Field>
+                <Field label="IP address" htmlFor="d-ip">
+                  <Input
+                    id="d-ip"
+                    mono
+                    value={draft.primaryIp}
+                    onChange={(e) => set("primaryIp", e.target.value)}
+                  />
+                </Field>
+                <Field label="MAC address" htmlFor="d-mac">
+                  <Input
+                    id="d-mac"
+                    mono
+                    value={draft.macAddress}
+                    onChange={(e) => set("macAddress", e.target.value)}
+                  />
+                </Field>
+                <Field label="Serial number" htmlFor="d-serial">
+                  <Input
+                    id="d-serial"
+                    mono
+                    value={draft.serialNumber}
+                    onChange={(e) => set("serialNumber", e.target.value)}
+                  />
+                </Field>
+                <Field label="Firmware" htmlFor="d-fw">
+                  <Input
+                    id="d-fw"
+                    mono
+                    value={draft.firmwareVersion}
+                    onChange={(e) => set("firmwareVersion", e.target.value)}
+                  />
+                </Field>
+                <Field label="Asset tag" htmlFor="d-asset">
+                  <Input
+                    id="d-asset"
+                    mono
+                    value={draft.assetTag}
+                    onChange={(e) => set("assetTag", e.target.value)}
+                  />
+                </Field>
+              </div>
+              <Field label="Management URL" htmlFor="d-mgmt">
+                <Input
+                  id="d-mgmt"
+                  value={draft.managementUrl}
+                  placeholder="https://idrac.lan"
+                  onChange={(e) => set("managementUrl", e.target.value)}
+                />
+              </Field>
+            </FieldGroup>
+
+            <FieldGroup title="Notes">
+              <Field
+                label="Public note"
+                htmlFor="d-notes"
+                hint="Markdown. Shown on the device's panel."
+              >
+                <Textarea
+                  id="d-notes"
+                  rows={4}
+                  value={draft.notesMarkdown}
+                  onChange={(e) => set("notesMarkdown", e.target.value)}
+                />
+              </Field>
+              <Field
+                label="Private note"
+                htmlFor="d-private"
+                hint="Only ever visible here."
+              >
+                <Textarea
+                  id="d-private"
+                  rows={3}
+                  value={draft.privateNotes}
+                  onChange={(e) => set("privateNotes", e.target.value)}
+                />
+              </Field>
+              <Toggle
+                checked={draft.isPublic}
+                onChange={(value) => set("isPublic", value)}
+                label="Show on the public site"
+                hint="Hiding a device also hides every cable that ends on it."
+              />
+            </FieldGroup>
+          </>
+        )}
+
+        {tab === "specs" && (
+          <SpecsForm
+            specs={draft.specs}
+            onChange={(specs) => set("specs", specs)}
+          />
+        )}
+
+        {tab === "ports" && (
+          <div className="flex flex-col gap-3">
+            <p className="text-xs text-ink-muted leading-relaxed">
+              {device.ports.length === 0
+                ? "No ports recorded. Ports are what cables connect to, so adding them is what makes the network view work."
+                : `${device.ports.length} ports recorded.`}
+            </p>
+            <ul className="flex flex-col gap-1">
+              {device.ports.slice(0, 40).map((port) => (
+                <li
+                  key={port.id}
+                  className="flex items-center justify-between gap-2 rounded border border-hairline bg-surface-2/40 px-2 py-1.5"
+                >
+                  <span className="text-xs font-mono text-ink truncate">
+                    {port.label}
+                  </span>
+                  <span className="text-[10px] text-ink-muted shrink-0">
+                    {port.kind}
+                    {port.speedMbps ? ` · ${port.speedMbps} Mbps` : ""}
+                    {port.poe !== "none" ? ` · PoE ${port.poe}` : ""} · {port.face}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {device.ports.length > 40 && (
+              <p className="text-[10px] text-ink-muted">
+                Showing the first 40 of {device.ports.length}.
+              </p>
+            )}
+            <Button onClick={onEditPorts} size="sm">
+              <Icon name="cable" size={13} />
+              Manage ports and cabling
+            </Button>
+          </div>
+        )}
+
+        {tab === "software" && (
+          <div className="flex flex-col gap-3">
+            <p className="text-xs text-ink-muted leading-relaxed">
+              The stack running on this machine — hypervisor, virtual machines,
+              container runtime and the services on top. It nests as deep as it
+              needs to.
+            </p>
+            {device.workloads.length === 0 ? (
+              <p className="text-xs text-ink-muted">Nothing recorded yet.</p>
+            ) : (
+              <WorkloadSummary workloads={device.workloads} />
+            )}
+            <Button onClick={onEditSoftware} size="sm">
+              <Icon name="layers" size={13} />
+              Manage software stack
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <footer className="border-t border-hairline p-3 flex items-center gap-2 shrink-0">
+        {confirmDelete ? (
+          <>
+            <span className="text-xs text-danger flex-1">Delete for good?</span>
+            <Button size="sm" onClick={() => setConfirmDelete(false)}>
+              Cancel
+            </Button>
+            <Button size="sm" variant="danger" onClick={onDelete}>
+              Delete
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button
+              size="sm"
+              variant="danger"
+              onClick={() => setConfirmDelete(true)}
+              aria-label="Delete this device"
+            >
+              <Icon name="trash" size={13} />
+            </Button>
+            <span className="flex-1" />
+            {dirty && (
+              <span className="text-[10px] text-ink-muted">Unsaved changes</span>
+            )}
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={saving || !dirty}
+              onClick={() => onSave(draft)}
+            >
+              {saving ? "Saving…" : "Save"}
+            </Button>
+          </>
+        )}
+      </footer>
+    </div>
+  );
+}
+
+function WorkloadSummary({
+  workloads,
+  depth = 0,
+}: {
+  workloads: LabDevice["workloads"];
+  depth?: number;
+}) {
+  return (
+    <ul
+      className={cn(
+        "flex flex-col gap-1",
+        depth > 0 && "ml-3 pl-2 border-l border-hairline",
+      )}
+    >
+      {workloads.map((workload) => (
+        <li key={workload.id}>
+          <div className="flex items-baseline gap-2">
+            <span className="text-xs text-ink truncate">{workload.name}</span>
+            <span className="text-[9px] uppercase tracking-wide text-ink-muted shrink-0">
+              {workload.kind}
+            </span>
+          </div>
+          {workload.children.length > 0 && (
+            <WorkloadSummary workloads={workload.children} depth={depth + 1} />
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export { PORT_KINDS, POE_MODES };

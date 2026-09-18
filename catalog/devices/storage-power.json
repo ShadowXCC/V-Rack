@@ -1,0 +1,173 @@
+{
+  "models": [
+    {
+      "slug": "synology-ds1821-plus",
+      "vendor": "Synology",
+      "model": "DiskStation DS1821+",
+      "aliases": ["DS1821+"],
+      "typeSlug": "nas",
+      "uHeight": 0,
+      "depthMm": 343,
+      "powerIdleW": 30,
+      "powerMaxW": 120,
+      "releaseYear": 2020,
+      "sourceUrl": "https://www.synology.com/en-us/products/DS1821+",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 4, "speedMbps": 1000, "face": "rear", "uplink": true }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "AMD", "name": "Ryzen V1500B", "count": 1, "cores": 4, "threads": 8, "baseClockGhz": 2.2 },
+        "ram": [{ "type": "ddr4", "moduleCount": 2, "gbPerModule": 4, "ecc": true }],
+        "storage": [{ "label": "Bays", "protocol": "sata", "medium": "hdd", "formFactor": "3.5in", "count": 8, "capacityTb": 8, "arrangement": "SHR-2" }]
+      }
+    },
+    {
+      "slug": "qnap-ts-453d",
+      "vendor": "QNAP",
+      "model": "TS-453D",
+      "aliases": ["TS-453D"],
+      "typeSlug": "nas",
+      "uHeight": 0,
+      "depthMm": 226,
+      "powerIdleW": 20,
+      "powerMaxW": 60,
+      "releaseYear": 2020,
+      "sourceUrl": "https://www.qnap.com/en/product/ts-453d",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 2, "speedMbps": 2500, "face": "rear", "uplink": true }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Intel", "name": "Celeron J4125", "count": 1, "cores": 4, "threads": 4, "baseClockGhz": 2.0 },
+        "ram": [{ "type": "ddr4", "moduleCount": 1, "gbPerModule": 8 }],
+        "storage": [{ "label": "Bays", "protocol": "sata", "medium": "hdd", "formFactor": "3.5in", "count": 4, "capacityTb": 6 }]
+      }
+    },
+    {
+      "slug": "netapp-ds4246",
+      "vendor": "NetApp",
+      "model": "DS4246 disk shelf",
+      "aliases": ["DS4246"],
+      "typeSlug": "disk-shelf",
+      "uHeight": 4,
+      "depthMm": 610,
+      "powerIdleW": 140,
+      "powerMaxW": 600,
+      "releaseYear": 2011,
+      "sourceUrl": "https://www.netapp.com/",
+      "notes": "24 bays of cheap bulk storage. Draws real power even when idle.",
+      "ports": [
+        { "labelPrefix": "IOM A", "kind": "other", "count": 2, "face": "rear", "groupLabel": "SAS" },
+        { "labelPrefix": "IOM B", "kind": "other", "count": 2, "face": "rear", "groupLabel": "SAS" },
+        { "labelPrefix": "PSU", "kind": "c14", "count": 4, "face": "rear", "groupLabel": "Power" }
+      ],
+      "defaultSpecs": {
+        "kind": "disk-shelf",
+        "bayCount": 24,
+        "bayFormFactor": "3.5in",
+        "interface": "6Gb SAS",
+        "expanderModules": 2
+      }
+    },
+    {
+      "slug": "apc-ap7900b",
+      "vendor": "APC",
+      "model": "AP7900B Switched Rack PDU",
+      "aliases": ["AP7900"],
+      "typeSlug": "pdu",
+      "uHeight": 1,
+      "depthMm": 254,
+      "powerIdleW": 10,
+      "powerMaxW": 15,
+      "sourceUrl": "https://www.apc.com/us/en/product/AP7900B/",
+      "notes": "Per-outlet switching and metering over the network.",
+      "ports": [
+        { "labelPrefix": "Outlet", "kind": "c13", "count": 8, "face": "rear", "groupLabel": "Bank 1" },
+        { "labelPrefix": "Network", "kind": "rj45", "count": 1, "speedMbps": 100, "face": "front", "groupLabel": "Management" },
+        { "labelPrefix": "Input", "kind": "c14", "count": 1, "face": "rear", "groupLabel": "Input" }
+      ],
+      "defaultSpecs": {
+        "kind": "pdu",
+        "style": "switched",
+        "inputVoltage": 120,
+        "circuits": [
+          { "label": "Bank 1", "ampRating": 15, "outletCount": 8, "outletKind": "c13" }
+        ]
+      }
+    },
+    {
+      "slug": "generic-rack-pdu-16",
+      "vendor": "Generic",
+      "model": "1U basic rack PDU (16 outlet)",
+      "aliases": ["Rack PDU", "Power strip"],
+      "typeSlug": "pdu",
+      "uHeight": 1,
+      "depthMm": 120,
+      "powerIdleW": 0,
+      "powerMaxW": 0,
+      "notes": "Two banks of eight so the power view can warn per breaker.",
+      "ports": [
+        { "labelPrefix": "Bank A", "kind": "c13", "count": 8, "face": "rear", "groupLabel": "Bank A" },
+        { "labelPrefix": "Bank B", "kind": "c13", "count": 8, "face": "rear", "groupLabel": "Bank B" },
+        { "labelPrefix": "Input", "kind": "c14", "count": 1, "face": "rear", "groupLabel": "Input" }
+      ],
+      "defaultSpecs": {
+        "kind": "pdu",
+        "style": "basic",
+        "inputVoltage": 120,
+        "circuits": [
+          { "label": "Bank A", "ampRating": 15, "outletCount": 8, "outletKind": "c13" },
+          { "label": "Bank B", "ampRating": 15, "outletCount": 8, "outletKind": "c13" }
+        ]
+      }
+    },
+    {
+      "slug": "generic-power-strip",
+      "vendor": "Generic",
+      "model": "Surge-protected power strip",
+      "aliases": ["Power strip", "Surge protector"],
+      "typeSlug": "pdu",
+      "uHeight": 0,
+      "powerIdleW": 0,
+      "powerMaxW": 0,
+      "ports": [
+        { "labelPrefix": "Outlet", "kind": "nema-5-15", "count": 6, "face": "rear", "groupLabel": "Outlets" }
+      ],
+      "defaultSpecs": {
+        "kind": "pdu",
+        "style": "power-strip",
+        "inputVoltage": 120,
+        "surgeProtection": true,
+        "circuits": [
+          { "label": "Outlets", "ampRating": 15, "outletCount": 6, "outletKind": "nema-5-15" }
+        ]
+      }
+    },
+    {
+      "slug": "apc-smt1500rm2u",
+      "vendor": "APC",
+      "model": "Smart-UPS SMT1500RM2U",
+      "aliases": ["SMT1500RM2U", "Smart-UPS 1500"],
+      "typeSlug": "ups",
+      "uHeight": 2,
+      "depthMm": 483,
+      "powerIdleW": 25,
+      "powerMaxW": 40,
+      "sourceUrl": "https://www.apc.com/us/en/product/SMT1500RM2U/",
+      "ports": [
+        { "labelPrefix": "Outlet", "kind": "nema-5-15", "count": 6, "face": "rear", "groupLabel": "Battery backup" },
+        { "labelPrefix": "Serial", "kind": "serial-db9", "count": 1, "face": "rear", "groupLabel": "Management" },
+        { "labelPrefix": "USB", "kind": "usb-a", "count": 1, "face": "rear", "groupLabel": "Management" }
+      ],
+      "defaultSpecs": {
+        "kind": "ups",
+        "capacityVa": 1440,
+        "capacityW": 1000,
+        "topology": "line-interactive",
+        "outletCount": 6,
+        "batteryCount": 2
+      }
+    }
+  ]
+}

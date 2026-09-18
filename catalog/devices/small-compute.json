@@ -1,0 +1,181 @@
+{
+  "models": [
+    {
+      "slug": "raspberry-pi-5",
+      "vendor": "Raspberry Pi",
+      "model": "Raspberry Pi 5 (8GB)",
+      "aliases": ["Pi 5", "RPi5"],
+      "typeSlug": "sbc",
+      "uHeight": 0,
+      "depthMm": 85,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2023,
+      "sourceUrl": "https://www.raspberrypi.com/products/raspberry-pi-5/",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "uplink": true },
+        { "labelPrefix": "USB-A", "kind": "usb-a", "count": 4, "face": "rear" },
+        { "labelPrefix": "Micro HDMI", "kind": "hdmi", "count": 2, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Broadcom", "name": "BCM2712 (Cortex-A76)", "count": 1, "cores": 4, "threads": 4, "baseClockGhz": 2.4 },
+        "ram": [{ "type": "lpddr5", "moduleCount": 1, "gbPerModule": 8, "speedMts": 4267 }],
+        "storage": [{ "label": "Boot", "protocol": "sd", "medium": "flash", "formFactor": "sd", "count": 1, "capacityTb": 0.064 }]
+      }
+    },
+    {
+      "slug": "raspberry-pi-4b",
+      "vendor": "Raspberry Pi",
+      "model": "Raspberry Pi 4 Model B (4GB)",
+      "aliases": ["Pi 4", "RPi4"],
+      "typeSlug": "sbc",
+      "uHeight": 0,
+      "depthMm": 85,
+      "powerIdleW": 2.7,
+      "powerMaxW": 7,
+      "releaseYear": 2019,
+      "sourceUrl": "https://www.raspberrypi.com/products/raspberry-pi-4-model-b/",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "uplink": true },
+        { "labelPrefix": "USB-A", "kind": "usb-a", "count": 4, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Broadcom", "name": "BCM2711 (Cortex-A72)", "count": 1, "cores": 4, "threads": 4, "baseClockGhz": 1.5 },
+        "ram": [{ "type": "lpddr4", "moduleCount": 1, "gbPerModule": 4, "speedMts": 3200 }],
+        "storage": [{ "label": "Boot", "protocol": "sd", "medium": "flash", "formFactor": "sd", "count": 1, "capacityTb": 0.032 }]
+      }
+    },
+    {
+      "slug": "raspberry-pi-zero-2w",
+      "vendor": "Raspberry Pi",
+      "model": "Raspberry Pi Zero 2 W",
+      "aliases": ["Pi Zero 2"],
+      "typeSlug": "sbc",
+      "uHeight": 0,
+      "powerIdleW": 0.7,
+      "powerMaxW": 3,
+      "releaseYear": 2021,
+      "sourceUrl": "https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/",
+      "ports": [{ "labelPrefix": "Micro USB", "kind": "usb-a", "count": 1, "face": "rear" }],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Broadcom", "name": "RP3A0 (Cortex-A53)", "count": 1, "cores": 4, "threads": 4, "baseClockGhz": 1.0 },
+        "ram": [{ "type": "lpddr4", "moduleCount": 1, "gbPerModule": 0.5 }]
+      }
+    },
+    {
+      "slug": "apple-mac-mini-m4",
+      "vendor": "Apple",
+      "model": "Mac mini (M4)",
+      "aliases": ["Mac mini M4"],
+      "typeSlug": "mini-pc",
+      "uHeight": 0,
+      "depthMm": 127,
+      "powerIdleW": 4,
+      "powerMaxW": 65,
+      "releaseYear": 2024,
+      "sourceUrl": "https://support.apple.com/en-us/121555",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "uplink": true },
+        { "labelPrefix": "Thunderbolt", "kind": "usb-c", "count": 3, "face": "rear" },
+        { "labelPrefix": "HDMI", "kind": "hdmi", "count": 1, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Apple", "name": "M4", "count": 1, "cores": 10, "threads": 10 },
+        "ram": [{ "type": "other", "moduleCount": 1, "gbPerModule": 16 }],
+        "storage": [{ "label": "Internal", "protocol": "nvme", "medium": "ssd", "count": 1, "capacityTb": 0.256 }]
+      }
+    },
+    {
+      "slug": "apple-mac-studio-m2-max",
+      "vendor": "Apple",
+      "model": "Mac Studio (M2 Max)",
+      "aliases": ["Mac Studio"],
+      "typeSlug": "mini-pc",
+      "uHeight": 0,
+      "depthMm": 197,
+      "powerIdleW": 8,
+      "powerMaxW": 145,
+      "releaseYear": 2023,
+      "sourceUrl": "https://support.apple.com/en-us/111900",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 10000, "face": "rear", "uplink": true },
+        { "labelPrefix": "Thunderbolt", "kind": "usb-c", "count": 4, "face": "rear" },
+        { "labelPrefix": "HDMI", "kind": "hdmi", "count": 1, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Apple", "name": "M2 Max", "count": 1, "cores": 12, "threads": 12 },
+        "ram": [{ "type": "other", "moduleCount": 1, "gbPerModule": 32 }],
+        "storage": [{ "label": "Internal", "protocol": "nvme", "medium": "ssd", "count": 1, "capacityTb": 0.512 }]
+      }
+    },
+    {
+      "slug": "lenovo-thinkcentre-m920q",
+      "vendor": "Lenovo",
+      "model": "ThinkCentre M920q Tiny",
+      "aliases": ["M920q", "ThinkCentre Tiny"],
+      "typeSlug": "mini-pc",
+      "uHeight": 0,
+      "depthMm": 179,
+      "powerIdleW": 8,
+      "powerMaxW": 65,
+      "releaseYear": 2018,
+      "sourceUrl": "https://psref.lenovo.com/Product/ThinkCentre/ThinkCentre_M920q",
+      "notes": "Takes a low-profile PCIe riser, which is why it shows up in so many Proxmox clusters.",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "uplink": true },
+        { "labelPrefix": "DisplayPort", "kind": "displayport", "count": 2, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Intel", "name": "Core i5-8500T", "socket": "LGA1151", "count": 1, "cores": 6, "threads": 6, "baseClockGhz": 2.1, "boostClockGhz": 3.5, "tdpW": 35 },
+        "ram": [{ "type": "ddr4", "moduleCount": 2, "gbPerModule": 16, "speedMts": 2666, "channels": 2 }],
+        "storage": [{ "label": "Boot", "protocol": "nvme", "medium": "ssd", "formFactor": "m.2-2280", "count": 1, "capacityTb": 1 }]
+      }
+    },
+    {
+      "slug": "minisforum-ms-01",
+      "vendor": "Minisforum",
+      "model": "MS-01",
+      "aliases": ["MS01"],
+      "typeSlug": "mini-pc",
+      "uHeight": 0,
+      "depthMm": 190,
+      "powerIdleW": 15,
+      "powerMaxW": 120,
+      "releaseYear": 2024,
+      "sourceUrl": "https://store.minisforum.com/products/minisforum-ms-01",
+      "notes": "Two SFP+ cages in a 1-litre box; the current favourite for a small 10G cluster.",
+      "ports": [
+        { "labelPrefix": "SFP+", "kind": "sfp+", "count": 2, "speedMbps": 10000, "face": "rear", "uplink": true },
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 2, "speedMbps": 2500, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Intel", "name": "Core i9-13900H", "count": 1, "cores": 14, "threads": 20, "baseClockGhz": 2.6, "boostClockGhz": 5.4, "tdpW": 45 },
+        "ram": [{ "type": "ddr5", "moduleCount": 2, "gbPerModule": 32, "speedMts": 5200, "channels": 2 }],
+        "storage": [{ "label": "NVMe", "protocol": "nvme", "medium": "ssd", "formFactor": "m.2-2280", "count": 2, "capacityTb": 2 }]
+      }
+    },
+    {
+      "slug": "custom-tower-pc",
+      "vendor": "Custom",
+      "model": "Custom tower build",
+      "aliases": ["Custom PC", "Homebuilt"],
+      "typeSlug": "tower-pc",
+      "uHeight": 0,
+      "depthMm": 450,
+      "powerIdleW": 60,
+      "powerMaxW": 650,
+      "notes": "Blank starting point for a hand-built machine — fill in the parts you actually used.",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 2500, "face": "rear", "uplink": true }
+      ],
+      "defaultSpecs": { "kind": "compute" }
+    }
+  ]
+}

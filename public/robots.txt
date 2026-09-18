@@ -1,0 +1,5 @@
+# The rack pages are meant to be found. The config tool is not.
+User-agent: *
+Disallow: /admin/
+Disallow: /api/admin/
+Allow: /

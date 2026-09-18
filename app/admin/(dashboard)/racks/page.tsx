@@ -1,0 +1,127 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { asc } from "drizzle-orm";
+import { db } from "@/db";
+import { racks } from "@/db/schema";
+import { loadLab } from "@/lib/lab/query";
+import { usedUnits } from "@/lib/editor/occupancy";
+import { rackFormFactor } from "@/lib/specs/rackTypes";
+import { ButtonLink } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import {
+  Badge,
+  EmptyState,
+  Panel,
+  SectionHeading,
+} from "@/components/ui/Primitives";
+
+export const metadata: Metadata = { title: "Racks" };
+
+export default async function RacksPage() {
+  const lab = await loadLab();
+  await db.select().from(racks).orderBy(asc(racks.sortOrder)).all();
+
+  return (
+    <>
+      <SectionHeading
+        title="Racks"
+        description="Each rack is a place things are mounted. Add one for every physical rack, table or surface you want to show."
+        actions={
+          <ButtonLink href="/admin/racks/new" variant="primary">
+            <Icon name="plus" size={13} />
+            New rack
+          </ButtonLink>
+        }
+      />
+
+      {lab.racks.length === 0 ? (
+        <EmptyState
+          icon={<Icon name="rack" size={28} />}
+          title="No racks yet"
+          description="A rack does not have to be a rack — a shelf, a table, a cupboard or a cloud provider all work."
+          action={
+            <ButtonLink href="/admin/racks/new" variant="primary">
+              Create the first one
+            </ButtonLink>
+          }
+        />
+      ) : (
+        <ul className="grid sm:grid-cols-2 gap-3">
+          {lab.racks.map((rack) => {
+            const form = rackFormFactor(rack.formFactor);
+            const used = usedUnits(rack.devices);
+
+            return (
+              <li key={rack.id}>
+                <Link
+                  href={`/admin/racks/${rack.id}`}
+                  className="block h-full rounded-lg border border-hairline bg-surface-1 p-4 hover:border-accent/50 transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h2 className="text-sm font-medium text-ink truncate">
+                        {rack.name}
+                      </h2>
+                      <p className="text-[11px] text-ink-muted mt-0.5">
+                        {form.label}
+                      </p>
+                    </div>
+                    {!rack.isPublic && (
+                      <Icon
+                        name="eyeOff"
+                        size={14}
+                        className="text-ink-muted shrink-0"
+                        title="Hidden from the public site"
+                      />
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 mt-3">
+                    <Badge>{rack.devices.length} devices</Badge>
+                    {form.layout === "u" && rack.uHeight > 0 && (
+                      <Badge
+                        tone={used / rack.uHeight > 0.85 ? "warning" : "neutral"}
+                      >
+                        {used}/{rack.uHeight}U
+                      </Badge>
+                    )}
+                  </div>
+
+                  {rack.purposeMarkdown && (
+                    <p className="text-[11px] text-ink-muted mt-2.5 line-clamp-2 leading-relaxed">
+                      {rack.purposeMarkdown.replace(/[#*_`]/g, "").slice(0, 140)}
+                    </p>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {lab.looseDevices.length > 0 && (
+        <Panel className="p-4 mt-5">
+          <h2 className="text-sm font-medium text-ink mb-1">
+            Not in a rack ({lab.looseDevices.length})
+          </h2>
+          <p className="text-xs text-ink-muted mb-3">
+            Freestanding gear — towers on the floor, things on a desk.
+          </p>
+          <ul className="flex flex-wrap gap-2">
+            {lab.looseDevices.map((device) => (
+              <li key={device.id}>
+                <Link
+                  href={`/admin/racks/loose?device=${device.id}`}
+                  className="inline-flex items-center gap-1.5 rounded border border-hairline bg-surface-2/50 px-2 py-1 text-xs text-ink-secondary hover:border-accent/50 transition-colors"
+                >
+                  <Icon name="chip" size={12} />
+                  {device.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+    </>
+  );
+}

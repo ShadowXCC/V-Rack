@@ -1,0 +1,346 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { deleteRack, saveRack } from "@/lib/actions/lab";
+import type { LabRack } from "@/lib/lab/types";
+import type { Zone } from "@/db/schema";
+import {
+  HARDWARE_FOR_HOLE,
+  MOUNTING_HARDWARE_LABELS,
+  MOUNTING_HOLE_LABELS,
+  RACK_FORM_FACTORS,
+  rackFormFactor,
+  type MountingHardware,
+  type MountingHoleType,
+} from "@/lib/specs/rackTypes";
+import { Button } from "@/components/ui/Button";
+import { Field, FieldGroup, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
+import { Notice, SectionHeading } from "@/components/ui/Primitives";
+
+/**
+ * Rack properties.
+ *
+ * Changing the form factor fills in that type's real dimensions and restricts
+ * the mounting hardware to what physically fits — you cannot put cage nuts in a
+ * round-hole rack, so the option is not offered.
+ */
+export function RackSettingsForm({
+  rack,
+  zones,
+}: {
+  rack: LabRack | null;
+  zones: Zone[];
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = React.useTransition();
+  const [error, setError] = React.useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = React.useState(false);
+
+  const [draft, setDraft] = React.useState(() => ({
+    name: rack?.name ?? "",
+    formFactor: rack?.formFactor ?? "19in",
+    uHeight: rack?.uHeight ?? 42,
+    uNumbering: rack?.uNumbering ?? ("bottom-up" as const),
+    holeType: rack?.holeType ?? ("square" as MountingHoleType),
+    mountingHardware: rack?.mountingHardware ?? ("cagenut" as MountingHardware),
+    widthMm: rack?.widthMm ?? null,
+    depthMm: rack?.depthMm ?? null,
+    purposeMarkdown: rack?.purposeMarkdown ?? "",
+    zoneId: rack?.zoneId ?? null,
+    isPublic: rack?.isPublic ?? true,
+  }));
+
+  const form = rackFormFactor(draft.formFactor);
+  const allowedHardware = HARDWARE_FOR_HOLE[draft.holeType];
+
+  function set<K extends keyof typeof draft>(key: K, value: (typeof draft)[K]) {
+    setDraft((current) => ({ ...current, [key]: value }));
+  }
+
+  function changeFormFactor(slug: string) {
+    const next = rackFormFactor(slug);
+    setDraft((current) => ({
+      ...current,
+      formFactor: slug,
+      uHeight: next.defaultUHeight,
+      depthMm: next.defaultDepthMm,
+      holeType: next.supportsHoleTypes[0] ?? current.holeType,
+      mountingHardware:
+        HARDWARE_FOR_HOLE[next.supportsHoleTypes[0] ?? "square"][0] ?? "none",
+    }));
+  }
+
+  function submit() {
+    setError(null);
+    startTransition(async () => {
+      const result = await saveRack({ ...draft, id: rack?.id });
+      if (result.ok) {
+        router.push(`/admin/racks/${result.data.id}`);
+        router.refresh();
+      } else {
+        setError(result.error);
+      }
+    });
+  }
+
+  function remove() {
+    startTransition(async () => {
+      if (!rack) return;
+      const result = await deleteRack({ id: rack.id });
+      if (result.ok) {
+        router.push("/admin/racks");
+        router.refresh();
+      } else {
+        setError(result.error);
+      }
+    });
+  }
+
+  return (
+    <div className="max-w-2xl">
+      <SectionHeading
+        title={rack ? "Rack settings" : "New rack"}
+        description={
+          rack
+            ? "Physical properties of this rack."
+            : "A rack does not have to be a rack — pick the shape that matches what you actually have."
+        }
+      />
+
+      {error && (
+        <Notice tone="danger" className="mb-4">
+          {error}
+        </Notice>
+      )}
+
+      <div className="flex flex-col gap-6">
+        <FieldGroup title="Basics">
+          <Field label="Name" htmlFor="r-name" required>
+            <Input
+              id="r-name"
+              value={draft.name}
+              placeholder="Main rack"
+              onChange={(e) => set("name", e.target.value)}
+            />
+          </Field>
+
+          <Field
+            label="Form factor"
+            htmlFor="r-form"
+            hint={form.description}
+          >
+            <Select
+              id="r-form"
+              value={draft.formFactor}
+              onChange={(e) => changeFormFactor(e.target.value)}
+            >
+              <optgroup label="Standard">
+                {Object.values(RACK_FORM_FACTORS)
+                  .filter((f) => f.standard)
+                  .map((f) => (
+                    <option key={f.slug} value={f.slug}>
+                      {f.label}
+                    </option>
+                  ))}
+              </optgroup>
+              <optgroup label="Non-standard">
+                {Object.values(RACK_FORM_FACTORS)
+                  .filter((f) => !f.standard)
+                  .map((f) => (
+                    <option key={f.slug} value={f.slug}>
+                      {f.label}
+                    </option>
+                  ))}
+              </optgroup>
+            </Select>
+          </Field>
+
+          {zones.length > 0 && (
+            <Field label="Zone" htmlFor="r-zone" hint="Where in the building it is.">
+              <Select
+                id="r-zone"
+                value={draft.zoneId ?? ""}
+                onChange={(e) => set("zoneId", e.target.value || null)}
+              >
+                <option value="">Unassigned</option>
+                {zones.map((zone) => (
+                  <option key={zone.id} value={zone.id}>
+                    {zone.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
+        </FieldGroup>
+
+        {form.layout === "u" && (
+          <FieldGroup
+            title="Mounting"
+            description="Drawn on the rails, so the rack looks like the one in your room."
+          >
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Height in units" htmlFor="r-u">
+                <Input
+                  id="r-u"
+                  type="number"
+                  min={1}
+                  max={100}
+                  mono
+                  value={draft.uHeight}
+                  onChange={(e) => set("uHeight", Number(e.target.value))}
+                />
+              </Field>
+              <Field label="Numbering" htmlFor="r-num">
+                <Select
+                  id="r-num"
+                  value={draft.uNumbering}
+                  onChange={(e) =>
+                    set("uNumbering", e.target.value as "bottom-up" | "top-down")
+                  }
+                >
+                  <option value="bottom-up">U1 at the bottom</option>
+                  <option value="top-down">U1 at the top</option>
+                </Select>
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Hole type" htmlFor="r-hole">
+                <Select
+                  id="r-hole"
+                  value={draft.holeType}
+                  onChange={(e) => {
+                    const holeType = e.target.value as MountingHoleType;
+                    setDraft((current) => ({
+                      ...current,
+                      holeType,
+                      // Keep the hardware physically possible for the holes.
+                      mountingHardware: HARDWARE_FOR_HOLE[holeType].includes(
+                        current.mountingHardware,
+                      )
+                        ? current.mountingHardware
+                        : (HARDWARE_FOR_HOLE[holeType][0] ?? "none"),
+                    }));
+                  }}
+                >
+                  {(form.supportsHoleTypes.length
+                    ? form.supportsHoleTypes
+                    : (["square", "round", "threaded"] as MountingHoleType[])
+                  ).map((hole) => (
+                    <option key={hole} value={hole}>
+                      {MOUNTING_HOLE_LABELS[hole]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field
+                label="Hardware"
+                htmlFor="r-hw"
+                hint="Only what fits these holes."
+              >
+                <Select
+                  id="r-hw"
+                  value={draft.mountingHardware}
+                  onChange={(e) =>
+                    set("mountingHardware", e.target.value as MountingHardware)
+                  }
+                >
+                  {allowedHardware.map((hardware) => (
+                    <option key={hardware} value={hardware}>
+                      {MOUNTING_HARDWARE_LABELS[hardware]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+          </FieldGroup>
+        )}
+
+        <FieldGroup title="Dimensions">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Width (mm)" htmlFor="r-w" hint="Leave blank for the standard width.">
+              <Input
+                id="r-w"
+                type="number"
+                mono
+                value={draft.widthMm ?? ""}
+                onChange={(e) =>
+                  set("widthMm", e.target.value === "" ? null : Number(e.target.value))
+                }
+              />
+            </Field>
+            <Field label="Depth (mm)" htmlFor="r-d">
+              <Input
+                id="r-d"
+                type="number"
+                mono
+                value={draft.depthMm ?? ""}
+                onChange={(e) =>
+                  set("depthMm", e.target.value === "" ? null : Number(e.target.value))
+                }
+              />
+            </Field>
+          </div>
+        </FieldGroup>
+
+        <FieldGroup
+          title="Purpose"
+          description="Shown when someone clicks the rack's title on the public page. Markdown."
+        >
+          <Field label="What this rack is for" htmlFor="r-purpose">
+            <Textarea
+              id="r-purpose"
+              rows={5}
+              value={draft.purposeMarkdown}
+              onChange={(e) => set("purposeMarkdown", e.target.value)}
+            />
+          </Field>
+          <Toggle
+            checked={draft.isPublic}
+            onChange={(value) => set("isPublic", value)}
+            label="Show on the public site"
+            hint="Hiding a rack hides everything in it."
+          />
+        </FieldGroup>
+
+        <div className="flex items-center gap-2 pt-2">
+          {rack &&
+            (confirmDelete ? (
+              <>
+                <span className="text-xs text-danger flex-1">
+                  Delete this rack and everything in it?
+                </span>
+                <Button size="sm" onClick={() => setConfirmDelete(false)}>
+                  Cancel
+                </Button>
+                <Button size="sm" variant="danger" onClick={remove}>
+                  Delete
+                </Button>
+              </>
+            ) : (
+              <Button
+                size="sm"
+                variant="danger"
+                onClick={() => setConfirmDelete(true)}
+              >
+                Delete rack
+              </Button>
+            ))}
+          {!confirmDelete && (
+            <>
+              <span className="flex-1" />
+              <Button
+                variant="primary"
+                onClick={submit}
+                disabled={pending || !draft.name.trim()}
+              >
+                {pending ? "Saving…" : rack ? "Save rack" : "Create rack"}
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

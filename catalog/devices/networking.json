@@ -1,0 +1,182 @@
+{
+  "models": [
+    {
+      "slug": "mikrotik-crs309-1g-8s",
+      "vendor": "MikroTik",
+      "model": "CRS309-1G-8S+IN",
+      "aliases": ["CRS309"],
+      "typeSlug": "switch",
+      "uHeight": 1,
+      "widthFraction": "half-left",
+      "depthMm": 145,
+      "powerIdleW": 12,
+      "powerMaxW": 26,
+      "releaseYear": 2019,
+      "sourceUrl": "https://mikrotik.com/product/crs309_1g_8s_in",
+      "notes": "Fanless eight-port SFP+ switch; half-width, so two fit side by side in 1U.",
+      "ports": [
+        { "labelPrefix": "SFP+", "kind": "sfp+", "count": 8, "speedMbps": 10000, "face": "front" },
+        { "labelPrefix": "Mgmt", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "front", "groupLabel": "Management" }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "fanless": true,
+        "switchingCapacityGbps": 162,
+        "ports": [{ "label": "SFP+", "kind": "sfp+", "count": 8, "speedMbps": 10000 }]
+      }
+    },
+    {
+      "slug": "mikrotik-crs326-24g-2s",
+      "vendor": "MikroTik",
+      "model": "CRS326-24G-2S+RM",
+      "aliases": ["CRS326"],
+      "typeSlug": "switch",
+      "uHeight": 1,
+      "depthMm": 145,
+      "powerIdleW": 10,
+      "powerMaxW": 20,
+      "releaseYear": 2018,
+      "sourceUrl": "https://mikrotik.com/product/crs326_24g_2s_rm",
+      "ports": [
+        { "labelPrefix": "Port", "kind": "rj45", "count": 24, "speedMbps": 1000, "face": "front" },
+        { "labelPrefix": "SFP+", "kind": "sfp+", "count": 2, "speedMbps": 10000, "face": "front", "uplink": true }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "managed",
+        "fanless": true,
+        "ports": [
+          { "label": "GbE", "kind": "rj45", "count": 24, "speedMbps": 1000 },
+          { "label": "SFP+", "kind": "sfp+", "count": 2, "speedMbps": 10000, "uplink": true }
+        ]
+      }
+    },
+    {
+      "slug": "brocade-icx6610-48p",
+      "vendor": "Brocade",
+      "model": "ICX 6610-48P",
+      "aliases": ["ICX6610"],
+      "typeSlug": "switch",
+      "uHeight": 1,
+      "depthMm": 450,
+      "powerIdleW": 130,
+      "powerMaxW": 900,
+      "releaseYear": 2011,
+      "sourceUrl": "https://www.ruckusnetworks.com/products/network-switching/",
+      "notes": "Cheap 10G and PoE+ on the secondhand market, at the cost of being genuinely loud.",
+      "ports": [
+        { "labelPrefix": "Port", "kind": "rj45", "count": 48, "speedMbps": 1000, "poe": "at", "face": "front" },
+        { "labelPrefix": "SFP+", "kind": "sfp+", "count": 8, "speedMbps": 10000, "face": "rear", "uplink": true },
+        { "labelPrefix": "QSFP", "kind": "qsfp+", "count": 2, "speedMbps": 40000, "face": "rear", "uplink": true },
+        { "labelPrefix": "PSU", "kind": "c14", "count": 2, "face": "rear", "groupLabel": "Power" }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "poeBudgetW": 780,
+        "ports": [
+          { "label": "PoE+", "kind": "rj45", "count": 48, "speedMbps": 1000, "poe": "at" },
+          { "label": "SFP+", "kind": "sfp+", "count": 8, "speedMbps": 10000, "uplink": true }
+        ]
+      }
+    },
+    {
+      "slug": "tp-link-tl-sg108",
+      "vendor": "TP-Link",
+      "model": "TL-SG108",
+      "aliases": ["SG108"],
+      "typeSlug": "switch",
+      "uHeight": 0,
+      "powerIdleW": 2,
+      "powerMaxW": 5,
+      "sourceUrl": "https://www.tp-link.com/us/business-networking/unmanaged-switch/tl-sg108/",
+      "notes": "The unmanaged eight-port that ends up behind a desk in nearly every lab.",
+      "ports": [
+        { "labelPrefix": "Port", "kind": "rj45", "count": 8, "speedMbps": 1000, "face": "front" }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "unmanaged",
+        "fanless": true,
+        "ports": [{ "label": "GbE", "kind": "rj45", "count": 8, "speedMbps": 1000 }]
+      }
+    },
+    {
+      "slug": "netgear-gs308",
+      "vendor": "Netgear",
+      "model": "GS308",
+      "aliases": ["GS308"],
+      "typeSlug": "switch",
+      "uHeight": 0,
+      "powerIdleW": 2,
+      "powerMaxW": 5,
+      "sourceUrl": "https://www.netgear.com/business/wired/switches/unmanaged/gs308/",
+      "ports": [{ "labelPrefix": "Port", "kind": "rj45", "count": 8, "speedMbps": 1000, "face": "front" }],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "unmanaged",
+        "fanless": true,
+        "ports": [{ "label": "GbE", "kind": "rj45", "count": 8, "speedMbps": 1000 }]
+      }
+    },
+    {
+      "slug": "protectli-vp2420",
+      "vendor": "Protectli",
+      "model": "Vault VP2420",
+      "aliases": ["VP2420"],
+      "typeSlug": "firewall",
+      "uHeight": 0,
+      "depthMm": 120,
+      "powerIdleW": 9,
+      "powerMaxW": 20,
+      "releaseYear": 2022,
+      "sourceUrl": "https://protectli.com/vault-vp2420/",
+      "notes": "Fanless four-port box, the usual home for pfSense or OPNsense.",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 4, "speedMbps": 2500, "face": "front" }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "fanless": true,
+        "ports": [{ "label": "2.5GbE", "kind": "rj45", "count": 4, "speedMbps": 2500 }]
+      }
+    },
+    {
+      "slug": "isp-router-generic",
+      "vendor": "Generic",
+      "model": "ISP-supplied router",
+      "aliases": ["ISP router", "Modem"],
+      "typeSlug": "router",
+      "uHeight": 0,
+      "powerIdleW": 8,
+      "powerMaxW": 18,
+      "notes": "The box the ISP left behind. Often in bridge mode ahead of a real firewall.",
+      "ports": [
+        { "labelPrefix": "WAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "uplink": true },
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 4, "speedMbps": 1000, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "unmanaged",
+        "ports": [{ "label": "LAN", "kind": "rj45", "count": 4, "speedMbps": 1000 }]
+      }
+    },
+    {
+      "slug": "generic-media-converter",
+      "vendor": "Generic",
+      "model": "Fibre media converter",
+      "aliases": ["Media converter", "ONT"],
+      "typeSlug": "network-other",
+      "uHeight": 0,
+      "powerIdleW": 3,
+      "powerMaxW": 6,
+      "ports": [
+        { "labelPrefix": "Fibre", "kind": "lc", "count": 1, "speedMbps": 1000, "face": "rear", "uplink": true },
+        { "labelPrefix": "Copper", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear" }
+      ],
+      "defaultSpecs": { "kind": "network", "managed": "unmanaged", "fanless": true }
+    }
+  ]
+}

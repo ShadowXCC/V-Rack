@@ -1,0 +1,435 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   V-Rack design tokens
+
+   Dark is the default because the app is meant to look like equipment in a dim
+   rack room: the racks should be the brightest thing on the page. Every colour
+   is defined once as a --vr-* variable and exposed to Tailwind through
+   `@theme inline`, so `[data-theme="light"]` only has to redefine the --vr-*
+   layer and every utility follows.
+--------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: dark;
+
+  /* Page and panel surfaces, darkest to lightest */
+  --vr-surface-0: oklch(0.16 0.012 250);
+  --vr-surface-1: oklch(0.205 0.013 250);
+  --vr-surface-2: oklch(0.25 0.014 250);
+  --vr-surface-3: oklch(0.3 0.015 250);
+
+  --vr-border: oklch(0.32 0.014 250);
+  --vr-border-strong: oklch(0.42 0.016 250);
+
+  /* Rack hardware: rails are cooler and lighter than the page, chassis sit
+     between the two so a full rack reads as a stack of distinct boxes. */
+  --vr-rail: oklch(0.38 0.008 260);
+  --vr-rail-hole: oklch(0.2 0.008 260);
+  --vr-chassis: oklch(0.295 0.009 255);
+  --vr-chassis-alt: oklch(0.265 0.009 255);
+  --vr-chassis-edge: oklch(0.45 0.012 255);
+  --vr-chassis-vent: oklch(0.22 0.008 255);
+
+  /* Text */
+  --vr-text: oklch(0.96 0.004 250);
+  --vr-text-secondary: oklch(0.76 0.008 250);
+  --vr-text-muted: oklch(0.6 0.011 250);
+  --vr-text-inverse: oklch(0.18 0.012 250);
+
+  /* One accent, used for selection, links and focus */
+  --vr-accent: oklch(0.78 0.13 196);
+  --vr-accent-strong: oklch(0.85 0.14 196);
+  --vr-accent-dim: oklch(0.45 0.08 196);
+  --vr-accent-contrast: oklch(0.18 0.03 220);
+
+  /* Equipment LEDs and status */
+  --vr-led-green: oklch(0.82 0.19 145);
+  --vr-led-amber: oklch(0.83 0.16 80);
+  --vr-led-red: oklch(0.68 0.21 25);
+  --vr-led-blue: oklch(0.74 0.15 255);
+  --vr-led-off: oklch(0.3 0.01 250);
+
+  /* Status. These three carry meaning in the power budget, where "near limit"
+     and "over" sit next to each other in a list, so they were checked with a
+     colour-vision validator rather than picked by eye: green↔amber separates by
+     ΔE 11.3 under deuteranopia (the target is 8) against this surface.
+     They are still always paired with a text label — colour never carries the
+     status on its own. */
+  --vr-success: oklch(0.8 0.17 155);
+  --vr-warning: oklch(0.72 0.17 62);
+  --vr-danger: oklch(0.6 0.21 22);
+
+  /* Cable colours by medium — also the legend on the topology view */
+  --vr-cable-copper: oklch(0.72 0.14 80);
+  --vr-cable-dac: oklch(0.7 0.16 300);
+  --vr-cable-fiber: oklch(0.78 0.15 200);
+  --vr-cable-power: oklch(0.66 0.19 25);
+
+  /* No webfont is downloaded at runtime: an airgapped install must render
+     identically, so V-Rack uses the platform's own faces. */
+  --vr-font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --vr-font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono",
+    "Cascadia Code", Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Rack geometry. 1U = 44.45mm and the 19" mounting width is 450.85mm; the
+     renderer scales everything from --vr-u-px so zoom is one variable change. */
+  --vr-u-px: 26px;
+  --vr-rail-px: 16px;
+
+  --vr-shadow-panel: 0 1px 2px oklch(0 0 0 / 0.4), 0 8px 24px oklch(0 0 0 / 0.3);
+  --vr-shadow-device: 0 1px 0 oklch(1 0 0 / 0.06) inset,
+    0 -1px 0 oklch(0 0 0 / 0.35) inset, 0 1px 3px oklch(0 0 0 / 0.4);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --vr-surface-0: oklch(0.97 0.004 250);
+  --vr-surface-1: oklch(1 0 0);
+  --vr-surface-2: oklch(0.955 0.005 250);
+  --vr-surface-3: oklch(0.915 0.007 250);
+
+  --vr-border: oklch(0.88 0.007 250);
+  --vr-border-strong: oklch(0.78 0.01 250);
+
+  --vr-rail: oklch(0.74 0.006 260);
+  --vr-rail-hole: oklch(0.56 0.008 260);
+  --vr-chassis: oklch(0.87 0.005 255);
+  --vr-chassis-alt: oklch(0.83 0.005 255);
+  --vr-chassis-edge: oklch(0.96 0.003 255);
+  --vr-chassis-vent: oklch(0.72 0.006 255);
+
+  --vr-text: oklch(0.22 0.014 250);
+  --vr-text-secondary: oklch(0.42 0.012 250);
+  --vr-text-muted: oklch(0.55 0.012 250);
+  --vr-text-inverse: oklch(0.98 0.003 250);
+
+  --vr-accent: oklch(0.55 0.12 215);
+  --vr-accent-strong: oklch(0.46 0.13 215);
+  --vr-accent-dim: oklch(0.85 0.05 215);
+  --vr-accent-contrast: oklch(0.99 0.005 215);
+
+  --vr-led-green: oklch(0.65 0.17 145);
+  --vr-led-amber: oklch(0.7 0.15 75);
+  --vr-led-red: oklch(0.58 0.2 25);
+  --vr-led-blue: oklch(0.58 0.15 255);
+  --vr-led-off: oklch(0.8 0.008 250);
+
+  /* Re-stepped for the light surface rather than flipped: these pass every
+     check in the validator against white, including the lightness band. */
+  --vr-success: oklch(0.58 0.16 155);
+  --vr-warning: oklch(0.62 0.15 62);
+  --vr-danger: oklch(0.53 0.21 22);
+
+  --vr-cable-copper: oklch(0.6 0.13 70);
+  --vr-cable-dac: oklch(0.55 0.16 300);
+  --vr-cable-fiber: oklch(0.55 0.13 210);
+  --vr-cable-power: oklch(0.55 0.19 25);
+
+  --vr-shadow-panel: 0 1px 2px oklch(0 0 0 / 0.06),
+    0 8px 24px oklch(0 0 0 / 0.08);
+  --vr-shadow-device: 0 1px 0 oklch(1 0 0 / 0.7) inset,
+    0 -1px 0 oklch(0 0 0 / 0.08) inset, 0 1px 3px oklch(0 0 0 / 0.12);
+}
+
+@theme inline {
+  --color-surface-0: var(--vr-surface-0);
+  --color-surface-1: var(--vr-surface-1);
+  --color-surface-2: var(--vr-surface-2);
+  --color-surface-3: var(--vr-surface-3);
+
+  --color-hairline: var(--vr-border);
+  --color-hairline-strong: var(--vr-border-strong);
+
+  --color-rail: var(--vr-rail);
+  --color-rail-hole: var(--vr-rail-hole);
+  --color-chassis: var(--vr-chassis);
+  --color-chassis-alt: var(--vr-chassis-alt);
+  --color-chassis-edge: var(--vr-chassis-edge);
+  --color-chassis-vent: var(--vr-chassis-vent);
+
+  --color-ink: var(--vr-text);
+  --color-ink-secondary: var(--vr-text-secondary);
+  --color-ink-muted: var(--vr-text-muted);
+  --color-ink-inverse: var(--vr-text-inverse);
+
+  --color-accent: var(--vr-accent);
+  --color-accent-strong: var(--vr-accent-strong);
+  --color-accent-dim: var(--vr-accent-dim);
+  --color-accent-contrast: var(--vr-accent-contrast);
+
+  --color-led-green: var(--vr-led-green);
+  --color-led-amber: var(--vr-led-amber);
+  --color-led-red: var(--vr-led-red);
+  --color-led-blue: var(--vr-led-blue);
+  --color-led-off: var(--vr-led-off);
+
+  --color-success: var(--vr-success);
+  --color-warning: var(--vr-warning);
+  --color-danger: var(--vr-danger);
+
+  --font-sans: var(--vr-font-sans);
+  --font-mono: var(--vr-font-mono);
+
+  --shadow-panel: var(--vr-shadow-panel);
+  --shadow-device: var(--vr-shadow-device);
+}
+
+@layer base {
+  * {
+    border-color: var(--vr-border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--vr-surface-0);
+    color: var(--vr-text);
+    font-family: var(--vr-font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Specs are read as data, so they get tabular figures everywhere. */
+  code,
+  kbd,
+  samp,
+  pre,
+  .tabular {
+    font-family: var(--vr-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--vr-accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  ::selection {
+    background: var(--vr-accent-dim);
+    color: var(--vr-text);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--vr-surface-0);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--vr-surface-3);
+    border-radius: 999px;
+    border: 2px solid var(--vr-surface-0);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--vr-border-strong);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* A rack rail: the repeating hole pattern is drawn rather than imaged so it
+     stays crisp at any zoom and can switch between square and round holes. */
+  .vr-rail {
+    background-color: var(--vr-rail);
+    background-image: linear-gradient(
+      to right,
+      oklch(0 0 0 / 0.25),
+      transparent 40%,
+      oklch(1 0 0 / 0.07) 60%,
+      oklch(0 0 0 / 0.2)
+    );
+  }
+
+  .vr-hole-square {
+    background: var(--vr-rail-hole);
+    border-radius: 1px;
+    box-shadow: 0 1px 0 oklch(1 0 0 / 0.08);
+  }
+
+  .vr-hole-round {
+    background: var(--vr-rail-hole);
+    border-radius: 999px;
+    box-shadow: 0 1px 0 oklch(1 0 0 / 0.08);
+  }
+
+  /* A device faceplate. The gradient does the work of a photo: a lit top edge,
+     a darker body, and a shadowed bottom edge reads as a 3D box at any size. */
+  .vr-chassis {
+    background-image: linear-gradient(
+      to bottom,
+      var(--vr-chassis-edge) 0%,
+      var(--vr-chassis) 6%,
+      var(--vr-chassis) 82%,
+      var(--vr-chassis-alt) 100%
+    );
+    box-shadow: var(--vr-shadow-device);
+  }
+
+  /* Ventilation grille / perforated panel fill, used on server faceplates. */
+  .vr-vents {
+    background-image: radial-gradient(
+      circle at center,
+      var(--vr-chassis-vent) 0.9px,
+      transparent 1px
+    );
+    background-size: 5px 5px;
+  }
+
+  .vr-panel {
+    background-color: var(--vr-surface-1);
+    border: 1px solid var(--vr-border);
+    box-shadow: var(--vr-shadow-panel);
+  }
+
+  /* Rendered Markdown. Styled here rather than with a typography plugin so the
+     write-ups inherit the same tokens as the rest of the app. */
+  .vr-prose {
+    color: var(--vr-text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.7;
+  }
+  .vr-prose > * + * {
+    margin-top: 1em;
+  }
+  .vr-prose h1,
+  .vr-prose h2,
+  .vr-prose h3,
+  .vr-prose h4 {
+    color: var(--vr-text);
+    font-weight: 600;
+    line-height: 1.3;
+    margin-top: 1.8em;
+    margin-bottom: 0.6em;
+  }
+  .vr-prose > :first-child {
+    margin-top: 0;
+  }
+  .vr-prose h1 {
+    font-size: 1.4rem;
+  }
+  .vr-prose h2 {
+    font-size: 1.1rem;
+  }
+  .vr-prose h3 {
+    font-size: 0.95rem;
+  }
+  .vr-prose a {
+    color: var(--vr-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .vr-prose a:hover {
+    color: var(--vr-accent-strong);
+  }
+  .vr-prose strong {
+    color: var(--vr-text);
+    font-weight: 600;
+  }
+  .vr-prose ul,
+  .vr-prose ol {
+    padding-left: 1.3em;
+  }
+  .vr-prose ul {
+    list-style: disc;
+  }
+  .vr-prose ol {
+    list-style: decimal;
+  }
+  .vr-prose li + li {
+    margin-top: 0.35em;
+  }
+  .vr-prose code {
+    background: var(--vr-surface-2);
+    border: 1px solid var(--vr-border);
+    border-radius: 3px;
+    padding: 0.1em 0.35em;
+    font-size: 0.85em;
+    color: var(--vr-text);
+  }
+  .vr-prose pre {
+    background: var(--vr-surface-2);
+    border: 1px solid var(--vr-border);
+    border-radius: 6px;
+    padding: 0.9em 1em;
+    overflow-x: auto;
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+  .vr-prose pre code {
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+  .vr-prose blockquote {
+    border-left: 2px solid var(--vr-accent-dim);
+    padding-left: 1em;
+    color: var(--vr-text-muted);
+  }
+  .vr-prose hr {
+    border: 0;
+    border-top: 1px solid var(--vr-border);
+  }
+  .vr-prose table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+  }
+  .vr-prose th,
+  .vr-prose td {
+    border: 1px solid var(--vr-border);
+    padding: 0.4em 0.6em;
+    text-align: left;
+  }
+  .vr-prose th {
+    background: var(--vr-surface-2);
+    color: var(--vr-text);
+    font-weight: 600;
+  }
+  .vr-prose img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 6px;
+    border: 1px solid var(--vr-border);
+  }
+
+  /* Small status light. Glow is kept subtle so a rack of them isn't noisy. */
+  .vr-led {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--vr-led-off);
+  }
+  .vr-led[data-state="green"] {
+    background: var(--vr-led-green);
+    box-shadow: 0 0 4px var(--vr-led-green);
+  }
+  .vr-led[data-state="amber"] {
+    background: var(--vr-led-amber);
+    box-shadow: 0 0 4px var(--vr-led-amber);
+  }
+  .vr-led[data-state="red"] {
+    background: var(--vr-led-red);
+    box-shadow: 0 0 4px var(--vr-led-red);
+  }
+  .vr-led[data-state="blue"] {
+    background: var(--vr-led-blue);
+    box-shadow: 0 0 4px var(--vr-led-blue);
+  }
+}

@@ -1,0 +1,13 @@
+node_modules
+.next
+data
+.git
+.github
+*.md
+!catalog/**/*.md
+tests
+playwright-report
+test-results
+.env*
+Dockerfile
+docker-compose.yml

@@ -1,0 +1,473 @@
+"use client";
+
+import * as React from "react";
+import { deviceType } from "@/lib/specs/deviceTypes";
+import { rackFormFactor } from "@/lib/specs/rackTypes";
+import { railLabel, usedUnits } from "@/lib/editor/occupancy";
+import type { LabDevice, LabRack } from "@/lib/lab/types";
+import { cn } from "@/lib/cn";
+import { Icon, iconForDeviceType } from "@/components/ui/Icon";
+import { DeviceSlot } from "./DeviceSlot";
+import { Faceplate } from "./Faceplate";
+import { isCompact, rackGeometry, surfaceWidthPx } from "./geometry";
+
+export interface RackViewProps {
+  rack: LabRack;
+  face: "front" | "rear";
+  uPx: number;
+  selectedId: string | null;
+  highlightedIds?: Set<string>;
+  dimOthers?: boolean;
+  onSelectDevice: (deviceId: string) => void;
+  onSelectRack: (rackId: string) => void;
+}
+
+/**
+ * Dispatches to the right chassis renderer. Racks with rack units, flat
+ * surfaces and cloud services are genuinely different shapes, but they share
+ * the header, the selection behaviour and the keyboard model.
+ */
+export function RackView(props: RackViewProps) {
+  const layout = rackFormFactor(props.rack.formFactor).layout;
+
+  return (
+    <div className="flex flex-col items-center gap-2 shrink-0">
+      <RackHeader {...props} />
+      {layout === "u" && <UnitRack {...props} />}
+      {layout === "surface" && <SurfaceRack {...props} />}
+      {layout === "list" && <CloudRack {...props} />}
+      <RackFooter rack={props.rack} />
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Header and footer                                                          */
+/* -------------------------------------------------------------------------- */
+
+function RackHeader({
+  rack,
+  selectedId,
+  onSelectRack,
+}: RackViewProps) {
+  const form = rackFormFactor(rack.formFactor);
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSelectRack(rack.id)}
+      data-rack-header={rack.id}
+      aria-label={`${rack.name} — ${form.label}. Open rack details.`}
+      className={cn(
+        "group max-w-full px-3 py-1.5 rounded-md border transition-colors text-center",
+        "border-hairline bg-surface-1 hover:border-accent/50 hover:bg-surface-2",
+        "focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2",
+        selectedId === rack.id && "border-accent ring-2 ring-accent/30",
+      )}
+    >
+      <span className="block text-sm font-medium text-ink truncate">
+        {rack.name}
+      </span>
+      <span className="block text-[10px] uppercase tracking-wide text-ink-muted mt-0.5">
+        {form.label}
+        {form.layout === "u" && ` · ${rack.uHeight}U`}
+      </span>
+    </button>
+  );
+}
+
+function RackFooter({ rack }: { rack: LabRack }) {
+  const form = rackFormFactor(rack.formFactor);
+  if (form.layout !== "u" || rack.uHeight === 0) return null;
+
+  const used = usedUnits(rack.devices);
+  const free = Math.max(0, rack.uHeight - used);
+
+  return (
+    <p className="text-[10px] text-ink-muted font-mono tabular-nums">
+      {used}/{rack.uHeight}U used · {free}U free
+    </p>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Rack-unit layout                                                           */
+/* -------------------------------------------------------------------------- */
+
+function UnitRack({
+  rack,
+  face,
+  uPx,
+  selectedId,
+  highlightedIds,
+  dimOthers,
+  onSelectDevice,
+}: RackViewProps) {
+  const geo = rackGeometry(rack, uPx);
+  const compact = isCompact(uPx);
+  const rows = Array.from({ length: rack.uHeight });
+  // Unit numbers get their own gutter outside the frame: a rail is only about
+  // ten pixels wide at default zoom, which is not enough for two digits.
+  const showNumbers = uPx >= 16;
+  const gutterPx = showNumbers ? Math.max(14, uPx * 0.7) : 0;
+
+  // Devices are ordered by position so tabbing walks the rack top to bottom
+  // rather than in whatever order the rows came back from the database.
+  const ordered = [...rack.devices].sort(
+    (a, b) => (b.uStart ?? 0) - (a.uStart ?? 0),
+  );
+
+  return (
+    <div
+      className="relative flex items-stretch"
+      role="group"
+      aria-label={`${rack.name} rack, ${rack.uHeight} units`}
+    >
+      {showNumbers && (
+        <div
+          className="shrink-0 relative"
+          style={{ width: gutterPx, paddingTop: uPx * 0.3 }}
+          aria-hidden="true"
+        >
+          {rows.map((_, i) => (
+            <div
+              key={i}
+              className="absolute right-1 flex items-center justify-end"
+              style={{ top: i * uPx + uPx * 0.3, height: uPx }}
+            >
+              <span
+                className="font-mono text-ink-muted/60 select-none leading-none"
+                style={{ fontSize: Math.max(7, Math.min(10, uPx * 0.34)) }}
+              >
+                {railLabel(rack, i)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div
+        className="relative rounded-md bg-surface-1 border border-hairline shadow-panel"
+        style={{ width: geo.totalWidthPx, padding: `${uPx * 0.3}px 0` }}
+      >
+      <div className="flex" style={{ height: geo.bodyHeightPx }}>
+        <Rail rack={rack} geo={geo} side="left" compact={compact} />
+
+        <div
+          className="relative shrink-0"
+          style={{ width: geo.bodyWidthPx }}
+          data-rack-body={rack.id}
+        >
+          {/* Empty unit rows, which also give the eye a scale reference. */}
+          {rows.map((_, i) => (
+            <div
+              key={i}
+              className={cn(
+                "absolute inset-x-0 border-b border-hairline/30",
+                i % 3 === 2 && "border-hairline/50",
+              )}
+              style={{ top: i * uPx, height: uPx }}
+            />
+          ))}
+
+          {ordered.map((device) => (
+            <DeviceSlot
+              key={device.id}
+              device={device}
+              rack={rack}
+              face={face}
+              uPx={uPx}
+              selected={selectedId === device.id}
+              highlighted={highlightedIds?.has(device.id)}
+              dimmed={
+                dimOthers &&
+                selectedId !== device.id &&
+                !highlightedIds?.has(device.id)
+              }
+              onSelect={onSelectDevice}
+            />
+          ))}
+        </div>
+
+        <Rail rack={rack} geo={geo} side="right" compact={compact} />
+      </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A mounting rail, with the hole pattern the rack actually has.
+ *
+ * Square versus round holes is a real decision a homelabber makes — it decides
+ * whether they need cage nuts — so it is drawn rather than only listed in the
+ * rack's details.
+ */
+function Rail({
+  rack,
+  geo,
+  compact,
+}: {
+  rack: LabRack;
+  geo: ReturnType<typeof rackGeometry>;
+  side: "left" | "right";
+  compact: boolean;
+}) {
+  const rows = Array.from({ length: rack.uHeight });
+  const holeClass =
+    rack.holeType === "square" ? "vr-hole-square" : "vr-hole-round";
+  const holeSize = Math.max(2, geo.uPx * 0.13);
+
+  return (
+    <div
+      className="vr-rail relative shrink-0"
+      style={{ width: geo.railWidthPx }}
+      aria-hidden="true"
+    >
+      {rows.map((_, i) => (
+        <div
+          key={i}
+          className="absolute inset-x-0 flex items-center justify-center"
+          style={{ top: i * geo.uPx, height: geo.uPx }}
+        >
+          {!compact && (
+            <div className="flex flex-col items-center justify-between h-[72%]">
+              {/* Three holes per unit, as EIA-310 specifies. */}
+              <span
+                className={holeClass}
+                style={{ width: holeSize, height: holeSize }}
+              />
+              <span
+                className={holeClass}
+                style={{ width: holeSize, height: holeSize }}
+              />
+              <span
+                className={holeClass}
+                style={{ width: holeSize, height: holeSize }}
+              />
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Surface layout (tables, floors, tops of racks)                             */
+/* -------------------------------------------------------------------------- */
+
+function SurfaceRack({
+  rack,
+  face,
+  uPx,
+  selectedId,
+  dimOthers,
+  highlightedIds,
+  onSelectDevice,
+}: RackViewProps) {
+  const width = surfaceWidthPx(rack, uPx);
+  const isFloor = rack.formFactor === "freestanding";
+
+  return (
+    <div
+      className="relative rounded-md border border-hairline bg-surface-1 shadow-panel p-3"
+      style={{ width: Math.max(180, width), minHeight: uPx * 4 }}
+      role="group"
+      aria-label={`${rack.name}, ${rack.devices.length} devices`}
+    >
+      <div className="flex flex-wrap items-end gap-2">
+        {rack.devices.map((device) => (
+          <SurfaceDevice
+            key={device.id}
+            device={device}
+            face={face}
+            uPx={uPx}
+            selected={selectedId === device.id}
+            highlighted={highlightedIds?.has(device.id)}
+            dimmed={dimOthers && selectedId !== device.id}
+            onSelect={onSelectDevice}
+          />
+        ))}
+        {rack.devices.length === 0 && (
+          <p className="text-xs text-ink-muted py-4 w-full text-center">
+            Nothing here yet.
+          </p>
+        )}
+      </div>
+
+      {/* The surface itself — a table top, or the floor line. */}
+      <div
+        className={cn(
+          "mt-3 h-1.5 rounded-full",
+          isFloor
+            ? "bg-transparent border-t-2 border-dashed border-hairline-strong"
+            : "bg-chassis border border-chassis-edge/30",
+        )}
+      />
+    </div>
+  );
+}
+
+function SurfaceDevice({
+  device,
+  face,
+  uPx,
+  selected,
+  highlighted,
+  dimmed,
+  onSelect,
+}: {
+  device: LabDevice;
+  face: "front" | "rear";
+  uPx: number;
+  selected: boolean;
+  highlighted?: boolean;
+  dimmed?: boolean;
+  onSelect: (id: string) => void;
+}) {
+  const type = deviceType(device.typeSlug);
+  // Towers are drawn tall, small boxes wide and flat — enough of a silhouette
+  // difference to tell a Pi from a full tower at a glance.
+  const isTall = device.typeSlug === "tower-pc";
+  const height = isTall ? uPx * 4 : uPx * 1.4;
+  const width = isTall ? uPx * 2 : uPx * 3.2;
+
+  return (
+    <button
+      type="button"
+      data-device-id={device.id}
+      onClick={() => onSelect(device.id)}
+      aria-label={`${device.name} — ${type.label}`}
+      aria-pressed={selected}
+      className={cn(
+        "vr-chassis relative rounded-[3px] overflow-hidden border border-chassis-edge/25",
+        "transition-colors hover:border-accent/50",
+        "focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1",
+        selected && "border-accent ring-2 ring-accent/40",
+        highlighted && !selected && "border-accent/60",
+        dimmed && "opacity-35",
+      )}
+      style={{ width, height }}
+    >
+      <Faceplate
+        style={type.faceplate}
+        typeSlug={device.typeSlug}
+        uHeight={1}
+        face={face}
+        compact={uPx < 16}
+      />
+      {uPx >= 18 && (
+        <span className="absolute inset-x-0 bottom-0 px-1 pb-0.5 pt-2 text-[9px] leading-none truncate bg-gradient-to-t from-surface-0/85 to-transparent">
+          {device.name}
+        </span>
+      )}
+    </button>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Cloud layout                                                               */
+/* -------------------------------------------------------------------------- */
+
+function CloudRack({
+  rack,
+  uPx,
+  selectedId,
+  dimOthers,
+  onSelectDevice,
+}: RackViewProps) {
+  return (
+    <div
+      className="rounded-md border border-dashed border-hairline-strong bg-surface-1/60 p-2.5 flex flex-col gap-1.5"
+      style={{ width: Math.max(200, surfaceWidthPx(rack, uPx)) }}
+      role="group"
+      aria-label={`${rack.name}, ${rack.devices.length} cloud services`}
+    >
+      {rack.devices.map((device) => {
+        const specs = device.specs.kind === "cloud" ? device.specs : null;
+        return (
+          <button
+            key={device.id}
+            type="button"
+            data-device-id={device.id}
+            onClick={() => onSelectDevice(device.id)}
+            aria-pressed={selectedId === device.id}
+            className={cn(
+              "flex items-center gap-2 rounded border border-hairline bg-surface-2 px-2 py-1.5 text-left",
+              "transition-colors hover:border-accent/50",
+              "focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1",
+              selectedId === device.id && "border-accent ring-2 ring-accent/30",
+              dimOthers && selectedId !== device.id && "opacity-35",
+            )}
+          >
+            <Icon
+              name={iconForDeviceType(device.typeSlug)}
+              size={14}
+              className="text-ink-muted"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs text-ink truncate">
+                {device.name}
+              </span>
+              {specs?.provider && (
+                <span className="block text-[10px] text-ink-muted truncate">
+                  {specs.provider}
+                  {specs.region ? ` · ${specs.region}` : ""}
+                </span>
+              )}
+            </span>
+          </button>
+        );
+      })}
+      {rack.devices.length === 0 && (
+        <p className="text-xs text-ink-muted py-3 text-center">
+          No cloud services recorded.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Devices with no rack at all, drawn as a loose group on the floor. */
+export function LooseDeviceGroup({
+  devices,
+  face,
+  uPx,
+  selectedId,
+  dimOthers,
+  onSelectDevice,
+}: {
+  devices: LabDevice[];
+  face: "front" | "rear";
+  uPx: number;
+  selectedId: string | null;
+  dimOthers?: boolean;
+  onSelectDevice: (id: string) => void;
+}) {
+  if (devices.length === 0) return null;
+
+  return (
+    <div className="flex flex-col items-center gap-2 shrink-0">
+      <div className="px-3 py-1.5 rounded-md border border-dashed border-hairline text-center">
+        <span className="block text-sm font-medium text-ink">Freestanding</span>
+        <span className="block text-[10px] uppercase tracking-wide text-ink-muted mt-0.5">
+          Not in a rack
+        </span>
+      </div>
+      <div className="flex flex-wrap items-end gap-2 max-w-64 justify-center">
+        {devices.map((device) => (
+          <SurfaceDevice
+            key={device.id}
+            device={device}
+            face={face}
+            uPx={uPx}
+            selected={selectedId === device.id}
+            dimmed={dimOthers && selectedId !== device.id}
+            onSelect={onSelectDevice}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
