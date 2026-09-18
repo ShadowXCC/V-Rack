@@ -3,6 +3,7 @@ You can use git to interact with the github repository.
 Git Requirements:
 - Short, concise messages for readability
 - git@github.com:ShadowXCC/V-Rack.git
+- Automatically commit at reasonable points
 
 <!-- BEGIN:nextjs-agent-rules -->
 
