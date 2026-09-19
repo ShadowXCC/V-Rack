@@ -25,7 +25,7 @@ ports they plug into, and the rear face shows the rear of the rack.
 
 **A config tool.** Private, behind a password and optional two-factor. Drag
 hardware between rack units or move it with the arrow keys; invalid drops are
-refused with a reason. A bundled catalogue of 57 real models fills in U height,
+refused with a reason. A bundled catalogue of 61 real models fills in U height,
 power draw, ports and specifications when you pick one.
 
 **Everything the data implies.**

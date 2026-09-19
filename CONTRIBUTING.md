@@ -4,10 +4,27 @@
 
 This is the most useful thing you can contribute, and it needs no TypeScript.
 
-The catalogue is plain JSON under [`catalog/devices/`](catalog/devices/). Find
-the file for the vendor (or add one), append a model, and open a pull request.
-CI validates every entry, so a mistake is caught in review rather than at
-somebody's runtime.
+The catalogue is plain JSON under [`catalog/devices/`](catalog/devices/), filed
+as `<category>/<vendor>.json`. Append a model to the right file — or add the
+file, which needs no code change — and open a pull request. CI validates every
+entry, so a mistake is caught in review rather than at somebody's runtime.
+
+The path is the taxonomy: the category is the device type's group, the file name
+is the vendor, and the validator checks both. Adding Aruba switches means one
+new file, `catalog/devices/network/aruba.json`, and nothing else:
+
+```bash
+cp catalog/devices/network/mikrotik.json catalog/devices/network/aruba.json
+# edit the entries, then:
+npm run catalog:validate
+```
+
+If you put something in the wrong place, the validator tells you where it goes:
+
+```
+✗ compute/aruba.json: "aruba-cx-6100-24g" is a switch (network) but lives in
+  compute/ — move it to network/aruba.json
+```
 
 ```jsonc
 {
@@ -44,13 +61,31 @@ npm run catalog:validate
 - Prefer a sensible *typical* configuration in `defaultSpecs` over a maxed-out
   one. Users edit from there, and most people's R730xd is not fully populated.
 - A run of identical ports is one entry with a `count`, not twenty entries.
-- If you added a new file, add one import line to `lib/catalog/index.ts`. That
-  is the only code change a catalogue contribution needs.
+- One vendor per file. HP and HPE are different companies.
+- **Never rename a slug.** Catalogue values are copied into a device when it is
+  created, so a renamed slug orphans itself in every lab already built on it.
 
 Adding a whole new *kind* of device means a new entry in
 `lib/specs/deviceTypes.ts` and a faceplate case in
 `components/floor/Faceplate.tsx`. Both files are short and the existing entries
-are the documentation.
+are the documentation. Its `group` decides which category directory it belongs
+in, so add it there too.
+
+## Adding software
+
+[`catalog/software/`](catalog/software/) follows the same idea, filed by kind,
+then OS family, then what the thing does:
+
+```
+software/os/linux/server.json       debian, ubuntu-server, rocky-linux, …
+software/os/appliance/firewall.json opnsense, pfsense
+software/hypervisor/bare-metal.json proxmox-ve, esxi, xcp-ng
+software/service/media.json         jellyfin, plex, immich
+```
+
+An entry's `kind` has to match the directory it sits in. Purpose-built
+distributions go under `os/appliance/` rather than the kernel they are built
+on, because that is where people look for them.
 
 ## Code
 
