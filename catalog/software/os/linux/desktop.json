@@ -1,0 +1,22 @@
+{
+  "entries": [
+    {
+      "slug": "arch-linux",
+      "name": "Arch Linux",
+      "vendor": "Arch",
+      "kind": "os",
+      "versions": ["rolling"],
+      "role": "Linux",
+      "url": "https://archlinux.org/"
+    },
+    {
+      "slug": "raspberry-pi-os",
+      "name": "Raspberry Pi OS",
+      "vendor": "Raspberry Pi",
+      "kind": "os",
+      "versions": ["Bookworm", "Bullseye"],
+      "role": "Linux",
+      "url": "https://www.raspberrypi.com/software/"
+    }
+  ]
+}

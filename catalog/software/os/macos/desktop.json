@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "slug": "macos",
+      "name": "macOS",
+      "vendor": "Apple",
+      "kind": "os",
+      "versions": ["15 Sequoia", "14 Sonoma", "13 Ventura", "12 Monterey"],
+      "role": "Desktop",
+      "url": "https://www.apple.com/macos/"
+    }
+  ]
+}

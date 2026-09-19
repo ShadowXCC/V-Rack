@@ -1,0 +1,31 @@
+{
+  "entries": [
+    {
+      "slug": "grafana",
+      "name": "Grafana",
+      "vendor": "Grafana Labs",
+      "kind": "service",
+      "versions": [],
+      "role": "Dashboards",
+      "url": "https://grafana.com/"
+    },
+    {
+      "slug": "prometheus",
+      "name": "Prometheus",
+      "vendor": "CNCF",
+      "kind": "service",
+      "versions": [],
+      "role": "Metrics",
+      "url": "https://prometheus.io/"
+    },
+    {
+      "slug": "uptime-kuma",
+      "name": "Uptime Kuma",
+      "vendor": "Uptime Kuma",
+      "kind": "service",
+      "versions": [],
+      "role": "Monitoring",
+      "url": "https://uptime.kuma.pet/"
+    }
+  ]
+}

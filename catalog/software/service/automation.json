@@ -1,0 +1,22 @@
+{
+  "entries": [
+    {
+      "slug": "home-assistant",
+      "name": "Home Assistant",
+      "vendor": "Open Home Foundation",
+      "kind": "service",
+      "versions": [],
+      "role": "Home automation",
+      "url": "https://www.home-assistant.io/"
+    },
+    {
+      "slug": "v-rack",
+      "name": "V-Rack",
+      "vendor": "V-Rack",
+      "kind": "service",
+      "versions": [],
+      "role": "Rack documentation",
+      "url": "https://github.com/ShadowXCC/V-Rack"
+    }
+  ]
+}

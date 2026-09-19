@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "slug": "docker",
+      "name": "Docker",
+      "vendor": "Docker",
+      "kind": "container",
+      "versions": ["27", "26", "25"],
+      "role": "Container runtime",
+      "url": "https://www.docker.com/"
+    }
+  ]
+}

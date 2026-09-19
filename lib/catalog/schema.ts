@@ -64,15 +64,39 @@ export const catalogFileSchema = z.object({
   models: z.array(catalogModelSchema),
 });
 
+/**
+ * The file a model belongs in, derived from its vendor.
+ *
+ * The path is the taxonomy: a model lives in `<category>/<vendor>.json`, where
+ * the category is `deviceType(typeSlug).group` and the file name is this. Both
+ * are checked by `npm run catalog:validate`, so a file can only ever hold one
+ * vendor and a contributor never has to guess where something goes.
+ */
+export function vendorFileSlug(vendor: string): string {
+  return vendor
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 /* -------------------------------------------------------------------------- */
 /* Software catalogue                                                         */
 /* -------------------------------------------------------------------------- */
+
+/** Top-level directories under `software/`, one per kind. */
+export const SOFTWARE_KINDS = [
+  "os",
+  "hypervisor",
+  "vm",
+  "container",
+  "service",
+] as const;
 
 export const softwareEntrySchema = z.object({
   slug: z.string().regex(/^[a-z0-9][a-z0-9-.]*$/),
   name: z.string().min(1).max(80),
   vendor: z.string().max(60).default(""),
-  kind: z.enum(["os", "hypervisor", "vm", "container", "service"]),
+  kind: z.enum(SOFTWARE_KINDS),
   /** Suggested versions, newest first; free text is always allowed too. */
   versions: z.array(z.string().max(40)).max(40).default([]),
   role: z.string().max(80).default(""),
@@ -85,6 +109,38 @@ export const softwareFileSchema = z.object({
   $schema: z.string().optional(),
   entries: z.array(softwareEntrySchema),
 });
+
+/**
+ * Broad operating-system families, one directory each under `software/os/`.
+ *
+ * "appliance" is for purpose-built distributions — TrueNAS, OPNsense — which
+ * are filed under the job they do rather than the kernel they are built on,
+ * because that is how people look for them.
+ */
+export const SOFTWARE_FAMILIES = [
+  "windows",
+  "linux",
+  "bsd",
+  "macos",
+  "appliance",
+] as const;
+
+export type SoftwareFamily = (typeof SOFTWARE_FAMILIES)[number];
+
+/**
+ * A software entry with the taxonomy its path carries.
+ *
+ * Unlike a device's category, which is already implied by `typeSlug`, nothing
+ * in the JSON says whether Debian is Linux or whether Jellyfin is a media
+ * service. The directory does, so the loader attaches it rather than asking
+ * contributors to repeat it in a field that could then disagree with the path.
+ */
+export interface CatalogSoftware extends SoftwareEntry {
+  /** OS family from the directory; null for anything that is not an OS. */
+  family: SoftwareFamily | null;
+  /** The leaf file name: "server", "desktop", "media", "monitoring", … */
+  group: string;
+}
 
 /* -------------------------------------------------------------------------- */
 /* Expansion                                                                  */

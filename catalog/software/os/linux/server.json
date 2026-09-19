@@ -1,0 +1,49 @@
+{
+  "entries": [
+    {
+      "slug": "alpine-linux",
+      "name": "Alpine Linux",
+      "vendor": "Alpine",
+      "kind": "os",
+      "versions": ["3.21", "3.20", "3.19"],
+      "role": "Linux",
+      "url": "https://alpinelinux.org/"
+    },
+    {
+      "slug": "debian",
+      "name": "Debian",
+      "vendor": "Debian Project",
+      "kind": "os",
+      "versions": ["13 (Trixie)", "12 (Bookworm)", "11 (Bullseye)"],
+      "role": "Linux",
+      "url": "https://www.debian.org/"
+    },
+    {
+      "slug": "fedora-server",
+      "name": "Fedora Server",
+      "vendor": "Fedora Project",
+      "kind": "os",
+      "versions": ["41", "40", "39"],
+      "role": "Linux",
+      "url": "https://fedoraproject.org/server/"
+    },
+    {
+      "slug": "rocky-linux",
+      "name": "Rocky Linux",
+      "vendor": "Rocky Enterprise Software Foundation",
+      "kind": "os",
+      "versions": ["9", "8"],
+      "role": "Linux",
+      "url": "https://rockylinux.org/"
+    },
+    {
+      "slug": "ubuntu-server",
+      "name": "Ubuntu Server",
+      "vendor": "Canonical",
+      "kind": "os",
+      "versions": ["24.04 LTS", "22.04 LTS", "20.04 LTS"],
+      "role": "Linux",
+      "url": "https://ubuntu.com/server"
+    }
+  ]
+}

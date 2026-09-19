@@ -1,0 +1,22 @@
+{
+  "entries": [
+    {
+      "slug": "truenas-scale",
+      "name": "TrueNAS SCALE",
+      "vendor": "iXsystems",
+      "kind": "os",
+      "versions": ["24.10", "24.04", "23.10"],
+      "role": "Storage",
+      "url": "https://www.truenas.com/truenas-scale/"
+    },
+    {
+      "slug": "unraid",
+      "name": "Unraid",
+      "vendor": "Lime Technology",
+      "kind": "os",
+      "versions": ["7.0", "6.12", "6.11"],
+      "role": "Storage and apps",
+      "url": "https://unraid.net/"
+    }
+  ]
+}

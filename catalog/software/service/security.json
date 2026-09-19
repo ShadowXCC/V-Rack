@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "slug": "vaultwarden",
+      "name": "Vaultwarden",
+      "vendor": "Vaultwarden",
+      "kind": "service",
+      "versions": [],
+      "role": "Password manager",
+      "url": "https://github.com/dani-garcia/vaultwarden"
+    }
+  ]
+}

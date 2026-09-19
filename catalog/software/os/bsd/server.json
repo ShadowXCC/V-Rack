@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "slug": "freebsd",
+      "name": "FreeBSD",
+      "vendor": "FreeBSD Foundation",
+      "kind": "os",
+      "versions": ["14.2", "14.1", "13.4", "13.3"],
+      "role": "BSD",
+      "url": "https://www.freebsd.org/"
+    }
+  ]
+}

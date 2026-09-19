@@ -1,0 +1,31 @@
+{
+  "entries": [
+    {
+      "slug": "immich",
+      "name": "Immich",
+      "vendor": "Immich",
+      "kind": "service",
+      "versions": [],
+      "role": "Photo library",
+      "url": "https://immich.app/"
+    },
+    {
+      "slug": "jellyfin",
+      "name": "Jellyfin",
+      "vendor": "Jellyfin",
+      "kind": "service",
+      "versions": [],
+      "role": "Media server",
+      "url": "https://jellyfin.org/"
+    },
+    {
+      "slug": "plex",
+      "name": "Plex Media Server",
+      "vendor": "Plex",
+      "kind": "service",
+      "versions": [],
+      "role": "Media server",
+      "url": "https://www.plex.tv/"
+    }
+  ]
+}

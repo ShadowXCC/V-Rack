@@ -1,0 +1,40 @@
+{
+  "entries": [
+    {
+      "slug": "hyper-v",
+      "name": "Hyper-V",
+      "vendor": "Microsoft",
+      "kind": "hypervisor",
+      "versions": ["Server 2025", "Server 2022", "Server 2019"],
+      "role": "Virtualisation host",
+      "url": "https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/hyper-v-overview"
+    },
+    {
+      "slug": "proxmox-ve",
+      "name": "Proxmox VE",
+      "vendor": "Proxmox",
+      "kind": "hypervisor",
+      "versions": ["8.3", "8.2", "8.1", "8.0", "7.4"],
+      "role": "Virtualisation host",
+      "url": "https://www.proxmox.com/en/proxmox-virtual-environment/overview"
+    },
+    {
+      "slug": "esxi",
+      "name": "VMware ESXi",
+      "vendor": "Broadcom",
+      "kind": "hypervisor",
+      "versions": ["8.0 U3", "8.0 U2", "8.0", "7.0 U3", "7.0", "6.7"],
+      "role": "Virtualisation host",
+      "url": "https://www.vmware.com/products/esxi-and-esx.html"
+    },
+    {
+      "slug": "xcp-ng",
+      "name": "XCP-ng",
+      "vendor": "Vates",
+      "kind": "hypervisor",
+      "versions": ["8.3", "8.2"],
+      "role": "Virtualisation host",
+      "url": "https://xcp-ng.org/"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "entries": [
+    {
+      "slug": "nextcloud",
+      "name": "Nextcloud",
+      "vendor": "Nextcloud",
+      "kind": "service",
+      "versions": [],
+      "role": "File sync",
+      "url": "https://nextcloud.com/"
+    },
+    {
+      "slug": "proxmox-backup-server",
+      "name": "Proxmox Backup Server",
+      "vendor": "Proxmox",
+      "kind": "service",
+      "versions": ["3.3", "3.2"],
+      "role": "Backups",
+      "url": "https://www.proxmox.com/en/proxmox-backup-server"
+    }
+  ]
+}

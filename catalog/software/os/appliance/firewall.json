@@ -1,0 +1,22 @@
+{
+  "entries": [
+    {
+      "slug": "opnsense",
+      "name": "OPNsense",
+      "vendor": "Deciso",
+      "kind": "os",
+      "versions": ["25.1", "24.7", "24.1"],
+      "role": "Firewall",
+      "url": "https://opnsense.org/"
+    },
+    {
+      "slug": "pfsense",
+      "name": "pfSense",
+      "vendor": "Netgate",
+      "kind": "os",
+      "versions": ["2.7.2", "2.7.0"],
+      "role": "Firewall",
+      "url": "https://www.pfsense.org/"
+    }
+  ]
+}

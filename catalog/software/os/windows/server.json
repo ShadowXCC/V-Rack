@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "slug": "windows-server",
+      "name": "Windows Server",
+      "vendor": "Microsoft",
+      "kind": "os",
+      "versions": ["2025", "2022", "2019", "2016"],
+      "role": "Windows",
+      "url": "https://www.microsoft.com/en-us/windows-server"
+    }
+  ]
+}

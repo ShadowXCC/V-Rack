@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "slug": "windows-11",
+      "name": "Windows 11",
+      "vendor": "Microsoft",
+      "kind": "os",
+      "versions": ["24H2", "23H2", "22H2"],
+      "role": "Desktop",
+      "url": "https://www.microsoft.com/en-us/windows/windows-11"
+    }
+  ]
+}

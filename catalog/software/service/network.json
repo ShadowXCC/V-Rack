@@ -1,0 +1,58 @@
+{
+  "entries": [
+    {
+      "slug": "adguard-home",
+      "name": "AdGuard Home",
+      "vendor": "AdGuard",
+      "kind": "service",
+      "versions": [],
+      "role": "DNS filtering",
+      "url": "https://adguard.com/en/adguard-home/overview.html"
+    },
+    {
+      "slug": "nginx-proxy-manager",
+      "name": "Nginx Proxy Manager",
+      "vendor": "NPM",
+      "kind": "service",
+      "versions": [],
+      "role": "Reverse proxy",
+      "url": "https://nginxproxymanager.com/"
+    },
+    {
+      "slug": "pi-hole",
+      "name": "Pi-hole",
+      "vendor": "Pi-hole",
+      "kind": "service",
+      "versions": [],
+      "role": "DNS filtering",
+      "url": "https://pi-hole.net/"
+    },
+    {
+      "slug": "tailscale",
+      "name": "Tailscale",
+      "vendor": "Tailscale",
+      "kind": "service",
+      "versions": [],
+      "role": "Mesh VPN",
+      "url": "https://tailscale.com/"
+    },
+    {
+      "slug": "traefik",
+      "name": "Traefik",
+      "vendor": "Traefik Labs",
+      "kind": "service",
+      "versions": [],
+      "role": "Reverse proxy",
+      "url": "https://traefik.io/"
+    },
+    {
+      "slug": "wireguard",
+      "name": "WireGuard",
+      "vendor": "WireGuard",
+      "kind": "service",
+      "versions": [],
+      "role": "VPN",
+      "url": "https://www.wireguard.com/"
+    }
+  ]
+}
