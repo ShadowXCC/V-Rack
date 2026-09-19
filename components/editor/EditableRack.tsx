@@ -5,7 +5,9 @@ import { deviceType } from "@/lib/specs/deviceTypes";
 import { asWidthFraction } from "@/lib/specs/deviceTypes";
 import {
   buildOccupancy,
-  checkPlacement,
+  describeBlockers,
+  hasRoomAt,
+  occupantsAt,
   railLabel,
   uStartToTopOffset,
   widthBounds,
@@ -59,29 +61,36 @@ export function EditableRack({
     disabled: pending,
   });
 
-  const visible = rack.devices.filter(
-    (device) =>
-      device.uStart != null &&
-      device.mountStyle === "rackmount" &&
-      (device.face === "both" || device.face === face),
+  const mounted = rack.devices.filter(
+    (device) => device.uStart != null && device.mountStyle === "rackmount",
   );
 
-  // Whether a unit can take anything at all, asked the same way the server
-  // asks it. A per-unit set of its own would drift: it would miss that a
-  // rear-only PDU blocks a both-faces device, and that two half-width switches
-  // can share a unit. The probe is the smallest standard device, so a unit that
-  // fails it has no room for anything.
+  const visible = mounted.filter(
+    (device) => device.face === "both" || device.face === face,
+  );
+
+  // Devices mounted on the face you are not looking at. Drawn dimmed rather
+  // than dropped, because a unit that holds a rear-only PDU still refuses a
+  // full-depth server, and "something is already there" is unanswerable when
+  // the something is invisible.
+  const ghosts = mounted.filter(
+    (device) => device.face !== "both" && device.face !== face,
+  );
+
+  // Whether a unit can take anything at all. Asked of the occupancy map rather
+  // than by probing a full-width, both-faces device: a unit holding only a
+  // rear-only PDU, or only a half-width switch, has room left and has to keep
+  // offering itself. What actually fits there is decided per device, once a
+  // catalogue entry has been picked.
   const occupancy = React.useMemo(
     () => buildOccupancy(rack.devices),
     [rack.devices],
   );
-  const isFree = (uStart: number) =>
-    checkPlacement(rack, occupancy, {
-      uStart,
-      uHeight: 1,
-      widthFraction: "full",
-      face: "both",
-    }).ok;
+  const isFree = (uStart: number) => hasRoomAt(occupancy, uStart);
+
+  /** Why a full unit is refusing, named, for the tooltip on its number. */
+  const blockedBy = (uStart: number) =>
+    describeBlockers(occupantsAt(occupancy, uStart), rack.devices);
 
   return (
     <div className="flex flex-col items-center gap-2">
@@ -104,7 +113,14 @@ export function EditableRack({
                     // Without this the button announces as just its number,
                     // which says nothing about what pressing it does.
                     aria-label={`Add a device at U${label}`}
-                    title={`Add a device at U${label}`}
+                    // A unit can have room left and still hold something on
+                    // the other face; the tooltip says so, while the label
+                    // stays stable.
+                    title={
+                      blockedBy(label)
+                        ? `Add a device at U${label} — ${blockedBy(label)}.`
+                        : `Add a device at U${label}`
+                    }
                     className="group flex items-center gap-0.5 rounded px-0.5 text-ink-muted/60 hover:text-accent transition-colors"
                   >
                     <Icon
@@ -120,8 +136,15 @@ export function EditableRack({
                     </span>
                   </button>
                 ) : (
+                  // A full unit says what filled it, or the number just sits
+                  // there inert and the refusal has no explanation anywhere.
                   <span
-                    className="font-mono text-ink-muted/40 select-none pr-0.5"
+                    title={
+                      blockedBy(label)
+                        ? `U${label} — ${blockedBy(label)}.`
+                        : `U${label} is full.`
+                    }
+                    className="font-mono text-ink-muted/40 select-none pr-0.5 cursor-help"
                     style={{ fontSize: Math.max(7, Math.min(10, uPx * 0.34)) }}
                   >
                     {label}
@@ -160,6 +183,43 @@ export function EditableRack({
                     )}
                     style={{ top: i * uPx, height: uPx }}
                   />
+                );
+              })}
+
+              {/* What is mounted on the face you are not looking at. Drawn
+                  under everything and click-through, so the unit underneath is
+                  still a drop target for the side that is free. */}
+              {ghosts.map((device) => {
+                const bounds = widthBounds(asWidthFraction(device.widthFraction));
+                const top = uStartToTopOffset(rack, device.uStart!, device.uHeight);
+
+                return (
+                  <div
+                    key={device.id}
+                    // Deliberately not `data-device-id`: this is a shadow of a
+                    // device, and locators that mean "the real thing" must not
+                    // match it.
+                    data-ghost-id={device.id}
+                    aria-hidden="true"
+                    className={cn(
+                      // z-0 keeps it under the real device when a front- and a
+                      // rear-mounted device share the unit.
+                      "absolute rounded-[3px] overflow-hidden pointer-events-none z-0",
+                      "border border-dashed border-ink-muted/30 bg-ink-muted/[0.06]",
+                    )}
+                    style={{
+                      top: top * uPx,
+                      height: device.uHeight * uPx,
+                      left: `${bounds.left}%`,
+                      width: `${bounds.width}%`,
+                    }}
+                  >
+                    {uPx >= 18 && (
+                      <span className="absolute inset-x-0 bottom-0 px-1.5 pb-0.5 truncate text-[10px] leading-none text-ink-muted/70">
+                        {device.name} · {device.face}
+                      </span>
+                    )}
+                  </div>
                 );
               })}
 
@@ -209,7 +269,7 @@ export function EditableRack({
                     aria-label={`${device.name}, ${type.label}, ${device.uHeight}U at U${device.uStart}. Arrow keys move it, Enter places it.`}
                     aria-pressed={selectedId === device.id}
                     className={cn(
-                      "vr-chassis absolute rounded-[3px] overflow-hidden text-left touch-none",
+                      "vr-chassis absolute rounded-[3px] overflow-hidden text-left touch-none z-10",
                       "border border-chassis-edge/25 transition-shadow",
                       "hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1",
                       selectedId === device.id && "border-accent ring-2 ring-accent/40 z-20",

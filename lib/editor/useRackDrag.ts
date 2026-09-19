@@ -7,6 +7,7 @@ import type { LabDevice, LabRack } from "@/lib/lab/types";
 import {
   buildOccupancy,
   checkPlacement,
+  describeBlockers,
   topOffsetToUStart,
   uStartToTopOffset,
 } from "./occupancy";
@@ -101,12 +102,22 @@ export function useRackDrag({
         deviceId: device.id,
       });
 
+      // Name the offender the way the server does. "Something is already
+      // mounted there" is unanswerable when the something is on the face you
+      // are not looking at, which is exactly when it is hardest to guess.
+      const who =
+        result.problem === "occupied"
+          ? describeBlockers(result.collidesWith, devices)
+          : null;
+
       return {
         deviceId: device.id,
         topOffset: clamped,
         uStart,
         valid: result.ok,
-        message: result.message,
+        message: who
+          ? `Something is already mounted there — ${who}.`
+          : result.message,
         collidesWith: result.collidesWith,
         pointer: origin.current !== null,
       };

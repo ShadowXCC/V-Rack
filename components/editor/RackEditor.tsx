@@ -12,9 +12,11 @@ import type { CatalogModel } from "@/lib/catalog/schema";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
 import { asWidthFraction, deviceType } from "@/lib/specs/deviceTypes";
 import {
+  addFaceAt,
   buildOccupancy,
-  checkPlacement,
+  describeBlockers,
   freeRunAt,
+  occupantsAt,
 } from "@/lib/editor/occupancy";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
@@ -69,26 +71,50 @@ export function RackEditor({ rack, models }: RackEditorProps) {
   // figure is for a full-width device; `fitsAt` re-asks per model, so a
   // half-width switch can still sit beside another one.
   const occupancy = React.useMemo(() => buildOccupancy(devices), [devices]);
+
+  // Which side of the unit a device added here would take. Normally "both",
+  // but a unit whose other face is already spoken for — a rear-mounted PDU
+  // under a front-mounted patch panel — still accepts one on the free side.
+  const addFace =
+    addAtUnit == null
+      ? null
+      : addFaceAt(
+          rack,
+          occupancy,
+          addAtUnit,
+          { uHeight: 1, widthFraction: "full" },
+          face,
+        );
+
   const freeAtTarget =
     addAtUnit == null
       ? null
       : freeRunAt(rack, occupancy, addAtUnit, {
           widthFraction: "full",
-          face: "both",
+          face: addFace ?? "both",
         });
 
   const fitsAt = React.useCallback(
     (uHeight: number, widthFraction: string) => {
       if (addAtUnit == null || uHeight < 1) return true;
-      return checkPlacement(rack, occupancy, {
-        uStart: addAtUnit,
-        uHeight,
-        widthFraction: asWidthFraction(widthFraction),
-        face: "both",
-      }).ok;
+      return (
+        addFaceAt(
+          rack,
+          occupancy,
+          addAtUnit,
+          { uHeight, widthFraction: asWidthFraction(widthFraction) },
+          face,
+        ) !== null
+      );
     },
-    [addAtUnit, rack, occupancy],
+    [addAtUnit, rack, occupancy, face],
   );
+
+  /** What already holds the other side of the targeted unit, if anything. */
+  const otherFaceBlocker =
+    addAtUnit == null || addFace == null || addFace === "both"
+      ? null
+      : describeBlockers(occupantsAt(occupancy, addAtUnit), devices);
 
   function run<T>(
     action: () => Promise<
@@ -120,6 +146,10 @@ export function RackEditor({ rack, models }: RackEditorProps) {
           catalogModelId: model?.slug ?? null,
           typeSlug,
           uStart: addAtUnit,
+          // The server resolves the actual face; this only says which side of
+          // the rack is on screen, so a device added from the front of a unit
+          // whose rear is taken lands on the front.
+          preferredFace: face,
         }),
       (data) => {
         setSelectedId(data.id);
@@ -221,6 +251,14 @@ export function RackEditor({ rack, models }: RackEditorProps) {
             (freeAtTarget > 0
               ? ` — ${freeAtTarget}U free here.`
               : " — nothing fits here.")}
+          {/* Says why the unit looks empty but only half accepts a device. */}
+          {addFace != null && addFace !== "both" && (
+            <span className="block mt-0.5 text-[11px]">
+              U{addAtUnit} is free on the {addFace} only
+              {otherFaceBlocker ? ` — ${otherFaceBlocker}` : ""}. It will be
+              mounted {addFace}-facing.
+            </span>
+          )}
           <button
             type="button"
             onClick={() => setAddAtUnit(null)}

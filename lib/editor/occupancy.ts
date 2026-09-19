@@ -12,6 +12,7 @@ import type { LabDevice, LabRack } from "@/lib/lab/types";
  */
 
 const COLUMNS = 6;
+const FACES = ["front", "rear"] as const;
 
 const WIDTH_COLUMNS: Record<WidthFraction, [number, number]> = {
   full: [0, 6],
@@ -53,8 +54,8 @@ export function consumesUnits(device: {
   return device.mountStyle === "rackmount";
 }
 
-function facesOf(face: DeviceFace): ("front" | "rear")[] {
-  return face === "both" ? ["front", "rear"] : [face];
+function facesOf(face: DeviceFace): readonly ("front" | "rear")[] {
+  return face === "both" ? FACES : [face];
 }
 
 function cellsFor(placement: Placement): string[] {
@@ -163,6 +164,89 @@ export function checkPlacement(
   }
 
   return { ok: true, collidesWith: [] };
+}
+
+/**
+ * Names the devices standing in the way.
+ *
+ * "That position is taken" leaves the user hunting for what took it, so every
+ * refusal — the server's, the drag preview's, the tooltip on a full unit —
+ * points at something by name. Shared so those three cannot drift apart.
+ */
+export function describeBlockers(
+  ids: string[],
+  devices: Pick<LabDevice, "id" | "name" | "uStart">[],
+): string | null {
+  const blockers = ids.flatMap((id) => {
+    const hit = devices.find((device) => device.id === id);
+    return hit ? [hit] : [];
+  });
+
+  const [first, ...rest] = blockers;
+  if (!first) return null;
+  if (rest.length === 0) return `${first.name} is already at U${first.uStart}`;
+  return (
+    `${first.name} and ${rest.length} other` +
+    `${rest.length > 1 ? "s are" : " is"} already in the way`
+  );
+}
+
+/** Every device occupying any cell of a unit, on either face. */
+export function occupantsAt(occupancy: OccupancyMap, uStart: number): string[] {
+  const ids = new Set<string>();
+  for (let col = 0; col < COLUMNS; col++) {
+    for (const face of FACES) {
+      const id = occupancy.get(`${uStart}:${col}:${face}`);
+      if (id) ids.add(id);
+    }
+  }
+  return [...ids];
+}
+
+/**
+ * Whether anything at all could still be mounted at a unit.
+ *
+ * Deliberately weaker than "is a full-width, both-faces device welcome here":
+ * a unit holding only a rear-only PDU, or only a half-width switch, still has
+ * room, and the editor has to keep offering it. What actually fits is then
+ * `addFaceAt`'s problem, asked per device.
+ */
+export function hasRoomAt(occupancy: OccupancyMap, uStart: number): boolean {
+  for (let col = 0; col < COLUMNS; col++) {
+    for (const face of FACES) {
+      if (!occupancy.has(`${uStart}:${col}:${face}`)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * The face a device added at this unit should be mounted on.
+ *
+ * `both` whenever the whole unit is free, because a full-depth device is what
+ * almost everything is. Failing that, the one face that still has room —
+ * preferring the face being looked at, so adding from the front of the rack
+ * puts the device on the front. Null when it will not go there at all.
+ */
+export function addFaceAt(
+  rack: Pick<LabRack, "uHeight" | "formFactor">,
+  occupancy: OccupancyMap,
+  uStart: number,
+  placement: Omit<Placement, "uStart" | "face">,
+  preferred: "front" | "rear" = "front",
+): DeviceFace | null {
+  const order: DeviceFace[] = [
+    "both",
+    preferred,
+    preferred === "front" ? "rear" : "front",
+  ];
+
+  for (const face of order) {
+    if (checkPlacement(rack, occupancy, { ...placement, uStart, face }).ok) {
+      return face;
+    }
+  }
+  return null;
 }
 
 /**

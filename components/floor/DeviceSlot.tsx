@@ -47,11 +47,43 @@ export function DeviceSlot({
   const compact = isCompact(uPx);
 
   if (device.uStart == null) return null;
-  if (device.face !== "both" && device.face !== face) return null;
 
   const topOffset = uStartToTopOffset(rack, device.uStart, device.uHeight);
   const bounds = widthBounds(device.widthFraction as WidthFraction);
   const height = device.uHeight * uPx;
+
+  // Mounted on the other side of the rack. Drawn as a dimmed outline rather
+  // than dropped, so a unit that holds a rear-only PDU does not read as empty
+  // from the front — the space really is taken.
+  if (device.face !== "both" && device.face !== face) {
+    return (
+      <div
+        // Not `data-device-id`: this is a shadow of a device, and anything
+        // looking for the real thing must not match it.
+        data-ghost-id={device.id}
+        aria-hidden="true"
+        className={cn(
+          // z-0 keeps it under the real device when a front-mounted and a
+          // rear-mounted device share the unit.
+          "absolute rounded-[3px] overflow-hidden pointer-events-none z-0",
+          "border border-dashed border-ink-muted/30 bg-ink-muted/[0.06]",
+          dimmed && "opacity-35",
+        )}
+        style={{
+          top: topOffset * uPx,
+          height,
+          left: `${bounds.left}%`,
+          width: `${bounds.width}%`,
+        }}
+      >
+        {!compact && height >= 20 && (
+          <span className="absolute inset-x-0 bottom-0 px-1.5 pb-0.5 truncate text-[10px] leading-none text-ink-muted/70">
+            {device.name} · {device.face}
+          </span>
+        )}
+      </div>
+    );
+  }
 
   const counts = faceplateCounts(device);
   const shelfChildren = device.children;
@@ -68,7 +100,7 @@ export function DeviceSlot({
         aria-label={`${device.name} — ${type.label}, ${device.uHeight}U at U${device.uStart}`}
         aria-pressed={selected}
         className={cn(
-          "vr-chassis absolute rounded-[3px] overflow-hidden text-left group",
+          "vr-chassis absolute rounded-[3px] overflow-hidden text-left group z-10",
           "border border-chassis-edge/25 transition-[box-shadow,opacity,transform] duration-150",
           "hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1",
           selected && "border-accent ring-2 ring-accent/40 z-20",

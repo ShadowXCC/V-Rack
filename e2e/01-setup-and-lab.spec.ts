@@ -57,6 +57,11 @@ test("the rear face shows different hardware and routes power", async ({ page })
   // The PDU is mounted rear-facing; the patch panel is front-only.
   await expect(page.locator('[data-device-id="d-pdu"]')).toBeVisible();
   await expect(page.locator('[data-device-id="d-patch"]')).toHaveCount(0);
+
+  // ...but the unit it occupies is not drawn as empty. A front-only device
+  // leaves a dimmed outline on the rear, so the space reads as taken rather
+  // than free. It is a shadow, not the device, hence the separate attribute.
+  await expect(page.locator('[data-ghost-id="d-patch"]')).toBeVisible();
 });
 
 test("the stats page computes totals and flags an overloaded circuit", async ({

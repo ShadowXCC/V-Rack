@@ -18,9 +18,11 @@ import {
 } from "@/lib/specs/deviceTypes";
 import { RACK_FORM_FACTOR_SLUGS, rackFormFactor } from "@/lib/specs/rackTypes";
 import {
+  addFaceAt,
   buildOccupancy,
   checkPlacement,
   consumesUnits,
+  describeBlockers,
   findFreeRun,
   type PlacementCandidate,
 } from "@/lib/editor/occupancy";
@@ -177,6 +179,12 @@ async function assertPlacement(
   rackId: string,
   candidate: PlacementCandidate,
 ): Promise<void> {
+  const { rack, siblings } = await rackContents(rackId);
+  assertPlacementIn(rack, siblings, candidate);
+}
+
+/** The rack and everything already mounted in it — what placement reads. */
+async function rackContents(rackId: string) {
   const rack = await db.select().from(racks).where(eq(racks.id, rackId)).get();
   if (!rack) throw new Error("That rack no longer exists.");
 
@@ -186,6 +194,15 @@ async function assertPlacement(
     .where(eq(devices.rackId, rackId))
     .all();
 
+  return { rack, siblings };
+}
+
+/** The guard itself, for callers that have already read the rack. */
+function assertPlacementIn(
+  rack: typeof racks.$inferSelect,
+  siblings: (typeof devices.$inferSelect)[],
+  candidate: PlacementCandidate,
+): void {
   const result = checkPlacement(
     rack,
     buildOccupancy(siblings, candidate.deviceId),
@@ -196,17 +213,8 @@ async function assertPlacement(
   // "That position is taken" leaves the user hunting for what took it, so name
   // the offender and where it sits.
   if (result.problem === "occupied") {
-    const blockers = result.collidesWith.flatMap((id) => {
-      const hit = siblings.find((sibling) => sibling.id === id);
-      return hit ? [hit] : [];
-    });
-    const [first, ...rest] = blockers;
-    if (first) {
-      const who =
-        rest.length === 0
-          ? `${first.name} is already at U${first.uStart}`
-          : `${first.name} and ${rest.length} other` +
-            `${rest.length > 1 ? "s are" : " is"} already in the way`;
+    const who = describeBlockers(result.collidesWith, siblings);
+    if (who) {
       throw new Error(
         `A ${candidate.uHeight}U device won't fit at U${candidate.uStart} — ${who}.`,
       );
@@ -326,6 +334,12 @@ export const addDeviceFromCatalog = adminAction(
     uStart: z.number().int().min(1).max(100).nullable().optional(),
     parentDeviceId: z.string().nullable().optional(),
     name: z.string().trim().max(80).optional(),
+    /**
+     * The rack face the editor is showing. Only a preference: a unit with room
+     * on both faces still gets a full-depth device. It decides which side a
+     * device lands on when the other one is already taken.
+     */
+    preferredFace: z.enum(["front", "rear"]).optional(),
   }),
   async (input) => {
     const model = input.catalogModelId
@@ -344,36 +358,45 @@ export const addDeviceFromCatalog = adminAction(
     const widthFraction = model?.widthFraction ?? "full";
 
     let uStart = input.uStart ?? null;
+    // Full-depth unless the chosen unit only has one side left — see below.
+    let face: "front" | "rear" | "both" = "both";
+
     if (input.rackId && mountStyle === "rackmount") {
+      const { rack, siblings } = await rackContents(input.rackId);
+      const occupancy = buildOccupancy(siblings);
+
       if (uStart == null) {
-        // No unit asked for: drop it in the lowest run tall enough.
-        const rack = await db
-          .select()
-          .from(racks)
-          .where(eq(racks.id, input.rackId))
-          .get();
-        if (rack) {
-          const siblings = await db
-            .select()
-            .from(devices)
-            .where(eq(devices.rackId, input.rackId))
-            .all();
-          uStart = findFreeRun(rack, buildOccupancy(siblings), {
-            uHeight,
-            widthFraction,
-            face: "both",
-          });
-        }
-      } else {
-        // A unit was asked for, so honour it or refuse — quietly moving the
-        // device somewhere else would be worse than saying it does not fit.
-        // The values checked here are the ones written below, so the check
-        // cannot disagree with what lands in the row.
-        await assertPlacement(input.rackId, {
-          uStart,
+        // No unit asked for: drop it in the lowest run tall enough. Stays
+        // full-depth, because an unasked-for unit should be one a normal
+        // device fits in rather than a sliver beside something else.
+        uStart = findFreeRun(rack, occupancy, {
           uHeight,
           widthFraction,
           face: "both",
+        });
+      } else {
+        // A unit was asked for, so honour it or refuse — quietly moving the
+        // device somewhere else would be worse than saying it does not fit.
+        //
+        // The face is resolved here rather than sent by the client, so the one
+        // value that gets checked is the one that gets written. A unit whose
+        // other side is taken — a rear-mounted PDU under a front-mounted patch
+        // panel — still takes the device, on the side that is free.
+        face =
+          addFaceAt(
+            rack,
+            occupancy,
+            uStart,
+            { uHeight, widthFraction },
+            input.preferredFace ?? "front",
+          ) ?? "both";
+
+        // Refuses with a named blocker when nothing fits on either face.
+        assertPlacementIn(rack, siblings, {
+          uStart,
+          uHeight,
+          widthFraction,
+          face,
         });
       }
     }
@@ -390,7 +413,7 @@ export const addDeviceFromCatalog = adminAction(
       mountStyle,
       uStart,
       uHeight,
-      face: "both",
+      face,
       widthFraction,
       powerIdleW: model?.powerIdleW ?? null,
       powerMaxW: model?.powerMaxW ?? null,

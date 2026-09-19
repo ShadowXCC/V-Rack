@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  addFaceAt,
   buildOccupancy,
   checkPlacement,
   consumesUnits,
+  describeBlockers,
   findFreeRun,
   freeRunAt,
+  hasRoomAt,
+  occupantsAt,
   railLabel,
   topOffsetToUStart,
   uStartToTopOffset,
@@ -207,6 +211,95 @@ describe("how much room a unit has", () => {
 
     // ...but it does block a device that wants both faces.
     expect(freeRunAt(rack, rear, 6, full)).toBe(0);
+  });
+});
+
+describe("what a unit still has room for", () => {
+  const oneU = { uHeight: 1, widthFraction: "full" as const };
+
+  // The reported bug: U3 of the demo rack holds a rear-mounted PDU. From the
+  // front the unit looks empty, but the editor probed it with a full-width,
+  // both-faces device, called it occupied, and then said so without naming
+  // anything the user could see.
+  it("keeps offering a unit that is taken on one face only", () => {
+    const occupancy = buildOccupancy([
+      device({ id: "pdu", uStart: 3, face: "rear" }),
+    ]);
+    expect(hasRoomAt(occupancy, 3)).toBe(true);
+    expect(addFaceAt(rack, occupancy, 3, oneU, "front")).toBe("front");
+  });
+
+  it("keeps offering a unit that is taken on one side only", () => {
+    const occupancy = buildOccupancy([
+      device({ id: "a", uStart: 3, widthFraction: "half-left" }),
+    ]);
+    expect(hasRoomAt(occupancy, 3)).toBe(true);
+  });
+
+  it("stops offering a unit with nothing left", () => {
+    const occupancy = buildOccupancy([device({ id: "a", uStart: 3 })]);
+    expect(hasRoomAt(occupancy, 3)).toBe(false);
+    expect(addFaceAt(rack, occupancy, 3, oneU, "front")).toBeNull();
+  });
+
+  it("prefers a full-depth mount whenever the whole unit is free", () => {
+    const empty = buildOccupancy([]);
+    expect(addFaceAt(rack, empty, 3, oneU, "front")).toBe("both");
+    expect(addFaceAt(rack, empty, 3, oneU, "rear")).toBe("both");
+  });
+
+  it("falls back to the far face when the near one is taken", () => {
+    const occupancy = buildOccupancy([
+      device({ id: "patch", uStart: 3, face: "front" }),
+    ]);
+    // Asked from the front, but the front is spoken for.
+    expect(addFaceAt(rack, occupancy, 3, oneU, "front")).toBe("rear");
+  });
+
+  it("will not squeeze a tall device into a one-unit gap on a free face", () => {
+    const occupancy = buildOccupancy([
+      device({ id: "pdu", uStart: 3, face: "rear" }),
+      device({ id: "server", uStart: 4, uHeight: 2 }),
+    ]);
+    expect(
+      addFaceAt(rack, occupancy, 3, { uHeight: 2, widthFraction: "full" }, "front"),
+    ).toBeNull();
+    expect(addFaceAt(rack, occupancy, 3, oneU, "front")).toBe("front");
+  });
+
+  it("lists every occupant of a unit, on both faces", () => {
+    const occupancy = buildOccupancy([
+      device({ id: "pdu", uStart: 3, face: "rear" }),
+      device({ id: "patch", uStart: 3, face: "front" }),
+    ]);
+    expect(occupantsAt(occupancy, 3).sort()).toEqual(["patch", "pdu"]);
+    expect(occupantsAt(occupancy, 9)).toEqual([]);
+  });
+});
+
+describe("naming what is in the way", () => {
+  const pdu = { id: "pdu", name: "Rack PDU", uStart: 3 };
+  const patch = { id: "patch", name: "Patch panel", uStart: 3 };
+  const shelf = { id: "shelf", name: "Disk shelf", uStart: 3 };
+
+  it("names a single blocker and where it sits", () => {
+    expect(describeBlockers(["pdu"], [pdu, patch])).toBe(
+      "Rack PDU is already at U3",
+    );
+  });
+
+  it("counts the rest when more than one is in the way", () => {
+    expect(describeBlockers(["pdu", "patch"], [pdu, patch])).toBe(
+      "Rack PDU and 1 other is already in the way",
+    );
+    expect(describeBlockers(["pdu", "patch", "shelf"], [pdu, patch, shelf])).toBe(
+      "Rack PDU and 2 others are already in the way",
+    );
+  });
+
+  it("is null when nothing is in the way, or the blocker is unknown", () => {
+    expect(describeBlockers([], [pdu])).toBeNull();
+    expect(describeBlockers(["ghost"], [pdu])).toBeNull();
   });
 });
 
