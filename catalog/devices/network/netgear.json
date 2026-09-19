@@ -1,0 +1,22 @@
+{
+  "models": [
+    {
+      "slug": "netgear-gs308",
+      "vendor": "Netgear",
+      "model": "GS308",
+      "aliases": ["GS308"],
+      "typeSlug": "switch",
+      "uHeight": 0,
+      "powerIdleW": 2,
+      "powerMaxW": 5,
+      "sourceUrl": "https://www.netgear.com/business/wired/switches/unmanaged/gs308/",
+      "ports": [{ "labelPrefix": "Port", "kind": "rj45", "count": 8, "speedMbps": 1000, "face": "front" }],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "unmanaged",
+        "fanless": true,
+        "ports": [{ "label": "GbE", "kind": "rj45", "count": 8, "speedMbps": 1000 }]
+      }
+    }
+  ]
+}

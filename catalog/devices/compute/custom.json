@@ -1,0 +1,20 @@
+{
+  "models": [
+    {
+      "slug": "custom-tower-pc",
+      "vendor": "Custom",
+      "model": "Custom tower build",
+      "aliases": ["Custom PC", "Homebuilt"],
+      "typeSlug": "tower-pc",
+      "uHeight": 0,
+      "depthMm": 450,
+      "powerIdleW": 60,
+      "powerMaxW": 650,
+      "notes": "Blank starting point for a hand-built machine — fill in the parts you actually used.",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 2500, "face": "rear", "uplink": true }
+      ],
+      "defaultSpecs": { "kind": "compute" }
+    }
+  ]
+}

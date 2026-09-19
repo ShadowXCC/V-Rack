@@ -1,0 +1,69 @@
+{
+  "models": [
+    {
+      "slug": "raspberry-pi-4b",
+      "vendor": "Raspberry Pi",
+      "model": "Raspberry Pi 4 Model B (4GB)",
+      "aliases": ["Pi 4", "RPi4"],
+      "typeSlug": "sbc",
+      "uHeight": 0,
+      "depthMm": 85,
+      "powerIdleW": 2.7,
+      "powerMaxW": 7,
+      "releaseYear": 2019,
+      "sourceUrl": "https://www.raspberrypi.com/products/raspberry-pi-4-model-b/",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "uplink": true },
+        { "labelPrefix": "USB-A", "kind": "usb-a", "count": 4, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Broadcom", "name": "BCM2711 (Cortex-A72)", "count": 1, "cores": 4, "threads": 4, "baseClockGhz": 1.5 },
+        "ram": [{ "type": "lpddr4", "moduleCount": 1, "gbPerModule": 4, "speedMts": 3200 }],
+        "storage": [{ "label": "Boot", "protocol": "sd", "medium": "flash", "formFactor": "sd", "count": 1, "capacityTb": 0.032 }]
+      }
+    },
+    {
+      "slug": "raspberry-pi-5",
+      "vendor": "Raspberry Pi",
+      "model": "Raspberry Pi 5 (8GB)",
+      "aliases": ["Pi 5", "RPi5"],
+      "typeSlug": "sbc",
+      "uHeight": 0,
+      "depthMm": 85,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2023,
+      "sourceUrl": "https://www.raspberrypi.com/products/raspberry-pi-5/",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "uplink": true },
+        { "labelPrefix": "USB-A", "kind": "usb-a", "count": 4, "face": "rear" },
+        { "labelPrefix": "Micro HDMI", "kind": "hdmi", "count": 2, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Broadcom", "name": "BCM2712 (Cortex-A76)", "count": 1, "cores": 4, "threads": 4, "baseClockGhz": 2.4 },
+        "ram": [{ "type": "lpddr5", "moduleCount": 1, "gbPerModule": 8, "speedMts": 4267 }],
+        "storage": [{ "label": "Boot", "protocol": "sd", "medium": "flash", "formFactor": "sd", "count": 1, "capacityTb": 0.064 }]
+      }
+    },
+    {
+      "slug": "raspberry-pi-zero-2w",
+      "vendor": "Raspberry Pi",
+      "model": "Raspberry Pi Zero 2 W",
+      "aliases": ["Pi Zero 2"],
+      "typeSlug": "sbc",
+      "uHeight": 0,
+      "powerIdleW": 0.7,
+      "powerMaxW": 3,
+      "releaseYear": 2021,
+      "sourceUrl": "https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/",
+      "ports": [{ "labelPrefix": "Micro USB", "kind": "usb-a", "count": 1, "face": "rear" }],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Broadcom", "name": "RP3A0 (Cortex-A53)", "count": 1, "cores": 4, "threads": 4, "baseClockGhz": 1.0 },
+        "ram": [{ "type": "lpddr4", "moduleCount": 1, "gbPerModule": 0.5 }]
+      }
+    }
+  ]
+}

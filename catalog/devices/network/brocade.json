@@ -1,0 +1,33 @@
+{
+  "models": [
+    {
+      "slug": "brocade-icx6610-48p",
+      "vendor": "Brocade",
+      "model": "ICX 6610-48P",
+      "aliases": ["ICX6610"],
+      "typeSlug": "switch",
+      "uHeight": 1,
+      "depthMm": 450,
+      "powerIdleW": 130,
+      "powerMaxW": 900,
+      "releaseYear": 2011,
+      "sourceUrl": "https://www.ruckusnetworks.com/products/network-switching/",
+      "notes": "Cheap 10G and PoE+ on the secondhand market, at the cost of being genuinely loud.",
+      "ports": [
+        { "labelPrefix": "Port", "kind": "rj45", "count": 48, "speedMbps": 1000, "poe": "at", "face": "front" },
+        { "labelPrefix": "SFP+", "kind": "sfp+", "count": 8, "speedMbps": 10000, "face": "rear", "uplink": true },
+        { "labelPrefix": "QSFP", "kind": "qsfp+", "count": 2, "speedMbps": 40000, "face": "rear", "uplink": true },
+        { "labelPrefix": "PSU", "kind": "c14", "count": 2, "face": "rear", "groupLabel": "Power" }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "poeBudgetW": 780,
+        "ports": [
+          { "label": "PoE+", "kind": "rj45", "count": 48, "speedMbps": 1000, "poe": "at" },
+          { "label": "SFP+", "kind": "sfp+", "count": 8, "speedMbps": 10000, "uplink": true }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "models": [
+    {
+      "slug": "apple-mac-studio-m2-max",
+      "vendor": "Apple",
+      "model": "Mac Studio (M2 Max)",
+      "aliases": ["Mac Studio"],
+      "typeSlug": "mini-pc",
+      "uHeight": 0,
+      "depthMm": 197,
+      "powerIdleW": 8,
+      "powerMaxW": 145,
+      "releaseYear": 2023,
+      "sourceUrl": "https://support.apple.com/en-us/111900",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 10000, "face": "rear", "uplink": true },
+        { "labelPrefix": "Thunderbolt", "kind": "usb-c", "count": 4, "face": "rear" },
+        { "labelPrefix": "HDMI", "kind": "hdmi", "count": 1, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Apple", "name": "M2 Max", "count": 1, "cores": 12, "threads": 12 },
+        "ram": [{ "type": "other", "moduleCount": 1, "gbPerModule": 32 }],
+        "storage": [{ "label": "Internal", "protocol": "nvme", "medium": "ssd", "count": 1, "capacityTb": 0.512 }]
+      }
+    },
+    {
+      "slug": "apple-mac-mini-m4",
+      "vendor": "Apple",
+      "model": "Mac mini (M4)",
+      "aliases": ["Mac mini M4"],
+      "typeSlug": "mini-pc",
+      "uHeight": 0,
+      "depthMm": 127,
+      "powerIdleW": 4,
+      "powerMaxW": 65,
+      "releaseYear": 2024,
+      "sourceUrl": "https://support.apple.com/en-us/121555",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "uplink": true },
+        { "labelPrefix": "Thunderbolt", "kind": "usb-c", "count": 3, "face": "rear" },
+        { "labelPrefix": "HDMI", "kind": "hdmi", "count": 1, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Apple", "name": "M4", "count": 1, "cores": 10, "threads": 10 },
+        "ram": [{ "type": "other", "moduleCount": 1, "gbPerModule": 16 }],
+        "storage": [{ "label": "Internal", "protocol": "nvme", "medium": "ssd", "count": 1, "capacityTb": 0.256 }]
+      }
+    }
+  ]
+}

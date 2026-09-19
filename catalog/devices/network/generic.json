@@ -1,0 +1,39 @@
+{
+  "models": [
+    {
+      "slug": "generic-media-converter",
+      "vendor": "Generic",
+      "model": "Fibre media converter",
+      "aliases": ["Media converter", "ONT"],
+      "typeSlug": "network-other",
+      "uHeight": 0,
+      "powerIdleW": 3,
+      "powerMaxW": 6,
+      "ports": [
+        { "labelPrefix": "Fibre", "kind": "lc", "count": 1, "speedMbps": 1000, "face": "rear", "uplink": true },
+        { "labelPrefix": "Copper", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear" }
+      ],
+      "defaultSpecs": { "kind": "network", "managed": "unmanaged", "fanless": true }
+    },
+    {
+      "slug": "isp-router-generic",
+      "vendor": "Generic",
+      "model": "ISP-supplied router",
+      "aliases": ["ISP router", "Modem"],
+      "typeSlug": "router",
+      "uHeight": 0,
+      "powerIdleW": 8,
+      "powerMaxW": 18,
+      "notes": "The box the ISP left behind. Often in bridge mode ahead of a real firewall.",
+      "ports": [
+        { "labelPrefix": "WAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "uplink": true },
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 4, "speedMbps": 1000, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "unmanaged",
+        "ports": [{ "label": "LAN", "kind": "rj45", "count": 4, "speedMbps": 1000 }]
+      }
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "models": [
+    {
+      "slug": "protectli-vp2420",
+      "vendor": "Protectli",
+      "model": "Vault VP2420",
+      "aliases": ["VP2420"],
+      "typeSlug": "firewall",
+      "uHeight": 0,
+      "depthMm": 120,
+      "powerIdleW": 9,
+      "powerMaxW": 20,
+      "releaseYear": 2022,
+      "sourceUrl": "https://protectli.com/vault-vp2420/",
+      "notes": "Fanless four-port box, the usual home for pfSense or OPNsense.",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 4, "speedMbps": 2500, "face": "front" }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "fanless": true,
+        "ports": [{ "label": "2.5GbE", "kind": "rj45", "count": 4, "speedMbps": 2500 }]
+      }
+    }
+  ]
+}

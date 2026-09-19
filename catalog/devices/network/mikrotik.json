@@ -1,0 +1,56 @@
+{
+  "models": [
+    {
+      "slug": "mikrotik-crs309-1g-8s",
+      "vendor": "MikroTik",
+      "model": "CRS309-1G-8S+IN",
+      "aliases": ["CRS309"],
+      "typeSlug": "switch",
+      "uHeight": 1,
+      "widthFraction": "half-left",
+      "depthMm": 145,
+      "powerIdleW": 12,
+      "powerMaxW": 26,
+      "releaseYear": 2019,
+      "sourceUrl": "https://mikrotik.com/product/crs309_1g_8s_in",
+      "notes": "Fanless eight-port SFP+ switch; half-width, so two fit side by side in 1U.",
+      "ports": [
+        { "labelPrefix": "SFP+", "kind": "sfp+", "count": 8, "speedMbps": 10000, "face": "front" },
+        { "labelPrefix": "Mgmt", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "front", "groupLabel": "Management" }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "fanless": true,
+        "switchingCapacityGbps": 162,
+        "ports": [{ "label": "SFP+", "kind": "sfp+", "count": 8, "speedMbps": 10000 }]
+      }
+    },
+    {
+      "slug": "mikrotik-crs326-24g-2s",
+      "vendor": "MikroTik",
+      "model": "CRS326-24G-2S+RM",
+      "aliases": ["CRS326"],
+      "typeSlug": "switch",
+      "uHeight": 1,
+      "depthMm": 145,
+      "powerIdleW": 10,
+      "powerMaxW": 20,
+      "releaseYear": 2018,
+      "sourceUrl": "https://mikrotik.com/product/crs326_24g_2s_rm",
+      "ports": [
+        { "labelPrefix": "Port", "kind": "rj45", "count": 24, "speedMbps": 1000, "face": "front" },
+        { "labelPrefix": "SFP+", "kind": "sfp+", "count": 2, "speedMbps": 10000, "face": "front", "uplink": true }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "managed",
+        "fanless": true,
+        "ports": [
+          { "label": "GbE", "kind": "rj45", "count": 24, "speedMbps": 1000 },
+          { "label": "SFP+", "kind": "sfp+", "count": 2, "speedMbps": 10000, "uplink": true }
+        ]
+      }
+    }
+  ]
+}

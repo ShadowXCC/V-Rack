@@ -1,0 +1,25 @@
+{
+  "models": [
+    {
+      "slug": "ubiquiti-cloud-key-g2-plus",
+      "vendor": "Ubiquiti",
+      "model": "Cloud Key Gen2 Plus",
+      "aliases": ["UCK-G2-Plus"],
+      "typeSlug": "mini-pc",
+      "uHeight": 0,
+      "powerIdleW": 5,
+      "powerMaxW": 12,
+      "releaseYear": 2018,
+      "sourceUrl": "https://techspecs.ui.com/unifi/unifi-cloud-keys/uck-g2-plus",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "poe": "af", "face": "rear", "uplink": true }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "storage": [
+          { "label": "Internal", "protocol": "sata", "medium": "hdd", "formFactor": "2.5in", "count": 1, "capacityTb": 1 }
+        ]
+      }
+    }
+  ]
+}

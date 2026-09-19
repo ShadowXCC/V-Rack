@@ -1,0 +1,30 @@
+{
+  "models": [
+    {
+      "slug": "netapp-ds4246",
+      "vendor": "NetApp",
+      "model": "DS4246 disk shelf",
+      "aliases": ["DS4246"],
+      "typeSlug": "disk-shelf",
+      "uHeight": 4,
+      "depthMm": 610,
+      "powerIdleW": 140,
+      "powerMaxW": 600,
+      "releaseYear": 2011,
+      "sourceUrl": "https://www.netapp.com/",
+      "notes": "24 bays of cheap bulk storage. Draws real power even when idle.",
+      "ports": [
+        { "labelPrefix": "IOM A", "kind": "other", "count": 2, "face": "rear", "groupLabel": "SAS" },
+        { "labelPrefix": "IOM B", "kind": "other", "count": 2, "face": "rear", "groupLabel": "SAS" },
+        { "labelPrefix": "PSU", "kind": "c14", "count": 4, "face": "rear", "groupLabel": "Power" }
+      ],
+      "defaultSpecs": {
+        "kind": "disk-shelf",
+        "bayCount": 24,
+        "bayFormFactor": "3.5in",
+        "interface": "6Gb SAS",
+        "expanderModules": 2
+      }
+    }
+  ]
+}

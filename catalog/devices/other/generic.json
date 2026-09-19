@@ -1,0 +1,21 @@
+{
+  "models": [
+    {
+      "slug": "cloud-vps-generic",
+      "vendor": "Generic",
+      "model": "Cloud VPS",
+      "aliases": ["VPS", "Droplet", "EC2 instance"],
+      "typeSlug": "cloud-service",
+      "uHeight": 0,
+      "notes": "Off-site instance — a VPN endpoint, an off-site backup target, a public reverse proxy.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "vcpu": 2,
+        "ramGb": 4,
+        "storageGb": 80,
+        "publicIp": true
+      }
+    }
+  ]
+}

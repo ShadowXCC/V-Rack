@@ -1,0 +1,28 @@
+{
+  "models": [
+    {
+      "slug": "minisforum-ms-01",
+      "vendor": "Minisforum",
+      "model": "MS-01",
+      "aliases": ["MS01"],
+      "typeSlug": "mini-pc",
+      "uHeight": 0,
+      "depthMm": 190,
+      "powerIdleW": 15,
+      "powerMaxW": 120,
+      "releaseYear": 2024,
+      "sourceUrl": "https://store.minisforum.com/products/minisforum-ms-01",
+      "notes": "Two SFP+ cages in a 1-litre box; the current favourite for a small 10G cluster.",
+      "ports": [
+        { "labelPrefix": "SFP+", "kind": "sfp+", "count": 2, "speedMbps": 10000, "face": "rear", "uplink": true },
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 2, "speedMbps": 2500, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Intel", "name": "Core i9-13900H", "count": 1, "cores": 14, "threads": 20, "baseClockGhz": 2.6, "boostClockGhz": 5.4, "tdpW": 45 },
+        "ram": [{ "type": "ddr5", "moduleCount": 2, "gbPerModule": 32, "speedMts": 5200, "channels": 2 }],
+        "storage": [{ "label": "NVMe", "protocol": "nvme", "medium": "ssd", "formFactor": "m.2-2280", "count": 2, "capacityTb": 2 }]
+      }
+    }
+  ]
+}

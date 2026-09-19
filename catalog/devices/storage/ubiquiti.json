@@ -1,0 +1,27 @@
+{
+  "models": [
+    {
+      "slug": "ubiquiti-unvr",
+      "vendor": "Ubiquiti",
+      "model": "UniFi Network Video Recorder",
+      "aliases": ["UNVR"],
+      "typeSlug": "nas",
+      "uHeight": 1,
+      "depthMm": 285,
+      "powerIdleW": 30,
+      "powerMaxW": 60,
+      "releaseYear": 2020,
+      "sourceUrl": "https://techspecs.ui.com/unifi/unifi-protect/unvr",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "front", "uplink": true },
+        { "labelPrefix": "Power", "kind": "c14", "count": 1, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "storage": [
+          { "label": "Camera storage", "protocol": "sata", "medium": "hdd", "formFactor": "3.5in", "count": 4 }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "models": [
+    {
+      "slug": "lenovo-thinkcentre-m920q",
+      "vendor": "Lenovo",
+      "model": "ThinkCentre M920q Tiny",
+      "aliases": ["M920q", "ThinkCentre Tiny"],
+      "typeSlug": "mini-pc",
+      "uHeight": 0,
+      "depthMm": 179,
+      "powerIdleW": 8,
+      "powerMaxW": 65,
+      "releaseYear": 2018,
+      "sourceUrl": "https://psref.lenovo.com/Product/ThinkCentre/ThinkCentre_M920q",
+      "notes": "Takes a low-profile PCIe riser, which is why it shows up in so many Proxmox clusters.",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "uplink": true },
+        { "labelPrefix": "DisplayPort", "kind": "displayport", "count": 2, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Intel", "name": "Core i5-8500T", "socket": "LGA1151", "count": 1, "cores": 6, "threads": 6, "baseClockGhz": 2.1, "boostClockGhz": 3.5, "tdpW": 35 },
+        "ram": [{ "type": "ddr4", "moduleCount": 2, "gbPerModule": 16, "speedMts": 2666, "channels": 2 }],
+        "storage": [{ "label": "Boot", "protocol": "nvme", "medium": "ssd", "formFactor": "m.2-2280", "count": 1, "capacityTb": 1 }]
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "models": [
+    {
+      "slug": "qnap-ts-453d",
+      "vendor": "QNAP",
+      "model": "TS-453D",
+      "aliases": ["TS-453D"],
+      "typeSlug": "nas",
+      "uHeight": 0,
+      "depthMm": 226,
+      "powerIdleW": 20,
+      "powerMaxW": 60,
+      "releaseYear": 2020,
+      "sourceUrl": "https://www.qnap.com/en/product/ts-453d",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 2, "speedMbps": 2500, "face": "rear", "uplink": true }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Intel", "name": "Celeron J4125", "count": 1, "cores": 4, "threads": 4, "baseClockGhz": 2.0 },
+        "ram": [{ "type": "ddr4", "moduleCount": 1, "gbPerModule": 8 }],
+        "storage": [{ "label": "Bays", "protocol": "sata", "medium": "hdd", "formFactor": "3.5in", "count": 4, "capacityTb": 6 }]
+      }
+    }
+  ]
+}

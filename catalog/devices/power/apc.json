@@ -1,0 +1,55 @@
+{
+  "models": [
+    {
+      "slug": "apc-ap7900b",
+      "vendor": "APC",
+      "model": "AP7900B Switched Rack PDU",
+      "aliases": ["AP7900"],
+      "typeSlug": "pdu",
+      "uHeight": 1,
+      "depthMm": 254,
+      "powerIdleW": 10,
+      "powerMaxW": 15,
+      "sourceUrl": "https://www.apc.com/us/en/product/AP7900B/",
+      "notes": "Per-outlet switching and metering over the network.",
+      "ports": [
+        { "labelPrefix": "Outlet", "kind": "c13", "count": 8, "face": "rear", "groupLabel": "Bank 1" },
+        { "labelPrefix": "Network", "kind": "rj45", "count": 1, "speedMbps": 100, "face": "front", "groupLabel": "Management" },
+        { "labelPrefix": "Input", "kind": "c14", "count": 1, "face": "rear", "groupLabel": "Input" }
+      ],
+      "defaultSpecs": {
+        "kind": "pdu",
+        "style": "switched",
+        "inputVoltage": 120,
+        "circuits": [
+          { "label": "Bank 1", "ampRating": 15, "outletCount": 8, "outletKind": "c13" }
+        ]
+      }
+    },
+    {
+      "slug": "apc-smt1500rm2u",
+      "vendor": "APC",
+      "model": "Smart-UPS SMT1500RM2U",
+      "aliases": ["SMT1500RM2U", "Smart-UPS 1500"],
+      "typeSlug": "ups",
+      "uHeight": 2,
+      "depthMm": 483,
+      "powerIdleW": 25,
+      "powerMaxW": 40,
+      "sourceUrl": "https://www.apc.com/us/en/product/SMT1500RM2U/",
+      "ports": [
+        { "labelPrefix": "Outlet", "kind": "nema-5-15", "count": 6, "face": "rear", "groupLabel": "Battery backup" },
+        { "labelPrefix": "Serial", "kind": "serial-db9", "count": 1, "face": "rear", "groupLabel": "Management" },
+        { "labelPrefix": "USB", "kind": "usb-a", "count": 1, "face": "rear", "groupLabel": "Management" }
+      ],
+      "defaultSpecs": {
+        "kind": "ups",
+        "capacityVa": 1440,
+        "capacityW": 1000,
+        "topology": "line-interactive",
+        "outletCount": 6,
+        "batteryCount": 2
+      }
+    }
+  ]
+}

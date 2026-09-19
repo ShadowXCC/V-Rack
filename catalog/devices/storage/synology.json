@@ -1,0 +1,26 @@
+{
+  "models": [
+    {
+      "slug": "synology-ds1821-plus",
+      "vendor": "Synology",
+      "model": "DiskStation DS1821+",
+      "aliases": ["DS1821+"],
+      "typeSlug": "nas",
+      "uHeight": 0,
+      "depthMm": 343,
+      "powerIdleW": 30,
+      "powerMaxW": 120,
+      "releaseYear": 2020,
+      "sourceUrl": "https://www.synology.com/en-us/products/DS1821+",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 4, "speedMbps": 1000, "face": "rear", "uplink": true }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "AMD", "name": "Ryzen V1500B", "count": 1, "cores": 4, "threads": 8, "baseClockGhz": 2.2 },
+        "ram": [{ "type": "ddr4", "moduleCount": 2, "gbPerModule": 4, "ecc": true }],
+        "storage": [{ "label": "Bays", "protocol": "sata", "medium": "hdd", "formFactor": "3.5in", "count": 8, "capacityTb": 8, "arrangement": "SHR-2" }]
+      }
+    }
+  ]
+}

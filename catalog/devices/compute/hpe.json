@@ -1,0 +1,78 @@
+{
+  "models": [
+    {
+      "slug": "hpe-proliant-dl360-gen9",
+      "vendor": "HPE",
+      "model": "ProLiant DL360 Gen9",
+      "aliases": ["DL360 Gen9"],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 705,
+      "powerIdleW": 95,
+      "powerMaxW": 500,
+      "releaseYear": 2014,
+      "sourceUrl": "https://support.hpe.com/connect/s/product?kmpmoid=7271241",
+      "ports": [
+        { "labelPrefix": "iLO", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "groupLabel": "Management" },
+        { "labelPrefix": "GbE", "kind": "rj45", "count": 4, "speedMbps": 1000, "face": "rear" },
+        { "labelPrefix": "PSU", "kind": "c14", "count": 2, "face": "rear", "groupLabel": "Power" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Intel", "name": "Xeon E5-2650 v4", "socket": "LGA2011-3", "count": 2, "cores": 12, "threads": 24, "baseClockGhz": 2.2, "tdpW": 105 },
+        "ram": [{ "type": "ddr4", "moduleCount": 8, "gbPerModule": 16, "speedMts": 2400, "channels": 4, "ecc": true, "registered": true }],
+        "psu": { "brand": "HPE", "wattage": 500, "count": 2, "redundant": true },
+        "bmc": "iLO 4"
+      }
+    },
+    {
+      "slug": "hpe-proliant-dl380-gen9",
+      "vendor": "HPE",
+      "model": "ProLiant DL380 Gen9",
+      "aliases": ["DL380 Gen9", "DL380G9"],
+      "typeSlug": "server",
+      "uHeight": 2,
+      "depthMm": 719,
+      "powerIdleW": 120,
+      "powerMaxW": 800,
+      "releaseYear": 2014,
+      "sourceUrl": "https://support.hpe.com/connect/s/product?kmpmoid=7271241",
+      "ports": [
+        { "labelPrefix": "iLO", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "groupLabel": "Management" },
+        { "labelPrefix": "GbE", "kind": "rj45", "count": 4, "speedMbps": 1000, "face": "rear", "groupLabel": "FlexibleLOM" },
+        { "labelPrefix": "PSU", "kind": "c14", "count": 2, "face": "rear", "groupLabel": "Power" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Intel", "name": "Xeon E5-2680 v4", "socket": "LGA2011-3", "count": 2, "cores": 14, "threads": 28, "baseClockGhz": 2.4, "boostClockGhz": 3.3, "tdpW": 120 },
+        "ram": [{ "type": "ddr4", "moduleCount": 8, "gbPerModule": 32, "speedMts": 2400, "channels": 4, "ecc": true, "registered": true }],
+        "psu": { "brand": "HPE", "wattage": 800, "count": 2, "redundant": true, "efficiency": "80+ Platinum" },
+        "bmc": "iLO 4 Advanced"
+      }
+    },
+    {
+      "slug": "hpe-microserver-gen10-plus",
+      "vendor": "HPE",
+      "model": "ProLiant MicroServer Gen10 Plus",
+      "aliases": ["MicroServer Gen10 Plus"],
+      "typeSlug": "tower-pc",
+      "uHeight": 0,
+      "depthMm": 245,
+      "powerIdleW": 20,
+      "powerMaxW": 180,
+      "releaseYear": 2020,
+      "sourceUrl": "https://support.hpe.com/connect/s/product?kmpmoid=1012235914",
+      "notes": "Cube-shaped four-bay box. Quiet, low draw, and a common first NAS.",
+      "ports": [
+        { "labelPrefix": "iLO", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "groupLabel": "Management" },
+        { "labelPrefix": "GbE", "kind": "rj45", "count": 4, "speedMbps": 1000, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Intel", "name": "Xeon E-2224", "socket": "LGA1151", "count": 1, "cores": 4, "threads": 4, "baseClockGhz": 3.4, "boostClockGhz": 4.6, "tdpW": 71 },
+        "ram": [{ "type": "ddr4", "moduleCount": 2, "gbPerModule": 16, "speedMts": 2666, "channels": 2, "ecc": true }],
+        "storage": [{ "label": "Bays", "protocol": "sata", "medium": "hdd", "formFactor": "3.5in", "count": 4, "capacityTb": 8 }]
+      }
+    }
+  ]
+}

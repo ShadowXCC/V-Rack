@@ -1,0 +1,29 @@
+{
+  "models": [
+    {
+      "slug": "pikvm-v4-mini",
+      "vendor": "PiKVM",
+      "model": "PiKVM V4 Mini",
+      "aliases": ["PiKVM"],
+      "typeSlug": "kvm",
+      "uHeight": 0,
+      "powerIdleW": 4,
+      "powerMaxW": 10,
+      "releaseYear": 2023,
+      "sourceUrl": "https://pikvm.org/",
+      "notes": "Networked KVM over IP — BIOS-level access to one machine from anywhere.",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "uplink": true },
+        { "labelPrefix": "HDMI In", "kind": "hdmi", "count": 1, "face": "rear" },
+        { "labelPrefix": "USB", "kind": "usb-c", "count": 1, "face": "rear" }
+      ],
+      "defaultSpecs": {
+        "kind": "kvm",
+        "style": "ip-kvm",
+        "portCount": 1,
+        "networked": true,
+        "maxResolution": "1920x1080"
+      }
+    }
+  ]
+}

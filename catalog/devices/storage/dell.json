@@ -1,0 +1,29 @@
+{
+  "models": [
+    {
+      "slug": "dell-powervault-md1200",
+      "vendor": "Dell",
+      "model": "PowerVault MD1200",
+      "aliases": ["MD1200"],
+      "typeSlug": "disk-shelf",
+      "uHeight": 2,
+      "depthMm": 570,
+      "powerIdleW": 90,
+      "powerMaxW": 450,
+      "releaseYear": 2010,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/powervault-md1200",
+      "ports": [
+        { "labelPrefix": "SAS In", "kind": "other", "count": 2, "face": "rear", "groupLabel": "EMM A" },
+        { "labelPrefix": "SAS Out", "kind": "other", "count": 2, "face": "rear", "groupLabel": "EMM B" },
+        { "labelPrefix": "PSU", "kind": "c14", "count": 2, "face": "rear", "groupLabel": "Power" }
+      ],
+      "defaultSpecs": {
+        "kind": "disk-shelf",
+        "bayCount": 12,
+        "bayFormFactor": "3.5in",
+        "interface": "6Gb SAS",
+        "expanderModules": 2
+      }
+    }
+  ]
+}

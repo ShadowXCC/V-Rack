@@ -1,0 +1,52 @@
+{
+  "models": [
+    {
+      "slug": "generic-rack-pdu-16",
+      "vendor": "Generic",
+      "model": "1U basic rack PDU (16 outlet)",
+      "aliases": ["Rack PDU", "Power strip"],
+      "typeSlug": "pdu",
+      "uHeight": 1,
+      "depthMm": 120,
+      "powerIdleW": 0,
+      "powerMaxW": 0,
+      "notes": "Two banks of eight so the power view can warn per breaker.",
+      "ports": [
+        { "labelPrefix": "Bank A", "kind": "c13", "count": 8, "face": "rear", "groupLabel": "Bank A" },
+        { "labelPrefix": "Bank B", "kind": "c13", "count": 8, "face": "rear", "groupLabel": "Bank B" },
+        { "labelPrefix": "Input", "kind": "c14", "count": 1, "face": "rear", "groupLabel": "Input" }
+      ],
+      "defaultSpecs": {
+        "kind": "pdu",
+        "style": "basic",
+        "inputVoltage": 120,
+        "circuits": [
+          { "label": "Bank A", "ampRating": 15, "outletCount": 8, "outletKind": "c13" },
+          { "label": "Bank B", "ampRating": 15, "outletCount": 8, "outletKind": "c13" }
+        ]
+      }
+    },
+    {
+      "slug": "generic-power-strip",
+      "vendor": "Generic",
+      "model": "Surge-protected power strip",
+      "aliases": ["Power strip", "Surge protector"],
+      "typeSlug": "pdu",
+      "uHeight": 0,
+      "powerIdleW": 0,
+      "powerMaxW": 0,
+      "ports": [
+        { "labelPrefix": "Outlet", "kind": "nema-5-15", "count": 6, "face": "rear", "groupLabel": "Outlets" }
+      ],
+      "defaultSpecs": {
+        "kind": "pdu",
+        "style": "power-strip",
+        "inputVoltage": 120,
+        "surgeProtection": true,
+        "circuits": [
+          { "label": "Outlets", "ampRating": 15, "outletCount": 6, "outletKind": "nema-5-15" }
+        ]
+      }
+    }
+  ]
+}

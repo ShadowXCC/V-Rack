@@ -1,0 +1,50 @@
+{
+  "models": [
+    {
+      "slug": "supermicro-1u-generic",
+      "vendor": "Supermicro",
+      "model": "1U SuperServer",
+      "aliases": ["Supermicro 1U"],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 600,
+      "powerIdleW": 70,
+      "powerMaxW": 400,
+      "sourceUrl": "https://www.supermicro.com/en/products/superservers",
+      "notes": "Generic starting point for a Supermicro build; edit the board and CPU to match.",
+      "ports": [
+        { "labelPrefix": "IPMI", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "groupLabel": "Management" },
+        { "labelPrefix": "GbE", "kind": "rj45", "count": 2, "speedMbps": 1000, "face": "rear" },
+        { "labelPrefix": "PSU", "kind": "c14", "count": 1, "face": "rear", "groupLabel": "Power" }
+      ],
+      "defaultSpecs": { "kind": "compute" }
+    },
+    {
+      "slug": "supermicro-cse-846",
+      "vendor": "Supermicro",
+      "model": "SC846 24-bay chassis",
+      "aliases": ["CSE-846", "846 chassis"],
+      "typeSlug": "server",
+      "uHeight": 4,
+      "depthMm": 660,
+      "powerIdleW": 150,
+      "powerMaxW": 900,
+      "releaseYear": 2009,
+      "sourceUrl": "https://www.supermicro.com/en/products/chassis/4U/846/SC846BE1C-R1K23B",
+      "notes": "The 24-bay 4U everyone eventually buys for bulk storage.",
+      "ports": [
+        { "labelPrefix": "IPMI", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "groupLabel": "Management" },
+        { "labelPrefix": "GbE", "kind": "rj45", "count": 2, "speedMbps": 1000, "face": "rear" },
+        { "labelPrefix": "PSU", "kind": "c14", "count": 2, "face": "rear", "groupLabel": "Power" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Intel", "name": "Xeon E5-2660 v3", "socket": "LGA2011-3", "count": 2, "cores": 10, "threads": 20, "baseClockGhz": 2.6, "tdpW": 105 },
+        "ram": [{ "type": "ddr4", "moduleCount": 8, "gbPerModule": 16, "speedMts": 2133, "channels": 4, "ecc": true, "registered": true }],
+        "storage": [{ "label": "Front bays", "protocol": "sata", "medium": "hdd", "formFactor": "3.5in", "count": 24, "capacityTb": 12, "arrangement": "RAIDZ2 x3" }],
+        "pcie": [{ "name": "LSI 9300-16i", "kind": "hba", "generation": "3", "lanes": 8 }],
+        "psu": { "brand": "Supermicro", "wattage": 920, "count": 2, "redundant": true }
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "models": [
+    {
+      "slug": "tp-link-tl-sg108",
+      "vendor": "TP-Link",
+      "model": "TL-SG108",
+      "aliases": ["SG108"],
+      "typeSlug": "switch",
+      "uHeight": 0,
+      "powerIdleW": 2,
+      "powerMaxW": 5,
+      "sourceUrl": "https://www.tp-link.com/us/business-networking/unmanaged-switch/tl-sg108/",
+      "notes": "The unmanaged eight-port that ends up behind a desk in nearly every lab.",
+      "ports": [
+        { "labelPrefix": "Port", "kind": "rj45", "count": 8, "speedMbps": 1000, "face": "front" }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "unmanaged",
+        "fanless": true,
+        "ports": [{ "label": "GbE", "kind": "rj45", "count": 8, "speedMbps": 1000 }]
+      }
+    }
+  ]
+}
