@@ -68,6 +68,16 @@ export function useRackDrag({
   const [drag, setDrag] = React.useState<DragState | null>(null);
   const [announcement, setAnnouncement] = React.useState("");
 
+  // `onUp` needs the position the last `pointermove` computed, but the effect
+  // that owns it only re-runs when a drag starts or ends. Reading it from a ref
+  // keeps the commit out of the state updater, which React is free to run
+  // during render — and to run more than once.
+  const dragRef = React.useRef<DragState | null>(null);
+  const setDragState = React.useCallback((next: DragState | null) => {
+    dragRef.current = next;
+    setDrag(next);
+  }, []);
+
   const origin = React.useRef<{
     pointerY: number;
     topOffset: number;
@@ -106,8 +116,8 @@ export function useRackDrag({
 
   const cancel = React.useCallback(() => {
     origin.current = null;
-    setDrag(null);
-  }, []);
+    setDragState(null);
+  }, [setDragState]);
 
   /* ----------------------------------------------------------------------- */
   /* Pointer                                                                 */
@@ -120,30 +130,32 @@ export function useRackDrag({
       const start = origin.current;
       if (!start) return;
       const deltaU = (event.clientY - start.pointerY) / uPx;
-      setDrag(evaluate(start.device, Math.round(start.topOffset + deltaU)));
+      setDragState(evaluate(start.device, Math.round(start.topOffset + deltaU)));
     }
 
+    // Committing here rather than inside a `setDrag` updater is the point: an
+    // updater runs during render, where telling the parent to save would be an
+    // update to a component React is not rendering.
     function onUp() {
       const start = origin.current;
+      const current = dragRef.current;
       origin.current = null;
-      setDrag((current) => {
-        if (start && current && current.valid) {
-          const originalU = topOffsetToUStart(
-            rack,
-            start.topOffset,
-            start.device.uHeight,
-          );
-          if (current.uStart !== originalU) {
-            onCommit(current.deviceId, current.uStart);
-            setAnnouncement(
-              `${start.device.name} moved to U${current.uStart}.`,
-            );
-          }
-        } else if (current && !current.valid) {
-          setAnnouncement(current.message ?? "That position is not free.");
+      setDragState(null);
+      if (!current) return;
+
+      if (start && current.valid) {
+        const originalU = topOffsetToUStart(
+          rack,
+          start.topOffset,
+          start.device.uHeight,
+        );
+        if (current.uStart !== originalU) {
+          onCommit(current.deviceId, current.uStart);
+          setAnnouncement(`${start.device.name} moved to U${current.uStart}.`);
         }
-        return null;
-      });
+      } else if (!current.valid) {
+        setAnnouncement(current.message ?? "That position is not free.");
+      }
     }
 
     window.addEventListener("pointermove", onMove);
@@ -154,7 +166,7 @@ export function useRackDrag({
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
     };
-  }, [drag?.pointer, uPx, evaluate, onCommit, rack]);
+  }, [drag?.pointer, uPx, evaluate, onCommit, rack, setDragState]);
 
   /* ----------------------------------------------------------------------- */
   /* Handlers                                                                */
@@ -172,7 +184,7 @@ export function useRackDrag({
 
         const topOffset = uStartToTopOffset(rack, device.uStart, device.uHeight);
         origin.current = { pointerY: event.clientY, topOffset, device };
-        setDrag({
+        setDragState({
           deviceId: device.id,
           topOffset,
           uStart: device.uStart,
@@ -203,7 +215,7 @@ export function useRackDrag({
           const next =
             event.key === "ArrowUp" ? currentTop - step : currentTop + step;
           const state = evaluate(device, next);
-          setDrag({ ...state, pointer: false });
+          setDragState({ ...state, pointer: false });
           setAnnouncement(
             state.valid
               ? `U${state.uStart}. Press Enter to place.`
@@ -218,7 +230,7 @@ export function useRackDrag({
             onCommit(device.id, active.uStart);
             setAnnouncement(`${device.name} placed at U${active.uStart}.`);
           }
-          setDrag(null);
+          setDragState(null);
           return;
         }
 
@@ -229,7 +241,7 @@ export function useRackDrag({
         }
       },
     }),
-    [disabled, drag, evaluate, face, onCommit, rack, cancel],
+    [disabled, drag, evaluate, face, onCommit, rack, cancel, setDragState],
   );
 
   return { drag, dragHandlers, announcement, cancel };

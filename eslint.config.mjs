@@ -14,6 +14,9 @@ const config = [
   {
     ignores: [
       ".next/**",
+      // Where the e2e suite's own dev server builds, kept out of `.next` so a
+      // production build cannot clear it mid-run.
+      ".next-e2e/**",
       "node_modules/**",
       "data/**",
       "db/migrations/**",

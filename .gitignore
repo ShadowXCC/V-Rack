@@ -44,3 +44,5 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 .e2e-data/
+.e2e-dev-data/
+.next-e2e/

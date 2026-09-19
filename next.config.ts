@@ -57,6 +57,14 @@ const nextConfig: NextConfig = {
   output: process.env.BUILD_STANDALONE === "true" ? "standalone" : undefined,
   // Allows hosting behind a reverse proxy at e.g. https://home.example/vrack
   basePath: process.env.VRACK_BASE_PATH || undefined,
+
+  /**
+   * Only ever set by the e2e suite, which runs a `next dev` server of its own.
+   * A dev server locks its own build directory, so without this the suite would
+   * refuse to start whenever someone had `npm run dev` open — and the two would
+   * otherwise be overwriting each other's build output besides.
+   */
+  distDir: process.env.NEXT_DIST_DIR || undefined,
   poweredByHeader: false,
   serverExternalPackages: ["better-sqlite3"],
 
