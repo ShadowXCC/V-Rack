@@ -90,6 +90,15 @@ const nextConfig: NextConfig = {
     ],
   },
 
+  /**
+   * The catalogue is read from disk for the same reason, and the tracer cannot
+   * see through the directory walk to know which files it will want. Naming
+   * them keeps the palette populated in a standalone build.
+   */
+  outputFileTracingIncludes: {
+    "*": ["./catalog/**/*.json"],
+  },
+
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

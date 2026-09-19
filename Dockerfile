@@ -61,8 +61,9 @@ COPY --from=builder --chown=vrack:vrack /app/.next/standalone ./
 COPY --from=builder --chown=vrack:vrack /app/.next/static ./.next/static
 
 # Migrations are read from disk at startup, so they have to travel with the
-# server rather than being bundled into it.
+# server rather than being bundled into it. The catalogue is read the same way.
 COPY --from=builder --chown=vrack:vrack /app/db/migrations ./db/migrations
+COPY --from=builder --chown=vrack:vrack /app/catalog ./catalog
 
 # The volume holds vrack.db, the uploads and the generated session secret.
 RUN mkdir -p /data && chown -R vrack:vrack /data
