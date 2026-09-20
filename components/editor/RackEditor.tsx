@@ -10,7 +10,7 @@ import {
 } from "@/lib/actions/lab";
 import type { CatalogModel } from "@/lib/catalog/schema";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
-import { asWidthFraction, deviceType } from "@/lib/specs/deviceTypes";
+import { asWidthFraction, canHostChildren } from "@/lib/specs/deviceTypes";
 import {
   addFaceAt,
   buildOccupancy,
@@ -20,7 +20,7 @@ import {
 } from "@/lib/editor/occupancy";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
-import { Icon } from "@/components/ui/Icon";
+import { Icon, iconForDeviceType } from "@/components/ui/Icon";
 import { Notice } from "@/components/ui/Primitives";
 import { DevicePalette } from "./DevicePalette";
 import { DeviceInspector, type DeviceDraft } from "./DeviceInspector";
@@ -49,7 +49,15 @@ export function RackEditor({ rack, models }: RackEditorProps) {
   const [uPx, setUPx] = React.useState(30);
   const [pending, startTransition] = React.useTransition();
   const [error, setError] = React.useState<string | null>(null);
-  const [addAtUnit, setAddAtUnit] = React.useState<number | null>(null);
+  /**
+   * What the palette will add to next: a rack unit, or a device that carries
+   * other devices. Adding a HAT has nothing to do with a unit number, so the
+   * target has to be able to be either.
+   */
+  const [addTarget, setAddTarget] = React.useState<
+    { kind: "unit"; uStart: number } | { kind: "host"; deviceId: string } | null
+  >(null);
+  const addAtUnit = addTarget?.kind === "unit" ? addTarget.uStart : null;
 
   const devices = React.useMemo(() => {
     const flat: LabDevice[] = [];
@@ -64,7 +72,20 @@ export function RackEditor({ rack, models }: RackEditorProps) {
   }, [rack.devices]);
 
   const selected = devices.find((device) => device.id === selectedId) ?? null;
-  const shelves = devices.filter((d) => deviceType(d.typeSlug).canHostChildren);
+  const hosts = devices.filter((d) => canHostChildren(d.typeSlug));
+  const addHost =
+    addTarget?.kind === "host"
+      ? (devices.find((d) => d.id === addTarget.deviceId) ?? null)
+      : null;
+
+  /**
+   * In the rack but not on rails: detached from a host, or added when no run
+   * was tall enough. Only rack-mounted devices with a unit are drawn in the
+   * rack, so without this they could not be selected again.
+   */
+  const unplaced = devices.filter(
+    (d) => d.parentDeviceId == null && d.uStart == null,
+  );
 
   // With a unit picked, the palette can say up front what will not go there
   // rather than letting the server refuse it after the click. The headline
@@ -146,6 +167,7 @@ export function RackEditor({ rack, models }: RackEditorProps) {
           catalogModelId: model?.slug ?? null,
           typeSlug,
           uStart: addAtUnit,
+          parentDeviceId: addHost?.id ?? null,
           // The server resolves the actual face; this only says which side of
           // the rack is on screen, so a device added from the front of a unit
           // whose rear is taken lands on the front.
@@ -153,8 +175,9 @@ export function RackEditor({ rack, models }: RackEditorProps) {
         }),
       (data) => {
         setSelectedId(data.id);
-        setAddAtUnit(null);
-        if (!data.placed) {
+        setAddTarget(null);
+        // A device mounted on something was never looking for a unit.
+        if (!data.placed && addHost == null) {
           setError(
             "Added, but there was no free run tall enough — set its position in the inspector.",
           );
@@ -244,6 +267,19 @@ export function RackEditor({ rack, models }: RackEditorProps) {
         </Notice>
       )}
 
+      {addHost != null && (
+        <Notice tone="info">
+          Choose something from the catalogue to mount on {addHost.name}.
+          <button
+            type="button"
+            onClick={() => setAddTarget(null)}
+            className="ml-2 underline"
+          >
+            Cancel
+          </button>
+        </Notice>
+      )}
+
       {addAtUnit != null && (
         <Notice tone="info">
           Choose something from the catalogue to put at U{addAtUnit}
@@ -261,7 +297,7 @@ export function RackEditor({ rack, models }: RackEditorProps) {
           )}
           <button
             type="button"
-            onClick={() => setAddAtUnit(null)}
+            onClick={() => setAddTarget(null)}
             className="ml-2 underline"
           >
             Cancel
@@ -275,15 +311,22 @@ export function RackEditor({ rack, models }: RackEditorProps) {
             models={models}
             onPick={handleAdd}
             disabled={pending}
+            // Nothing mounted on a host needs a free run, so the U-height
+            // greying is off for a host target.
             fitsAt={addAtUnit != null ? fitsAt : undefined}
             targetUnit={addAtUnit}
             targetLabel={
-              addAtUnit != null ? `${rack.name} at U${addAtUnit}` : rack.name
+              addHost != null
+                ? addHost.name
+                : addAtUnit != null
+                  ? `${rack.name} at U${addAtUnit}`
+                  : rack.name
             }
+            focusToken={addTarget == null ? null : JSON.stringify(addTarget)}
           />
         </aside>
 
-        <div className="rounded-lg border border-hairline bg-surface-0 p-4 overflow-auto order-1 lg:order-2 flex justify-center">
+        <div className="rounded-lg border border-hairline bg-surface-0 p-4 overflow-auto order-1 lg:order-2 flex flex-col items-center gap-3">
           <EditableRack
             rack={rack}
             face={face}
@@ -291,9 +334,47 @@ export function RackEditor({ rack, models }: RackEditorProps) {
             selectedId={selectedId}
             onSelect={setSelectedId}
             onMove={handleMove}
-            onAddAt={(uStart) => setAddAtUnit(uStart)}
+            onAddAt={(uStart) => setAddTarget({ kind: "unit", uStart })}
+            onAddTo={(deviceId) => setAddTarget({ kind: "host", deviceId })}
             pending={pending}
           />
+
+          {/* Devices in this rack that are not on rails and not carried by
+              anything. Nothing else draws them, so this is the only way back
+              to one after it is detached or fails to find a free run. */}
+          {unplaced.length > 0 && (
+            <div className="w-full max-w-md">
+              <h3 className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted mb-1.5">
+                Not placed ({unplaced.length})
+              </h3>
+              <ul className="flex flex-wrap gap-1">
+                {unplaced.map((device) => (
+                  <li key={device.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(device.id)}
+                      aria-pressed={selectedId === device.id}
+                      className={cn(
+                        "flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] transition-colors",
+                        "border-dashed border-hairline bg-surface-1 hover:border-accent/50",
+                        "focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1",
+                        selectedId === device.id && "border-accent ring-1 ring-accent/30",
+                      )}
+                    >
+                      <Icon
+                        name={iconForDeviceType(device.typeSlug)}
+                        size={11}
+                        className="text-ink-muted"
+                      />
+                      <span className="text-ink truncate max-w-[10rem]">
+                        {device.name}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
 
         <aside className="rounded-lg border border-hairline bg-surface-1 min-h-0 max-h-[36rem] order-3">
@@ -302,12 +383,15 @@ export function RackEditor({ rack, models }: RackEditorProps) {
               key={selected.id}
               device={selected}
               rack={rack}
-              shelves={shelves}
+              hosts={hosts}
+              allDevices={devices}
               saving={pending}
               error={null}
               onSave={handleSave}
               onDelete={handleDelete}
               onClose={() => setSelectedId(null)}
+              onSelectDevice={setSelectedId}
+              onAddTo={(deviceId) => setAddTarget({ kind: "host", deviceId })}
               onEditPorts={() => router.push(`/admin/network?device=${selected.id}`)}
               onEditSoftware={() =>
                 router.push(`/admin/network?device=${selected.id}&tab=software`)
@@ -324,7 +408,7 @@ export function RackEditor({ rack, models }: RackEditorProps) {
                 <Button
                   size="sm"
                   className="mt-2"
-                  onClick={() => setAddAtUnit(rack.uHeight)}
+                  onClick={() => setAddTarget({ kind: "unit", uStart: rack.uHeight })}
                 >
                   Add the first device
                 </Button>

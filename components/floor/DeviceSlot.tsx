@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { deviceType } from "@/lib/specs/deviceTypes";
+import { deviceType, hostingOf } from "@/lib/specs/deviceTypes";
 import type { WidthFraction } from "@/lib/specs/deviceTypes";
 import { uStartToTopOffset, widthBounds } from "@/lib/editor/occupancy";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
+import { Icon } from "@/components/ui/Icon";
 import { Faceplate } from "./Faceplate";
 import { isCompact } from "./geometry";
 
@@ -86,7 +87,9 @@ export function DeviceSlot({
   }
 
   const counts = faceplateCounts(device);
-  const shelfChildren = device.children;
+  // A shelf holds things on its surface, so they are drawn above it. A board
+  // carries things on its own footprint, so they cannot be — they get a badge.
+  const hosting = hostingOf(device.typeSlug);
 
   return (
     <>
@@ -97,7 +100,7 @@ export function DeviceSlot({
         tabIndex={tabIndex}
         onClick={() => onSelect(device.id)}
         onFocus={() => onFocusDevice?.(device.id)}
-        aria-label={`${device.name} — ${type.label}, ${device.uHeight}U at U${device.uStart}`}
+        aria-label={`${device.name} — ${type.label}, ${device.uHeight}U at U${device.uStart}${attachedSuffix(device)}`}
         aria-pressed={selected}
         className={cn(
           "vr-chassis absolute rounded-[3px] overflow-hidden text-left group z-10",
@@ -145,6 +148,10 @@ export function DeviceSlot({
           />
         )}
 
+        {hosting?.render === "badge" && (
+          <AttachedBadge device={device} compact={compact} />
+        )}
+
         {/* Rear-face port anchors. The cable layer looks these up by id to find
             where a line should actually terminate. */}
         {face === "rear" && !compact && (
@@ -155,7 +162,7 @@ export function DeviceSlot({
       {/* Things sitting on a shelf. They claim no rack units of their own, so
           they are drawn on the shelf's surface, extending up into the space
           above it exactly as they would in the room. */}
-      {shelfChildren.length > 0 && (
+      {hosting?.render === "band" && device.children.length > 0 && (
         <ShelfContents
           shelf={device}
           rack={rack}
@@ -167,6 +174,45 @@ export function DeviceSlot({
       )}
     </>
   );
+}
+
+/**
+ * How many boards are bolted onto this device.
+ *
+ * A `<span>`, never a `<button>`: the chassis it sits on is already a button,
+ * and nesting interactive elements is invalid HTML. Selecting an attached board
+ * happens through the detail panel, which lists them as real buttons. It is
+ * aria-hidden because the host's own label already carries the count.
+ */
+export function AttachedBadge({
+  device,
+  compact,
+}: {
+  device: LabDevice;
+  compact?: boolean;
+}) {
+  const count = device.children.length;
+  if (count === 0 || compact) return null;
+
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "absolute left-1 top-1 inline-flex items-center gap-[2px] rounded-sm",
+        "bg-surface-0/80 px-1 h-3 leading-none text-ink-secondary",
+      )}
+    >
+      <Icon name="layers" size={9} />
+      <span className="text-[8px] font-mono tabular-nums">{count}</span>
+    </span>
+  );
+}
+
+/** " · 2 attached", for a host's accessible name. Empty when it carries none. */
+function attachedSuffix(device: LabDevice): string {
+  const count = device.children.length;
+  if (count === 0) return "";
+  return `, ${count} attached: ${device.children.map((c) => c.name).join(", ")}`;
 }
 
 function PortAnchors({ device }: { device: LabDevice }) {
@@ -223,13 +269,14 @@ function ShelfContents({
     >
       {shelf.children.map((child) => {
         const type = deviceType(child.typeSlug);
+        const relation = hostingOf(shelf.typeSlug)?.relation ?? "on";
         return (
           <button
             key={child.id}
             type="button"
             data-device-id={child.id}
             onClick={() => onSelect(child.id)}
-            aria-label={`${child.name} — ${type.label}, on ${shelf.name}`}
+            aria-label={`${child.name} — ${type.label}, ${relation} ${shelf.name}${attachedSuffix(child)}`}
             className={cn(
               "vr-chassis pointer-events-auto relative flex-1 min-w-0 rounded-[2px] overflow-hidden",
               "border border-dashed border-chassis-edge/30 transition-colors",
@@ -246,6 +293,9 @@ function ShelfContents({
               face={face}
               compact={uPx < 20}
             />
+            {/* A Pi on a shelf can itself be carrying HATs. Without this the
+                whole second level would be invisible. */}
+            <AttachedBadge device={child} compact={uPx < 22} />
             {uPx >= 22 && (
               <span className="absolute inset-0 flex items-center justify-center px-1 text-[9px] leading-none text-ink truncate">
                 {child.name}

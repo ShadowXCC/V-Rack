@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { deviceType } from "@/lib/specs/deviceTypes";
+import { canHostChildren, deviceType } from "@/lib/specs/deviceTypes";
 import { asWidthFraction } from "@/lib/specs/deviceTypes";
 import {
   buildOccupancy,
@@ -15,6 +15,7 @@ import {
 import { useRackDrag } from "@/lib/editor/useRackDrag";
 import type { LabRack } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
+import { AttachedBadge } from "@/components/floor/DeviceSlot";
 import { Faceplate } from "@/components/floor/Faceplate";
 import { rackGeometry } from "@/components/floor/geometry";
 import { Icon } from "@/components/ui/Icon";
@@ -36,6 +37,8 @@ export interface EditableRackProps {
   onSelect: (deviceId: string | null) => void;
   onMove: (deviceId: string, uStart: number) => void;
   onAddAt: (uStart: number) => void;
+  /** Arms the palette to mount something on this device. */
+  onAddTo: (deviceId: string) => void;
   pending?: boolean;
 }
 
@@ -47,6 +50,7 @@ export function EditableRack({
   onSelect,
   onMove,
   onAddAt,
+  onAddTo,
   pending = false,
 }: EditableRackProps) {
   const geo = rackGeometry(rack, uPx);
@@ -265,8 +269,35 @@ export function EditableRack({
                     data-device-id={device.id}
                     onClick={() => onSelect(device.id)}
                     onPointerDown={handlers.onPointerDown}
-                    onKeyDown={handlers.onKeyDown}
-                    aria-label={`${device.name}, ${type.label}, ${device.uHeight}U at U${device.uStart}. Arrow keys move it, Enter places it.`}
+                    onKeyDown={(event) => {
+                      // Taken before the drag handler, which owns the rest of
+                      // the key surface and early-returns for anything it does
+                      // not move.
+                      if (
+                        event.key === "a" &&
+                        !event.metaKey &&
+                        !event.ctrlKey &&
+                        canHostChildren(device.typeSlug)
+                      ) {
+                        event.preventDefault();
+                        onSelect(device.id);
+                        onAddTo(device.id);
+                        return;
+                      }
+                      handlers.onKeyDown(event);
+                    }}
+                    aria-label={
+                      `${device.name}, ${type.label}, ${device.uHeight}U at U${device.uStart}. ` +
+                      `Arrow keys move it, Enter places it.` +
+                      (canHostChildren(device.typeSlug)
+                        ? ` A mounts something on it.`
+                        : "") +
+                      (device.children.length > 0
+                        ? ` Carrying ${device.children.length}: ${device.children
+                            .map((c) => c.name)
+                            .join(", ")}.`
+                        : "")
+                    }
                     aria-pressed={selectedId === device.id}
                     className={cn(
                       "vr-chassis absolute rounded-[3px] overflow-hidden text-left touch-none z-10",
@@ -297,6 +328,7 @@ export function EditableRack({
                         {device.name}
                       </span>
                     )}
+                    <AttachedBadge device={device} compact={uPx < 16} />
                     <span className="absolute right-1 top-1 opacity-0 hover:opacity-100 transition-opacity">
                       <Icon name="drag" size={10} className="text-ink-muted" />
                     </span>

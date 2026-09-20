@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { cables, devices, ports, racks, workloads } from "@/db/schema";
@@ -13,13 +13,16 @@ import {
   asWidthFraction,
   DEVICE_TYPE_SLUGS,
   deviceType,
+  hostingOf,
   MOUNT_STYLES,
   WIDTH_FRACTIONS,
+  type MountStyle,
 } from "@/lib/specs/deviceTypes";
 import { RACK_FORM_FACTOR_SLUGS, rackFormFactor } from "@/lib/specs/rackTypes";
 import {
   addFaceAt,
   buildOccupancy,
+  checkAttachment,
   checkPlacement,
   consumesUnits,
   describeBlockers,
@@ -224,6 +227,60 @@ function assertPlacementIn(
   throw new Error(result.message ?? "That position is not free.");
 }
 
+interface Attachment {
+  parentDeviceId: string;
+  mountStyle: MountStyle;
+  /** A hosted device never sits at a unit of its own. */
+  uStart: null;
+  rackId: string | null;
+}
+
+/**
+ * Works out what mounting a device on a host means, and refuses if it cannot.
+ *
+ * A child inherits its host's rack, takes the mount style the host's type
+ * dictates — a shelf holds things, a board carries them — and gives up any rack
+ * unit of its own. Those three move together, so every caller that sets a
+ * parent derives them here rather than separately, and the rules themselves
+ * stay in `occupancy.ts` where the rest of the placement rules live.
+ *
+ * Returns null when there is no host, leaving the caller to decide where a
+ * device that is not attached to anything belongs.
+ *
+ * The read is not in a transaction with the write that follows, so two
+ * simultaneous attachments could each pass the depth check. That is acceptable
+ * for a single-user tool against a local SQLite file.
+ */
+async function resolveAttachment(
+  child: { id: string | null },
+  hostId: string | null | undefined,
+): Promise<Attachment | null> {
+  if (!hostId) return null;
+
+  const all = await db
+    .select({
+      id: devices.id,
+      parentDeviceId: devices.parentDeviceId,
+      typeSlug: devices.typeSlug,
+      rackId: devices.rackId,
+    })
+    .from(devices)
+    .all();
+
+  // A device being created has no row yet, so it has no children to cycle
+  // through and an id nothing can match.
+  const result = checkAttachment({ id: child.id ?? "" }, hostId, all);
+  if (!result.ok) throw new Error(result.message ?? "That device cannot go there.");
+
+  const host = all.find((device) => device.id === hostId)!;
+  return {
+    parentDeviceId: hostId,
+    mountStyle: hostingOf(host.typeSlug)!.childMountStyle,
+    uStart: null,
+    rackId: host.rackId,
+  };
+}
+
 const deviceInput = z.object({
   id: z.string().optional(),
   rackId: z.string().nullable(),
@@ -260,9 +317,13 @@ export const saveDevice = adminAction(
   async (input) => {
     const id = input.id ?? newId();
 
+    // The draft carries a parent but derives nothing from it, so the three
+    // fields that follow from one are resolved here rather than trusted.
+    const attachment = await resolveAttachment({ id: input.id ?? null }, input.parentDeviceId);
+
     // Placement is re-validated on the server: the editor prevents a bad drop,
     // but the action has to assume the request did not come from the editor.
-    if (input.rackId && input.mountStyle === "rackmount" && input.uStart != null) {
+    if (!attachment && input.rackId && input.mountStyle === "rackmount" && input.uStart != null) {
       await assertPlacement(input.rackId, {
         uStart: input.uStart,
         uHeight: input.uHeight,
@@ -273,15 +334,15 @@ export const saveDevice = adminAction(
     }
 
     const values = {
-      rackId: input.rackId,
-      parentDeviceId: input.parentDeviceId ?? null,
+      rackId: attachment ? attachment.rackId : input.rackId,
+      parentDeviceId: attachment?.parentDeviceId ?? null,
       catalogModelId: input.catalogModelId ?? null,
       typeSlug: input.typeSlug,
       name: input.name,
       vendor: input.vendor,
       model: input.model,
-      mountStyle: input.mountStyle,
-      uStart: input.uStart,
+      mountStyle: attachment ? attachment.mountStyle : input.mountStyle,
+      uStart: attachment ? null : input.uStart,
       uHeight: input.uHeight,
       face: input.face,
       widthFraction: input.widthFraction,
@@ -349,15 +410,20 @@ export const addDeviceFromCatalog = adminAction(
 
     const id = newId();
     const uHeight = model?.uHeight ?? type.defaultUHeight;
-    const mountStyle = input.parentDeviceId
-      ? "shelf"
+
+    const attachment = await resolveAttachment({ id: null }, input.parentDeviceId);
+
+    const mountStyle = attachment
+      ? attachment.mountStyle
       : input.rackId && type.consumesU && uHeight > 0
         ? "rackmount"
         : type.defaultMountStyle;
 
     const widthFraction = model?.widthFraction ?? "full";
 
-    let uStart = input.uStart ?? null;
+    // A hosted device never claims a unit, whatever the caller asked for: the
+    // palette can have a unit and a host armed at the same time.
+    let uStart = attachment ? null : input.uStart ?? null;
     // Full-depth unless the chosen unit only has one side left — see below.
     let face: "front" | "rear" | "both" = "both";
 
@@ -403,8 +469,8 @@ export const addDeviceFromCatalog = adminAction(
 
     await db.insert(devices).values({
       id,
-      rackId: input.rackId,
-      parentDeviceId: input.parentDeviceId ?? null,
+      rackId: attachment ? attachment.rackId : input.rackId,
+      parentDeviceId: attachment?.parentDeviceId ?? null,
       catalogModelId: model?.slug ?? null,
       typeSlug: model?.typeSlug ?? input.typeSlug,
       name: input.name?.trim() || model?.model || type.label,
@@ -487,6 +553,9 @@ export const moveDevice = adminAction(
         widthFraction,
         face,
         mountStyle: input.uStart != null ? "rackmount" : device.mountStyle,
+        // Dropping something into a unit takes it off whatever was carrying
+        // it — it is standing on its own rails now.
+        parentDeviceId: input.uStart != null ? null : device.parentDeviceId,
         updatedAt: new Date(),
       })
       .where(eq(devices.id, input.id));
@@ -505,9 +574,33 @@ export const moveDevice = adminAction(
 export const deleteDevice = adminAction(
   z.object({ id: z.string() }),
   async (input) => {
+    // Anything this device was carrying is detached, not deleted with it.
+    // `parent_device_id` has no cascade, so children left behind would keep
+    // pointing at a row that no longer exists — which makes them roots with no
+    // unit, invisible in the rack and reachable only through the unplaced
+    // list. Losing somebody's documented hardware quietly is the worse
+    // failure, so they are set loose and the count is reported.
+    const carried = await db
+      .select({ id: devices.id, typeSlug: devices.typeSlug })
+      .from(devices)
+      .where(eq(devices.parentDeviceId, input.id))
+      .all();
+
+    for (const child of carried) {
+      await db
+        .update(devices)
+        .set({
+          parentDeviceId: null,
+          mountStyle: deviceType(child.typeSlug).defaultMountStyle,
+          uStart: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(devices.id, child.id));
+    }
+
     await db.delete(devices).where(eq(devices.id, input.id));
     touch();
-    return { id: input.id };
+    return { id: input.id, detached: carried.length };
   },
   { name: "device.delete", targetType: "device", targetId: (i) => i.id },
 );
@@ -753,18 +846,32 @@ export const setDeviceParent = adminAction(
     parentDeviceId: z.string().nullable(),
   }),
   async (input) => {
-    if (input.parentDeviceId === input.id) {
-      throw new Error("A device cannot sit on itself.");
-    }
+    const device = await db
+      .select()
+      .from(devices)
+      .where(eq(devices.id, input.id))
+      .get();
+    if (!device) throw new Error("That device no longer exists.");
+
+    const attachment = await resolveAttachment({ id: input.id }, input.parentDeviceId);
+
     await db
       .update(devices)
-      .set({
-        parentDeviceId: input.parentDeviceId,
-        mountStyle: input.parentDeviceId ? "shelf" : "rackmount",
-        uStart: input.parentDeviceId ? null : undefined,
-        updatedAt: new Date(),
-      })
-      .where(and(eq(devices.id, input.id)));
+      .set(
+        attachment
+          ? { ...attachment, updatedAt: new Date() }
+          : {
+              parentDeviceId: null,
+              // Detaching leaves the device where its type would normally
+              // live, with no unit yet. It shows up in the unplaced list until
+              // it is given one.
+              mountStyle: deviceType(device.typeSlug).defaultMountStyle,
+              uStart: null,
+              updatedAt: new Date(),
+            },
+      )
+      .where(eq(devices.id, input.id));
+
     touch();
     return { id: input.id };
   },

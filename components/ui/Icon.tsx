@@ -108,12 +108,17 @@ export function Icon({
 export function iconForDeviceType(typeSlug: string): IconName {
   switch (typeSlug) {
     case "server":
+    case "tower-server":
       return "server";
     case "tower-pc":
     case "mini-pc":
       return "chip";
     case "sbc":
+    case "compute-module":
       return "chip";
+    case "carrier-board":
+    case "expansion-board":
+      return "layers";
     case "switch":
     case "network-other":
       return "switch";

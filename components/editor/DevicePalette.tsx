@@ -35,6 +35,12 @@ export interface DevicePaletteProps {
   fitsAt?: (uHeight: number, widthFraction: string) => boolean;
   /** The targeted unit, for explaining why an entry is greyed out. */
   targetUnit?: number | null;
+  /**
+   * Changes whenever a new add-target is armed, which pulls focus into the
+   * search box. That is the only confirmation a keyboard user gets that the
+   * click on a unit or a host actually armed anything.
+   */
+  focusToken?: string | null;
 }
 
 export function DevicePalette({
@@ -44,13 +50,78 @@ export function DevicePalette({
   disabled,
   fitsAt,
   targetUnit,
+  focusToken,
 }: DevicePaletteProps) {
   const [query, setQuery] = React.useState("");
+  const [openVendors, setOpenVendors] = React.useState<Set<string>>(new Set());
+  const searchRef = React.useRef<HTMLInputElement>(null);
+
+  React.useEffect(() => {
+    if (focusToken) searchRef.current?.focus();
+  }, [focusToken]);
 
   // A pick that cannot work is better greyed out than refused after the click.
   function tooBig(uHeight: number, widthFraction: string): string | null {
     if (!fitsAt || fitsAt(uHeight, widthFraction)) return null;
     return `${uHeight}U does not fit at U${targetUnit}`;
+  }
+
+  function toggleVendor(key: string) {
+    setOpenVendors((current) => {
+      const next = new Set(current);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }
+
+  /** One catalogue entry. Shared by the flat search list and the vendor folders. */
+  function modelRow(model: CatalogModel) {
+    const blocked = tooBig(model.uHeight, model.widthFraction);
+    return (
+      <button
+        type="button"
+        disabled={disabled || blocked != null}
+        title={blocked ?? undefined}
+        onClick={() => onPick(model, model.typeSlug)}
+        className={cn(
+          "w-full text-left rounded border border-hairline bg-surface-2/50 px-2 py-1.5",
+          "hover:border-accent/50 hover:bg-surface-2 transition-colors",
+          "focus-visible:outline-2 focus-visible:outline-accent",
+          "disabled:opacity-50 disabled:pointer-events-none",
+        )}
+      >
+        <span className="flex items-center gap-1.5">
+          <Icon
+            name={iconForDeviceType(model.typeSlug)}
+            size={12}
+            className="text-ink-muted shrink-0"
+          />
+          <span className="text-xs text-ink truncate flex-1 min-w-0">
+            {model.model}
+          </span>
+          {model.uHeight > 0 && (
+            <span
+              className={cn(
+                "text-[10px] font-mono shrink-0",
+                blocked ? "text-danger" : "text-ink-muted",
+              )}
+            >
+              {model.uHeight}U
+            </span>
+          )}
+        </span>
+        <span className="flex items-center gap-1.5 mt-0.5 pl-[18px]">
+          <span className="text-[10px] text-ink-muted truncate">
+            {blocked ?? model.vendor}
+          </span>
+          {!blocked && model.powerIdleW != null && (
+            <span className="text-[10px] text-ink-muted/70 font-mono shrink-0">
+              {model.powerIdleW} W
+            </span>
+          )}
+        </span>
+      </button>
+    );
   }
 
   const results = React.useMemo(() => {
@@ -76,6 +147,17 @@ export function DevicePalette({
     return map;
   }, [results]);
 
+  /** A category's models as vendor folders, vendors alphabetical. */
+  function byVendor(list: CatalogModel[]): [string, CatalogModel[]][] {
+    const map = new Map<string, CatalogModel[]>();
+    for (const model of list) {
+      const existing = map.get(model.vendor) ?? [];
+      existing.push(model);
+      map.set(model.vendor, existing);
+    }
+    return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }
+
   return (
     <div className="flex flex-col gap-3 min-h-0">
       <div>
@@ -86,6 +168,7 @@ export function DevicePalette({
             className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
           />
           <Input
+            ref={searchRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search hardware…"
@@ -110,58 +193,57 @@ export function DevicePalette({
               <h3 className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted mb-1.5">
                 {DEVICE_GROUP_LABELS[group]}
               </h3>
-              <ul className="flex flex-col gap-1">
-                {list.map((model) => {
-                  const blocked = tooBig(model.uHeight, model.widthFraction);
-                  return (
-                  <li key={model.slug}>
-                    <button
-                      type="button"
-                      disabled={disabled || blocked != null}
-                      title={blocked ?? undefined}
-                      onClick={() => onPick(model, model.typeSlug)}
-                      className={cn(
-                        "w-full text-left rounded border border-hairline bg-surface-2/50 px-2 py-1.5",
-                        "hover:border-accent/50 hover:bg-surface-2 transition-colors",
-                        "focus-visible:outline-2 focus-visible:outline-accent",
-                        "disabled:opacity-50 disabled:pointer-events-none",
-                      )}
-                    >
-                      <span className="flex items-center gap-1.5">
-                        <Icon
-                          name={iconForDeviceType(model.typeSlug)}
-                          size={12}
-                          className="text-ink-muted shrink-0"
-                        />
-                        <span className="text-xs text-ink truncate flex-1 min-w-0">
-                          {model.model}
-                        </span>
-                        {model.uHeight > 0 && (
-                          <span
-                            className={cn(
-                              "text-[10px] font-mono shrink-0",
-                              blocked ? "text-danger" : "text-ink-muted",
-                            )}
-                          >
-                            {model.uHeight}U
+              {/* A search already spans vendor, model and alias, so its
+                  results read best as one ranked list. Browsing without a
+                  query is the case that needs the vendor folders: the compute
+                  section alone runs to well over a hundred models. */}
+              {query.trim() ? (
+                <ul className="flex flex-col gap-1">
+                  {list.map((model) => (
+                    <li key={model.slug}>{modelRow(model)}</li>
+                  ))}
+                </ul>
+              ) : (
+                <ul className="flex flex-col gap-1">
+                  {byVendor(list).map(([vendor, vendorModels]) => {
+                    const key = `${group}:${vendor}`;
+                    const open = openVendors.has(key);
+                    return (
+                      <li key={key}>
+                        <button
+                          type="button"
+                          onClick={() => toggleVendor(key)}
+                          aria-expanded={open}
+                          className={cn(
+                            "w-full flex items-center gap-1.5 rounded px-1.5 py-1 text-left",
+                            "hover:bg-surface-2 transition-colors",
+                            "focus-visible:outline-2 focus-visible:outline-accent",
+                          )}
+                        >
+                          <Icon
+                            name={open ? "chevronDown" : "chevronRight"}
+                            size={11}
+                            className="text-ink-muted shrink-0"
+                          />
+                          <span className="text-xs text-ink-secondary truncate flex-1 min-w-0">
+                            {vendor}
                           </span>
-                        )}
-                      </span>
-                      <span className="flex items-center gap-1.5 mt-0.5 pl-[18px]">
-                        <span className="text-[10px] text-ink-muted truncate">
-                          {blocked ?? model.vendor}
-                        </span>
-                        {!blocked && model.powerIdleW != null && (
-                          <span className="text-[10px] text-ink-muted/70 font-mono shrink-0">
-                            {model.powerIdleW} W
+                          <span className="text-[10px] font-mono text-ink-muted shrink-0">
+                            {vendorModels.length}
                           </span>
+                        </button>
+                        {open && (
+                          <ul className="flex flex-col gap-1 mt-1 mb-1 pl-3">
+                            {vendorModels.map((model) => (
+                              <li key={model.slug}>{modelRow(model)}</li>
+                            ))}
+                          </ul>
                         )}
-                      </span>
-                    </button>
-                  </li>
-                  );
-                })}
-              </ul>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </section>
           );
         })}

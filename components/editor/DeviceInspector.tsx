@@ -3,20 +3,24 @@
 import * as React from "react";
 import {
   DEVICE_TYPES,
+  HOSTING,
   MOUNT_STYLES,
+  MOUNT_STYLE_LABELS,
   WIDTH_FRACTIONS,
   asWidthFraction,
   deviceType,
+  hostingOf,
   type MountStyle,
   type WidthFraction,
 } from "@/lib/specs/deviceTypes";
+import { checkAttachment } from "@/lib/editor/occupancy";
 import { PORT_KINDS, POE_MODES } from "@/lib/specs/common";
 import { emptySpecs, type DeviceSpecs } from "@/lib/specs/schemas";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
 import { Field, FieldGroup, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
-import { Icon } from "@/components/ui/Icon";
+import { Icon, iconForDeviceType } from "@/components/ui/Icon";
 import { Notice } from "@/components/ui/Primitives";
 import { SpecsForm } from "./SpecsForm";
 
@@ -97,12 +101,17 @@ type Tab = "details" | "specs" | "ports" | "software";
 export interface DeviceInspectorProps {
   device: LabDevice;
   rack: LabRack | null;
-  shelves: LabDevice[];
+  /** Every device that can carry another — shelves, and boards that take HATs. */
+  hosts: LabDevice[];
+  /** Every device in the rack, for working out what would make a loop. */
+  allDevices: LabDevice[];
   saving: boolean;
   error: string | null;
   onSave: (draft: DeviceDraft) => void;
   onDelete: () => void;
   onClose: () => void;
+  onSelectDevice: (deviceId: string) => void;
+  onAddTo: (deviceId: string) => void;
   onEditPorts: () => void;
   onEditSoftware: () => void;
 }
@@ -110,12 +119,15 @@ export interface DeviceInspectorProps {
 export function DeviceInspector({
   device,
   rack,
-  shelves,
+  hosts,
+  allDevices,
   saving,
   error,
   onSave,
   onDelete,
   onClose,
+  onSelectDevice,
+  onAddTo,
   onEditPorts,
   onEditSoftware,
 }: DeviceInspectorProps) {
@@ -132,6 +144,32 @@ export function DeviceInspector({
   const type = deviceType(draft.typeSlug);
   const set = <K extends keyof DeviceDraft>(key: K, value: DeviceDraft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
+
+  // Hosts that would make a loop, or a stack deeper than anything can draw,
+  // are never offered. The same rule runs again on the server, because the
+  // request is not obliged to have come from this form.
+  const offerableHosts = React.useMemo(
+    () =>
+      hosts.filter(
+        (host) => checkAttachment({ id: device.id }, host.id, allDevices).ok,
+      ),
+    [hosts, allDevices, device.id],
+  );
+
+  // "Sitting on a shelf" or "Mounted on", depending on what is actually on
+  // offer. With both kinds available the neutral wording is the honest one.
+  const hostWording = React.useMemo(() => {
+    const styles = new Set(
+      offerableHosts.map((host) => deviceType(host.typeSlug).hosting),
+    );
+    if (styles.size === 1 && styles.has("shelf")) return HOSTING.shelf;
+    if (styles.size === 1 && styles.has("attached")) return HOSTING.attached;
+    return {
+      fieldLabel: "Carried by",
+      emptyOption: "Not carried by anything",
+      hint: "A device on a shelf, or a board bolted to another board, is documented without claiming a rack unit of its own.",
+    };
+  }, [offerableHosts]);
 
   const dirty = React.useMemo(
     () => JSON.stringify(draft) !== JSON.stringify(draftFromDevice(device)),
@@ -279,8 +317,15 @@ export function DeviceInspector({
                     }
                   >
                     {MOUNT_STYLES.map((style) => (
-                      <option key={style} value={style}>
-                        {style === "ontop" ? "On top of rack" : style}
+                      <option
+                        key={style}
+                        value={style}
+                        // "Attached" is not a free choice: it is what being
+                        // carried by a board means, so it follows the host
+                        // rather than being picked on its own.
+                        disabled={style === "attached" && draft.parentDeviceId == null}
+                      >
+                        {MOUNT_STYLE_LABELS[style]}
                       </option>
                     ))}
                   </Select>
@@ -350,37 +395,106 @@ export function DeviceInspector({
                 </Field>
               </div>
 
-              {shelves.length > 0 && (
+              {offerableHosts.length > 0 && (
                 <Field
-                  label="Sitting on a shelf"
+                  label={hostWording.fieldLabel}
                   htmlFor="d-parent"
-                  hint="Devices on a shelf are documented in the rack without claiming a unit of their own."
+                  hint={hostWording.hint}
                 >
                   <Select
                     id="d-parent"
                     value={draft.parentDeviceId ?? ""}
                     onChange={(e) => {
                       const value = e.target.value || null;
+                      const host = offerableHosts.find((h) => h.id === value);
                       setDraft((current) => ({
                         ...current,
                         parentDeviceId: value,
-                        mountStyle: value ? "shelf" : current.mountStyle,
+                        // Which mount style a host implies is the host's
+                        // business: a shelf holds, a board carries.
+                        mountStyle: host
+                          ? (hostingOf(host.typeSlug)?.childMountStyle ?? current.mountStyle)
+                          : current.mountStyle,
                         uStart: value ? null : current.uStart,
                       }));
                     }}
                   >
-                    <option value="">Not on a shelf</option>
-                    {shelves
-                      .filter((shelf) => shelf.id !== draft.id)
-                      .map((shelf) => (
-                        <option key={shelf.id} value={shelf.id}>
-                          {shelf.name}
-                        </option>
-                      ))}
+                    <option value="">{hostWording.emptyOption}</option>
+                    {/* Shelves and boards are different enough that mixing
+                        them in one flat list reads as a mistake. */}
+                    {(["shelf", "attached"] as const).map((style) => {
+                      const group = offerableHosts.filter(
+                        (host) => deviceType(host.typeSlug).hosting === style,
+                      );
+                      if (group.length === 0) return null;
+                      return (
+                        <optgroup
+                          key={style}
+                          label={style === "shelf" ? "Shelves" : "Boards"}
+                        >
+                          {group.map((host) => (
+                            <option key={host.id} value={host.id}>
+                              {host.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                      );
+                    })}
                   </Select>
                 </Field>
               )}
             </FieldGroup>
+
+            {/* What this device is carrying. Children are otherwise
+                unreachable: only rack-mounted devices with a unit can be
+                clicked in the rack, so without this list a HAT could be added
+                and then never selected again. */}
+            {(device.children.length > 0 || hostingOf(draft.typeSlug)) && (
+              <FieldGroup
+                title={hostingOf(draft.typeSlug)?.childrenHeading ?? "Carried by it"}
+                description={
+                  device.children.length > 0
+                    ? undefined
+                    : "Nothing is mounted on this yet."
+                }
+              >
+                {device.children.length > 0 && (
+                  <ul className="flex flex-col gap-1">
+                    {device.children.map((child) => (
+                      <li key={child.id}>
+                        <button
+                          type="button"
+                          onClick={() => onSelectDevice(child.id)}
+                          className="w-full flex items-center gap-2 rounded border border-hairline bg-surface-2/60 px-2 py-1.5 text-left hover:border-accent/50 transition-colors"
+                        >
+                          <Icon
+                            name={iconForDeviceType(child.typeSlug)}
+                            size={13}
+                            className="text-ink-muted shrink-0"
+                          />
+                          <span className="text-xs text-ink truncate">
+                            {child.name}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {hostingOf(draft.typeSlug) && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => onAddTo(device.id)}
+                  >
+                    <Icon name="plus" size={13} />
+                    {deviceType(draft.typeSlug).hosting === "shelf"
+                      ? "Add to this shelf"
+                      : "Add an attached board"}
+                  </Button>
+                )}
+              </FieldGroup>
+            )}
 
             <FieldGroup
               title="Power"

@@ -317,6 +317,12 @@ export function FloorCanvas({
               const device = deviceIndex.get(deviceId);
               return device?.rackId ? (rackIndex.get(device.rackId) ?? null) : null;
             }}
+            hostOf={(deviceId) => {
+              const device = deviceIndex.get(deviceId);
+              return device?.parentDeviceId
+                ? (deviceIndex.get(device.parentDeviceId) ?? null)
+                : null;
+            }}
             onClose={clearSelection}
             onSelectDevice={selectDevice}
           />

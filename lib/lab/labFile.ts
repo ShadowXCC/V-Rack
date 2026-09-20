@@ -402,6 +402,30 @@ export function parseLabFile(input: unknown): ParseResult {
  * so dangling references are caught here rather than by a foreign key error
  * halfway through the restore.
  */
+/**
+ * Devices whose chain of hosts loops back on itself.
+ *
+ * Walks up from each device with a step budget rather than recursing, so a
+ * hostile file cannot blow the stack.
+ */
+function devicesInCycle<T extends { id: string; name: string; parentDeviceId?: string | null }>(
+  all: T[],
+): T[] {
+  const byId = new Map(all.map((device) => [device.id, device]));
+
+  return all.filter((device) => {
+    const seen = new Set<string>([device.id]);
+    let current = device.parentDeviceId ?? null;
+
+    while (current) {
+      if (seen.has(current)) return true;
+      seen.add(current);
+      current = byId.get(current)?.parentDeviceId ?? null;
+    }
+    return false;
+  });
+}
+
 function checkReferentialIntegrity(content: LabContent): string[] {
   const problems: string[] = [];
   const rackIds = new Set(content.racks.map((r) => r.id));
@@ -422,6 +446,12 @@ function checkReferentialIntegrity(content: LabContent): string[] {
     if (device.parentDeviceId && !deviceIds.has(device.parentDeviceId)) {
       problems.push(`Device "${device.name}" points at a missing parent device.`);
     }
+  }
+  // A ring of hosts — A carries B carries A — passes every check above, but
+  // no device in it is reachable from any root, so the whole ring would
+  // silently vanish from the restored lab. Name it instead.
+  for (const device of devicesInCycle(content.devices)) {
+    problems.push(`Device "${device.name}" is mounted on itself, directly or through another device.`);
   }
   for (const port of content.ports) {
     if (!deviceIds.has(port.deviceId)) {

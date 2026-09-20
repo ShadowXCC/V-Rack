@@ -57,6 +57,7 @@ const TRACKED: {
   { key: "vendor", label: "Vendor" },
   { key: "model", label: "Model" },
   { key: "rackId", label: "Rack" },
+  { key: "parentDeviceId", label: "Mounted on" },
   { key: "uStart", label: "Position" },
   { key: "uHeight", label: "Height" },
   { key: "status", label: "Status" },
@@ -133,6 +134,14 @@ export function diffLabs(
           field: label,
           from: rackNameOf(previous, before.rackId) ?? "Not racked",
           to: rackNameOf(current, device.rackId) ?? "Not racked",
+        });
+      } else if (field === "parentDeviceId") {
+        // Likewise for a host: "gained a PoE HAT" is the readable half of this
+        // change, and it only reads that way with the names resolved.
+        fields.push({
+          field: label,
+          from: deviceNameOf(previous, before.parentDeviceId) ?? "Nothing",
+          to: deviceNameOf(current, device.parentDeviceId) ?? "Nothing",
         });
       } else {
         fields.push({ field: label, from: show(from), to: show(to) });
@@ -287,4 +296,12 @@ function rackNameOf(
 ): string | null {
   if (!rackId) return null;
   return content.racks.find((r) => r.id === rackId)?.name ?? null;
+}
+
+function deviceNameOf(
+  content: LabContent | null,
+  deviceId: string | null | undefined,
+): string | null {
+  if (!content || !deviceId) return null;
+  return content.devices.find((d) => d.id === deviceId)?.name ?? null;
 }

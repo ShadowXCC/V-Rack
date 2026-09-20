@@ -7,7 +7,7 @@ import { railLabel, usedUnits } from "@/lib/editor/occupancy";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
 import { Icon, iconForDeviceType } from "@/components/ui/Icon";
-import { DeviceSlot } from "./DeviceSlot";
+import { AttachedBadge, DeviceSlot } from "./DeviceSlot";
 import { Faceplate } from "./Faceplate";
 import { isCompact, rackGeometry, surfaceWidthPx } from "./geometry";
 
@@ -329,7 +329,7 @@ function SurfaceDevice({
   const type = deviceType(device.typeSlug);
   // Towers are drawn tall, small boxes wide and flat — enough of a silhouette
   // difference to tell a Pi from a full tower at a glance.
-  const isTall = device.typeSlug === "tower-pc";
+  const isTall = device.typeSlug === "tower-pc" || device.typeSlug === "tower-server";
   const height = isTall ? uPx * 4 : uPx * 1.4;
   const width = isTall ? uPx * 2 : uPx * 3.2;
 
@@ -338,7 +338,13 @@ function SurfaceDevice({
       type="button"
       data-device-id={device.id}
       onClick={() => onSelect(device.id)}
-      aria-label={`${device.name} — ${type.label}`}
+      aria-label={
+        device.children.length > 0
+          ? `${device.name} — ${type.label}, ${device.children.length} attached: ${device.children
+              .map((c) => c.name)
+              .join(", ")}`
+          : `${device.name} — ${type.label}`
+      }
       aria-pressed={selected}
       className={cn(
         "vr-chassis relative rounded-[3px] overflow-hidden border border-chassis-edge/25",
@@ -357,6 +363,9 @@ function SurfaceDevice({
         face={face}
         compact={uPx < 16}
       />
+      {/* A surface rack has no band above a device to draw children in, so
+          both a shelf's contents and a board's HATs are badged here. */}
+      <AttachedBadge device={device} compact={uPx < 16} />
       {uPx >= 18 && (
         <span className="absolute inset-x-0 bottom-0 px-1 pb-0.5 pt-2 text-[9px] leading-none truncate bg-gradient-to-t from-surface-0/85 to-transparent">
           {device.name}

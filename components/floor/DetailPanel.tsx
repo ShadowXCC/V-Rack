@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { deviceType } from "@/lib/specs/deviceTypes";
+import { deviceType, hostingOf } from "@/lib/specs/deviceTypes";
 import { rackFormFactor, MOUNTING_HARDWARE_LABELS, MOUNTING_HOLE_LABELS } from "@/lib/specs/rackTypes";
 import {
   formatSpeed,
@@ -28,6 +28,8 @@ export interface DetailPanelProps {
   rack: LabRack | null;
   cables: LabCable[];
   rackOf: (deviceId: string) => LabRack | null;
+  /** The device carrying this one — a shelf under it, or a board beneath it. */
+  hostOf: (deviceId: string) => LabDevice | null;
   onClose: () => void;
   onSelectDevice: (deviceId: string) => void;
 }
@@ -37,6 +39,7 @@ export function DetailPanel({
   rack,
   cables,
   rackOf,
+  hostOf,
   onClose,
   onSelectDevice,
 }: DetailPanelProps) {
@@ -99,6 +102,7 @@ export function DetailPanel({
             device={device}
             cables={cables}
             rackOf={rackOf}
+            hostOf={hostOf}
             onSelectDevice={onSelectDevice}
           />
         ) : (
@@ -117,17 +121,22 @@ function DeviceDetails({
   device,
   cables,
   rackOf,
+  hostOf,
   onSelectDevice,
 }: {
   device: LabDevice;
   cables: LabCable[];
   rackOf: (deviceId: string) => LabRack | null;
+  hostOf: (deviceId: string) => LabDevice | null;
   onSelectDevice: (deviceId: string) => void;
 }) {
   const type = deviceType(device.typeSlug);
   const connections = cables.filter(
     (c) => c.a.deviceId === device.id || c.b.deviceId === device.id,
   );
+
+  const host = hostOf(device.id);
+  const hostHosting = host ? hostingOf(host.typeSlug) : null;
 
   return (
     <>
@@ -149,6 +158,27 @@ function DeviceDetails({
         )}
         {device.face !== "both" && <Badge>{device.face} face</Badge>}
       </div>
+
+      {/* Which way round this sits. A child's panel used to say nothing at all
+          about what was carrying it, which left the relation legible from only
+          one side. */}
+      {host && (
+        <button
+          type="button"
+          onClick={() => onSelectDevice(host.id)}
+          className="w-full flex items-center gap-2 rounded border border-hairline bg-surface-2/60 px-2 py-1.5 text-left hover:border-accent/50 transition-colors"
+        >
+          <Icon
+            name={iconForDeviceType(host.typeSlug)}
+            size={13}
+            className="text-ink-muted shrink-0"
+          />
+          <span className="text-xs text-ink-secondary">
+            {hostHosting?.relation === "on" ? "Sitting on" : "Mounted on"}{" "}
+            <span className="text-ink">{host.name}</span>
+          </span>
+        </button>
+      )}
 
       {device.notesMarkdown && (
         <p className="text-xs text-ink-secondary leading-relaxed whitespace-pre-line">
@@ -232,7 +262,9 @@ function DeviceDetails({
       )}
 
       {device.children.length > 0 && (
-        <Section title={`On this shelf (${device.children.length})`}>
+        <Section
+          title={`${hostingOf(device.typeSlug)?.childrenHeading ?? "Carried by it"} (${device.children.length})`}
+        >
           <ul className="flex flex-col gap-1">
             {device.children.map((child) => (
               <li key={child.id}>
