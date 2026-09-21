@@ -1,0 +1,28 @@
+{
+  "models": [
+    {
+      "slug": "radxa-penta-sata-hat",
+      "vendor": "Radxa",
+      "model": "Penta SATA HAT",
+      "aliases": ["Penta HAT", "Radxa SATA HAT"],
+      "typeSlug": "expansion-board",
+      "uHeight": 0,
+      "depthMm": 85,
+      "powerIdleW": 1,
+      "powerMaxW": 4,
+      "releaseYear": 2024,
+      "sourceUrl": "https://radxa.com/products/accessories/penta-sata-hat/",
+      "notes": "Board draw only; the five drives are the real load and want their own 12V supply. Turns a Pi 5 into a small NAS over the PCIe connector.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "storage": [
+          { "label": "SATA bays", "protocol": "sata", "medium": "hdd", "formFactor": "3.5in", "count": 5 }
+        ],
+        "pcie": [
+          { "name": "JMicron SATA controller", "kind": "hba", "generation": "2", "lanes": 1 }
+        ]
+      }
+    }
+  ]
+}

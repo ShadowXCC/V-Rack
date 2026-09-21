@@ -54,6 +54,7 @@ export const STORAGE_FORM_FACTORS = [
 ] as const;
 
 export const RAM_TYPES = [
+  "ddr2",
   "ddr3",
   "ddr4",
   "ddr5",

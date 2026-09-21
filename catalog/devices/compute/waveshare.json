@@ -1,0 +1,39 @@
+{
+  "models": [
+    {
+      "slug": "waveshare-poe-hat-f",
+      "vendor": "Waveshare",
+      "model": "PoE HAT (F)",
+      "aliases": ["Waveshare PoE HAT"],
+      "typeSlug": "expansion-board",
+      "uHeight": 0,
+      "depthMm": 65,
+      "powerIdleW": 0.5,
+      "powerMaxW": 2,
+      "releaseYear": 2023,
+      "sourceUrl": "https://www.waveshare.com/poe-hat-f.htm",
+      "notes": "802.3af/at PoE for the Pi 5, with a cooling fan. A cheaper stand-in for the official HAT.",
+      "ports": [],
+      "defaultSpecs": { "kind": "compute" }
+    },
+    {
+      "slug": "waveshare-cm4-dual-eth-mini",
+      "vendor": "Waveshare",
+      "model": "CM4-DUAL-ETH-MINI",
+      "aliases": ["CM4 Dual ETH Mini", "Waveshare dual GbE base board"],
+      "typeSlug": "carrier-board",
+      "uHeight": 0,
+      "depthMm": 90,
+      "powerIdleW": 1,
+      "powerMaxW": 3,
+      "releaseYear": 2021,
+      "sourceUrl": "https://www.waveshare.com/cm4-dual-eth-mini.htm",
+      "notes": "Board draw only. Two gigabit ports on a CM4 carrier, which is what makes it useful as a small router.",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 2, "speedMbps": 1000, "face": "rear", "uplink": true },
+        { "labelPrefix": "USB-A", "kind": "usb-a", "count": 2, "face": "rear" }
+      ],
+      "defaultSpecs": { "kind": "compute" }
+    }
+  ]
+}

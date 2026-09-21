@@ -4,7 +4,10 @@
       "slug": "dell-optiplex-micro-5070",
       "vendor": "Dell",
       "model": "OptiPlex 5070 Micro",
-      "aliases": ["5070 Micro", "OptiPlex Micro"],
+      "aliases": [
+        "5070 Micro",
+        "OptiPlex Micro"
+      ],
       "typeSlug": "mini-pc",
       "uHeight": 0,
       "depthMm": 182,
@@ -14,21 +17,63 @@
       "sourceUrl": "https://www.dell.com/support/product-details/en-my/product/optiplex-5070-micro/overview",
       "notes": "1-litre box, ubiquitous secondhand, and the usual building block for a cheap cluster.",
       "ports": [
-        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "uplink": true },
-        { "labelPrefix": "DisplayPort", "kind": "displayport", "count": 2, "face": "rear" }
+        {
+          "labelPrefix": "LAN",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "DisplayPort",
+          "kind": "displayport",
+          "count": 2,
+          "face": "rear"
+        }
       ],
       "defaultSpecs": {
         "kind": "compute",
-        "cpu": { "brand": "Intel", "name": "Core i5-9500T", "socket": "LGA1151", "count": 1, "cores": 6, "threads": 6, "baseClockGhz": 2.1, "boostClockGhz": 3.5, "tdpW": 35 },
-        "ram": [{ "type": "ddr4", "moduleCount": 2, "gbPerModule": 16, "speedMts": 2666, "channels": 2 }],
-        "storage": [{ "label": "Boot", "protocol": "nvme", "medium": "ssd", "formFactor": "m.2-2280", "count": 1, "capacityTb": 0.5 }]
+        "cpu": {
+          "brand": "Intel",
+          "name": "Core i5-9500T",
+          "socket": "LGA1151",
+          "count": 1,
+          "cores": 6,
+          "threads": 6,
+          "baseClockGhz": 2.1,
+          "boostClockGhz": 3.5,
+          "tdpW": 35
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 2,
+            "gbPerModule": 16,
+            "speedMts": 2666,
+            "channels": 2
+          }
+        ],
+        "storage": [
+          {
+            "label": "Boot",
+            "protocol": "nvme",
+            "medium": "ssd",
+            "formFactor": "m.2-2280",
+            "count": 1,
+            "capacityTb": 0.5
+          }
+        ]
       }
     },
     {
       "slug": "dell-optiplex-micro-7060",
       "vendor": "Dell",
       "model": "OptiPlex 7060 Micro",
-      "aliases": ["7060 Micro", "OptiPlex Micro"],
+      "aliases": [
+        "7060 Micro",
+        "OptiPlex Micro"
+      ],
       "typeSlug": "mini-pc",
       "uHeight": 0,
       "depthMm": 182,
@@ -38,21 +83,62 @@
       "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/optiplex-7060-desktop",
       "notes": "1-litre box, ubiquitous secondhand, and the usual building block for a cheap cluster.",
       "ports": [
-        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "uplink": true },
-        { "labelPrefix": "DisplayPort", "kind": "displayport", "count": 2, "face": "rear" }
+        {
+          "labelPrefix": "LAN",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "DisplayPort",
+          "kind": "displayport",
+          "count": 2,
+          "face": "rear"
+        }
       ],
       "defaultSpecs": {
         "kind": "compute",
-        "cpu": { "brand": "Intel", "name": "Core i5-8500T", "socket": "LGA1151", "count": 1, "cores": 6, "threads": 6, "baseClockGhz": 2.1, "boostClockGhz": 3.5, "tdpW": 35 },
-        "ram": [{ "type": "ddr4", "moduleCount": 2, "gbPerModule": 16, "speedMts": 2666, "channels": 2 }],
-        "storage": [{ "label": "Boot", "protocol": "nvme", "medium": "ssd", "formFactor": "m.2-2280", "count": 1, "capacityTb": 0.5 }]
+        "cpu": {
+          "brand": "Intel",
+          "name": "Core i5-8500T",
+          "socket": "LGA1151",
+          "count": 1,
+          "cores": 6,
+          "threads": 6,
+          "baseClockGhz": 2.1,
+          "boostClockGhz": 3.5,
+          "tdpW": 35
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 2,
+            "gbPerModule": 16,
+            "speedMts": 2666,
+            "channels": 2
+          }
+        ],
+        "storage": [
+          {
+            "label": "Boot",
+            "protocol": "nvme",
+            "medium": "ssd",
+            "formFactor": "m.2-2280",
+            "count": 1,
+            "capacityTb": 0.5
+          }
+        ]
       }
     },
     {
       "slug": "dell-poweredge-r220",
       "vendor": "Dell",
       "model": "PowerEdge R220",
-      "aliases": ["R220"],
+      "aliases": [
+        "R220"
+      ],
       "typeSlug": "server",
       "uHeight": 1,
       "depthMm": 394,
@@ -62,22 +148,67 @@
       "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r220",
       "notes": "Short-depth, single-socket and quiet enough for a rack in a living space.",
       "ports": [
-        { "labelPrefix": "iDRAC", "kind": "rj45", "count": 1, "speedMbps": 100, "face": "rear", "groupLabel": "Management" },
-        { "labelPrefix": "GbE", "kind": "rj45", "count": 2, "speedMbps": 1000, "face": "rear" },
-        { "labelPrefix": "PSU", "kind": "c14", "count": 1, "face": "rear", "groupLabel": "Power" }
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 100,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
       ],
       "defaultSpecs": {
         "kind": "compute",
-        "cpu": { "brand": "Intel", "name": "Xeon E3-1231 v3", "socket": "LGA1150", "count": 1, "cores": 4, "threads": 8, "baseClockGhz": 3.4, "boostClockGhz": 3.8, "tdpW": 80 },
-        "ram": [{ "type": "ddr3", "moduleCount": 4, "gbPerModule": 8, "speedMts": 1600, "channels": 2, "ecc": true }],
-        "psu": { "brand": "Dell", "wattage": 250, "count": 1, "redundant": false }
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E3-1231 v3",
+          "socket": "LGA1150",
+          "count": 1,
+          "cores": 4,
+          "threads": 8,
+          "baseClockGhz": 3.4,
+          "boostClockGhz": 3.8,
+          "tdpW": 80
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 4,
+            "gbPerModule": 8,
+            "speedMts": 1600,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 250,
+          "count": 1,
+          "redundant": false
+        }
       }
     },
     {
       "slug": "dell-poweredge-r630",
       "vendor": "Dell",
       "model": "PowerEdge R630",
-      "aliases": ["R630"],
+      "aliases": [
+        "R630"
+      ],
       "typeSlug": "server",
       "uHeight": 1,
       "depthMm": 755,
@@ -87,16 +218,70 @@
       "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r630",
       "notes": "1U compute companion to the R730. Loud at boot, tolerable once idle.",
       "ports": [
-        { "labelPrefix": "iDRAC", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "groupLabel": "Management" },
-        { "labelPrefix": "GbE", "kind": "rj45", "count": 4, "speedMbps": 1000, "face": "rear", "groupLabel": "Onboard LOM" },
-        { "labelPrefix": "PSU", "kind": "c14", "count": 2, "face": "rear", "groupLabel": "Power" }
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 4,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
       ],
       "defaultSpecs": {
         "kind": "compute",
-        "cpu": { "brand": "Intel", "name": "Xeon E5-2680 v4", "socket": "LGA2011-3", "count": 2, "cores": 14, "threads": 28, "baseClockGhz": 2.4, "boostClockGhz": 3.3, "tdpW": 120 },
-        "ram": [{ "type": "ddr4", "moduleCount": 8, "gbPerModule": 16, "speedMts": 2400, "channels": 4, "ecc": true, "registered": true }],
-        "storage": [{ "label": "Front bays", "protocol": "sas", "medium": "ssd", "formFactor": "2.5in", "count": 8 }],
-        "psu": { "brand": "Dell", "wattage": 495, "count": 2, "redundant": true, "efficiency": "80+ Platinum" },
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E5-2680 v4",
+          "socket": "LGA2011-3",
+          "count": 2,
+          "cores": 14,
+          "threads": 28,
+          "baseClockGhz": 2.4,
+          "boostClockGhz": 3.3,
+          "tdpW": 120
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 8,
+            "gbPerModule": 16,
+            "speedMts": 2400,
+            "channels": 4,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 495,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Platinum"
+        },
         "bmc": "iDRAC8 Enterprise"
       }
     },
@@ -104,7 +289,10 @@
       "slug": "dell-poweredge-r730xd",
       "vendor": "Dell",
       "model": "PowerEdge R730xd",
-      "aliases": ["R730xd", "R730"],
+      "aliases": [
+        "R730xd",
+        "R730"
+      ],
       "typeSlug": "server",
       "uHeight": 2,
       "depthMm": 755,
@@ -114,16 +302,72 @@
       "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r730xd",
       "notes": "The classic secondhand homelab storage server: 12 or 24 bays and dual E5 v3/v4.",
       "ports": [
-        { "labelPrefix": "iDRAC", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "groupLabel": "Management" },
-        { "labelPrefix": "GbE", "kind": "rj45", "count": 4, "speedMbps": 1000, "face": "rear", "groupLabel": "Onboard LOM" },
-        { "labelPrefix": "PSU", "kind": "c14", "count": 2, "face": "rear", "groupLabel": "Power" }
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 4,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
       ],
       "defaultSpecs": {
         "kind": "compute",
-        "cpu": { "brand": "Intel", "name": "Xeon E5-2650 v4", "socket": "LGA2011-3", "count": 2, "cores": 12, "threads": 24, "baseClockGhz": 2.2, "boostClockGhz": 2.9, "tdpW": 105 },
-        "ram": [{ "type": "ddr4", "moduleCount": 8, "gbPerModule": 16, "speedMts": 2400, "channels": 4, "ecc": true, "registered": true }],
-        "storage": [{ "label": "Front bays", "protocol": "sas", "medium": "hdd", "formFactor": "3.5in", "count": 12, "capacityTb": 4, "arrangement": "RAIDZ2" }],
-        "psu": { "brand": "Dell", "wattage": 750, "count": 2, "redundant": true, "efficiency": "80+ Platinum" },
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E5-2650 v4",
+          "socket": "LGA2011-3",
+          "count": 2,
+          "cores": 12,
+          "threads": 24,
+          "baseClockGhz": 2.2,
+          "boostClockGhz": 2.9,
+          "tdpW": 105
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 8,
+            "gbPerModule": 16,
+            "speedMts": 2400,
+            "channels": 4,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 12,
+            "capacityTb": 4,
+            "arrangement": "RAIDZ2"
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 750,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Platinum"
+        },
         "bmc": "iDRAC8 Enterprise"
       }
     },
@@ -131,7 +375,9 @@
       "slug": "dell-poweredge-r740xd",
       "vendor": "Dell",
       "model": "PowerEdge R740xd",
-      "aliases": ["R740xd"],
+      "aliases": [
+        "R740xd"
+      ],
       "typeSlug": "server",
       "uHeight": 2,
       "depthMm": 772,
@@ -140,16 +386,4814 @@
       "releaseYear": 2017,
       "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r740",
       "ports": [
-        { "labelPrefix": "iDRAC", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "groupLabel": "Management" },
-        { "labelPrefix": "GbE", "kind": "rj45", "count": 4, "speedMbps": 1000, "face": "rear", "groupLabel": "Onboard LOM" },
-        { "labelPrefix": "PSU", "kind": "c14", "count": 2, "face": "rear", "groupLabel": "Power" }
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 4,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
       ],
       "defaultSpecs": {
         "kind": "compute",
-        "cpu": { "brand": "Intel", "name": "Xeon Silver 4114", "socket": "LGA3647", "count": 2, "cores": 10, "threads": 20, "baseClockGhz": 2.2, "boostClockGhz": 3.0, "tdpW": 85 },
-        "ram": [{ "type": "ddr4", "moduleCount": 12, "gbPerModule": 16, "speedMts": 2666, "channels": 6, "ecc": true, "registered": true }],
-        "psu": { "brand": "Dell", "wattage": 1100, "count": 2, "redundant": true, "efficiency": "80+ Platinum" },
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon Silver 4114",
+          "socket": "LGA3647",
+          "count": 2,
+          "cores": 10,
+          "threads": 20,
+          "baseClockGhz": 2.2,
+          "boostClockGhz": 3.0,
+          "tdpW": 85
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 12,
+            "gbPerModule": 16,
+            "speedMts": 2666,
+            "channels": 6,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 1100,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Platinum"
+        },
         "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r200",
+      "vendor": "Dell",
+      "model": "PowerEdge R200",
+      "aliases": [
+        "R200"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 394,
+      "powerIdleW": 60,
+      "powerMaxW": 345,
+      "releaseYear": 2008,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r200",
+      "notes": "The oldest R-series 1U, and the bottom of the range this catalogue covers. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 100,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon X3210",
+          "socket": "LGA775",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.13,
+          "tdpW": 105
+        },
+        "ram": [
+          {
+            "type": "ddr2",
+            "moduleCount": 2,
+            "gbPerModule": 2,
+            "speedMts": 800,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sata",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 2
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 345,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "DRAC 5"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r300",
+      "vendor": "Dell",
+      "model": "PowerEdge R300",
+      "aliases": [
+        "R300"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 394,
+      "powerIdleW": 65,
+      "powerMaxW": 400,
+      "releaseYear": 2008,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r300",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 100,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon X3363",
+          "socket": "LGA771",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.83,
+          "tdpW": 80
+        },
+        "ram": [
+          {
+            "type": "ddr2",
+            "moduleCount": 4,
+            "gbPerModule": 2,
+            "speedMts": 800,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 4
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 400,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "DRAC 5"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r210",
+      "vendor": "Dell",
+      "model": "PowerEdge R210",
+      "aliases": [
+        "R210"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 394,
+      "powerIdleW": 45,
+      "powerMaxW": 250,
+      "releaseYear": 2009,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r210",
+      "notes": "Short-depth single-socket 1U \u2014 quiet enough for a rack in a living space. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 100,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon X3430",
+          "socket": "LGA1156",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4,
+          "boostClockGhz": 2.8,
+          "tdpW": 95
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 4,
+            "gbPerModule": 4,
+            "speedMts": 1333,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sata",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 2
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 250,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "iDRAC6 Express"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r210-ii",
+      "vendor": "Dell",
+      "model": "PowerEdge R210 II",
+      "aliases": [
+        "R210 II",
+        "R210II"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 394,
+      "powerIdleW": 40,
+      "powerMaxW": 250,
+      "releaseYear": 2011,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r210-ii",
+      "notes": "Sandy Bridge refresh of the R210 and a homelab staple. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 100,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E3-1230",
+          "socket": "LGA1155",
+          "count": 1,
+          "cores": 4,
+          "threads": 8,
+          "baseClockGhz": 3.2,
+          "boostClockGhz": 3.6,
+          "tdpW": 80
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 4,
+            "gbPerModule": 4,
+            "speedMts": 1333,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sata",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 2
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 250,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "iDRAC6 Express"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r310",
+      "vendor": "Dell",
+      "model": "PowerEdge R310",
+      "aliases": [
+        "R310"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 755,
+      "powerIdleW": 70,
+      "powerMaxW": 400,
+      "releaseYear": 2010,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r310",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 100,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon X3450",
+          "socket": "LGA1156",
+          "count": 1,
+          "cores": 4,
+          "threads": 8,
+          "baseClockGhz": 2.66,
+          "boostClockGhz": 3.2,
+          "tdpW": 95
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 4,
+            "gbPerModule": 4,
+            "speedMts": 1333,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 4
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 400,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "iDRAC6 Express"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r410",
+      "vendor": "Dell",
+      "model": "PowerEdge R410",
+      "aliases": [
+        "R410"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 755,
+      "powerIdleW": 90,
+      "powerMaxW": 480,
+      "releaseYear": 2009,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r410",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 100,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E5620",
+          "socket": "LGA1366",
+          "count": 2,
+          "cores": 4,
+          "threads": 8,
+          "baseClockGhz": 2.4,
+          "boostClockGhz": 2.66,
+          "tdpW": 80
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 6,
+            "gbPerModule": 4,
+            "speedMts": 1066,
+            "channels": 3,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 4
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 480,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "iDRAC6 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r510",
+      "vendor": "Dell",
+      "model": "PowerEdge R510",
+      "aliases": [
+        "R510"
+      ],
+      "typeSlug": "server",
+      "uHeight": 2,
+      "depthMm": 755,
+      "powerIdleW": 110,
+      "powerMaxW": 750,
+      "releaseYear": 2010,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r510",
+      "notes": "Twelve 3.5in bays in 2U \u2014 the storage box of its generation. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 100,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E5620",
+          "socket": "LGA1366",
+          "count": 2,
+          "cores": 4,
+          "threads": 8,
+          "baseClockGhz": 2.4,
+          "boostClockGhz": 2.66,
+          "tdpW": 80
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 6,
+            "gbPerModule": 4,
+            "speedMts": 1066,
+            "channels": 3,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 12
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 750,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC6 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r610",
+      "vendor": "Dell",
+      "model": "PowerEdge R610",
+      "aliases": [
+        "R610"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 755,
+      "powerIdleW": 100,
+      "powerMaxW": 717,
+      "releaseYear": 2009,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r610",
+      "notes": "Cheap dual-socket 1U, and loud. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 100,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 4,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon X5670",
+          "socket": "LGA1366",
+          "count": 2,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 2.93,
+          "boostClockGhz": 3.33,
+          "tdpW": 95
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 12,
+            "gbPerModule": 4,
+            "speedMts": 1333,
+            "channels": 3,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 6
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 717,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC6 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r710",
+      "vendor": "Dell",
+      "model": "PowerEdge R710",
+      "aliases": [
+        "R710"
+      ],
+      "typeSlug": "server",
+      "uHeight": 2,
+      "depthMm": 755,
+      "powerIdleW": 120,
+      "powerMaxW": 870,
+      "releaseYear": 2009,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r710",
+      "notes": "The 2U that got a generation of people into homelabbing. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 100,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 4,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon X5670",
+          "socket": "LGA1366",
+          "count": 2,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 2.93,
+          "boostClockGhz": 3.33,
+          "tdpW": 95
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 12,
+            "gbPerModule": 4,
+            "speedMts": 1333,
+            "channels": 3,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 6
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 870,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC6 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r320",
+      "vendor": "Dell",
+      "model": "PowerEdge R320",
+      "aliases": [
+        "R320"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 755,
+      "powerIdleW": 60,
+      "powerMaxW": 350,
+      "releaseYear": 2012,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r320",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E5-2430",
+          "socket": "LGA1356",
+          "count": 1,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 2.2,
+          "boostClockGhz": 2.7,
+          "tdpW": 95
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 4,
+            "gbPerModule": 8,
+            "speedMts": 1333,
+            "channels": 3,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 4
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 350,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "iDRAC7 Express"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r420",
+      "vendor": "Dell",
+      "model": "PowerEdge R420",
+      "aliases": [
+        "R420"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 755,
+      "powerIdleW": 80,
+      "powerMaxW": 550,
+      "releaseYear": 2012,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r420",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E5-2430",
+          "socket": "LGA1356",
+          "count": 2,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 2.2,
+          "boostClockGhz": 2.7,
+          "tdpW": 95
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 8,
+            "gbPerModule": 8,
+            "speedMts": 1333,
+            "channels": 3,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 4
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 550,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC7 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r520",
+      "vendor": "Dell",
+      "model": "PowerEdge R520",
+      "aliases": [
+        "R520"
+      ],
+      "typeSlug": "server",
+      "uHeight": 2,
+      "depthMm": 755,
+      "powerIdleW": 85,
+      "powerMaxW": 750,
+      "releaseYear": 2012,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r520",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E5-2430",
+          "socket": "LGA1356",
+          "count": 2,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 2.2,
+          "boostClockGhz": 2.7,
+          "tdpW": 95
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 8,
+            "gbPerModule": 8,
+            "speedMts": 1333,
+            "channels": 3,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 750,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC7 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r620",
+      "vendor": "Dell",
+      "model": "PowerEdge R620",
+      "aliases": [
+        "R620"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 755,
+      "powerIdleW": 95,
+      "powerMaxW": 750,
+      "releaseYear": 2012,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r620",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 4,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E5-2670",
+          "socket": "LGA2011",
+          "count": 2,
+          "cores": 8,
+          "threads": 16,
+          "baseClockGhz": 2.6,
+          "boostClockGhz": 3.3,
+          "tdpW": 115
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 8,
+            "gbPerModule": 8,
+            "speedMts": 1600,
+            "channels": 4,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 10
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 750,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Platinum"
+        },
+        "bmc": "iDRAC7 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r720",
+      "vendor": "Dell",
+      "model": "PowerEdge R720",
+      "aliases": [
+        "R720"
+      ],
+      "typeSlug": "server",
+      "uHeight": 2,
+      "depthMm": 755,
+      "powerIdleW": 105,
+      "powerMaxW": 750,
+      "releaseYear": 2012,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r720",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 4,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E5-2670",
+          "socket": "LGA2011",
+          "count": 2,
+          "cores": 8,
+          "threads": 16,
+          "baseClockGhz": 2.6,
+          "boostClockGhz": 3.3,
+          "tdpW": 115
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 8,
+            "gbPerModule": 8,
+            "speedMts": 1600,
+            "channels": 4,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 750,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Platinum"
+        },
+        "bmc": "iDRAC7 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r720xd",
+      "vendor": "Dell",
+      "model": "PowerEdge R720xd",
+      "aliases": [
+        "R720xd"
+      ],
+      "typeSlug": "server",
+      "uHeight": 2,
+      "depthMm": 755,
+      "powerIdleW": 125,
+      "powerMaxW": 750,
+      "releaseYear": 2012,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r720xd",
+      "notes": "Twelve or twenty-four bays. The predecessor to the R730xd and still a sensible NAS chassis. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 4,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E5-2670",
+          "socket": "LGA2011",
+          "count": 2,
+          "cores": 8,
+          "threads": 16,
+          "baseClockGhz": 2.6,
+          "boostClockGhz": 3.3,
+          "tdpW": 115
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 8,
+            "gbPerModule": 8,
+            "speedMts": 1600,
+            "channels": 4,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 12
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 750,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Platinum"
+        },
+        "bmc": "iDRAC7 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r230",
+      "vendor": "Dell",
+      "model": "PowerEdge R230",
+      "aliases": [
+        "R230"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 394,
+      "powerIdleW": 35,
+      "powerMaxW": 250,
+      "releaseYear": 2016,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r230",
+      "notes": "Short-depth entry 1U. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E3-1240 v5",
+          "socket": "LGA1151",
+          "count": 1,
+          "cores": 4,
+          "threads": 8,
+          "baseClockGhz": 3.5,
+          "boostClockGhz": 3.9,
+          "tdpW": 80
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 4,
+            "gbPerModule": 8,
+            "speedMts": 2133,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sata",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 2
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 250,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "iDRAC8 Express"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r330",
+      "vendor": "Dell",
+      "model": "PowerEdge R330",
+      "aliases": [
+        "R330"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 394,
+      "powerIdleW": 40,
+      "powerMaxW": 350,
+      "releaseYear": 2015,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r330",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E3-1240 v5",
+          "socket": "LGA1151",
+          "count": 1,
+          "cores": 4,
+          "threads": 8,
+          "baseClockGhz": 3.5,
+          "boostClockGhz": 3.9,
+          "tdpW": 80
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 4,
+            "gbPerModule": 8,
+            "speedMts": 2133,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 4
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 350,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "iDRAC8 Express"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r430",
+      "vendor": "Dell",
+      "model": "PowerEdge R430",
+      "aliases": [
+        "R430"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 755,
+      "powerIdleW": 70,
+      "powerMaxW": 550,
+      "releaseYear": 2014,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r430",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E5-2620 v4",
+          "socket": "LGA2011-3",
+          "count": 2,
+          "cores": 8,
+          "threads": 16,
+          "baseClockGhz": 2.1,
+          "boostClockGhz": 3.0,
+          "tdpW": 85
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 8,
+            "gbPerModule": 8,
+            "speedMts": 2133,
+            "channels": 4,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 550,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC8 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r530",
+      "vendor": "Dell",
+      "model": "PowerEdge R530",
+      "aliases": [
+        "R530"
+      ],
+      "typeSlug": "server",
+      "uHeight": 2,
+      "depthMm": 755,
+      "powerIdleW": 80,
+      "powerMaxW": 750,
+      "releaseYear": 2014,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r530",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E5-2620 v4",
+          "socket": "LGA2011-3",
+          "count": 2,
+          "cores": 8,
+          "threads": 16,
+          "baseClockGhz": 2.1,
+          "boostClockGhz": 3.0,
+          "tdpW": 85
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 8,
+            "gbPerModule": 8,
+            "speedMts": 2133,
+            "channels": 4,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 750,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC8 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r730",
+      "vendor": "Dell",
+      "model": "PowerEdge R730",
+      "aliases": [
+        "R730"
+      ],
+      "typeSlug": "server",
+      "uHeight": 2,
+      "depthMm": 755,
+      "powerIdleW": 110,
+      "powerMaxW": 750,
+      "releaseYear": 2014,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r730",
+      "notes": "The compute sibling of the R730xd: eight or sixteen 2.5in bays instead of twelve 3.5in. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 4,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E5-2650 v4",
+          "socket": "LGA2011-3",
+          "count": 2,
+          "cores": 12,
+          "threads": 24,
+          "baseClockGhz": 2.2,
+          "boostClockGhz": 2.9,
+          "tdpW": 105
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 8,
+            "gbPerModule": 16,
+            "speedMts": 2400,
+            "channels": 4,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 750,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Platinum"
+        },
+        "bmc": "iDRAC8 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r240",
+      "vendor": "Dell",
+      "model": "PowerEdge R240",
+      "aliases": [
+        "R240"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 394,
+      "powerIdleW": 35,
+      "powerMaxW": 250,
+      "releaseYear": 2019,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r240",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E-2236",
+          "socket": "LGA1151",
+          "count": 1,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 3.4,
+          "boostClockGhz": 4.8,
+          "tdpW": 80
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 4,
+            "gbPerModule": 8,
+            "speedMts": 2666,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sata",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 4
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 250,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "iDRAC9 Express"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r340",
+      "vendor": "Dell",
+      "model": "PowerEdge R340",
+      "aliases": [
+        "R340"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 394,
+      "powerIdleW": 40,
+      "powerMaxW": 350,
+      "releaseYear": 2018,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r340",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E-2236",
+          "socket": "LGA1151",
+          "count": 1,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 3.4,
+          "boostClockGhz": 4.8,
+          "tdpW": 80
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 4,
+            "gbPerModule": 8,
+            "speedMts": 2666,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 4
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 350,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r440",
+      "vendor": "Dell",
+      "model": "PowerEdge R440",
+      "aliases": [
+        "R440"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 755,
+      "powerIdleW": 75,
+      "powerMaxW": 550,
+      "releaseYear": 2017,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r440",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon Silver 4114",
+          "socket": "LGA3647",
+          "count": 2,
+          "cores": 10,
+          "threads": 20,
+          "baseClockGhz": 2.2,
+          "boostClockGhz": 3.0,
+          "tdpW": 85
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 8,
+            "gbPerModule": 16,
+            "speedMts": 2400,
+            "channels": 6,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 550,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r540",
+      "vendor": "Dell",
+      "model": "PowerEdge R540",
+      "aliases": [
+        "R540"
+      ],
+      "typeSlug": "server",
+      "uHeight": 2,
+      "depthMm": 755,
+      "powerIdleW": 85,
+      "powerMaxW": 750,
+      "releaseYear": 2017,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r540",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon Silver 4114",
+          "socket": "LGA3647",
+          "count": 2,
+          "cores": 10,
+          "threads": 20,
+          "baseClockGhz": 2.2,
+          "boostClockGhz": 3.0,
+          "tdpW": 85
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 8,
+            "gbPerModule": 16,
+            "speedMts": 2400,
+            "channels": 6,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 12
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 750,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r640",
+      "vendor": "Dell",
+      "model": "PowerEdge R640",
+      "aliases": [
+        "R640"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 755,
+      "powerIdleW": 90,
+      "powerMaxW": 750,
+      "releaseYear": 2017,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r640",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 4,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon Gold 6130",
+          "socket": "LGA3647",
+          "count": 2,
+          "cores": 16,
+          "threads": 32,
+          "baseClockGhz": 2.1,
+          "boostClockGhz": 3.7,
+          "tdpW": 125
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 12,
+            "gbPerModule": 16,
+            "speedMts": 2666,
+            "channels": 6,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 10
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 750,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Platinum"
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r740",
+      "vendor": "Dell",
+      "model": "PowerEdge R740",
+      "aliases": [
+        "R740"
+      ],
+      "typeSlug": "server",
+      "uHeight": 2,
+      "depthMm": 755,
+      "powerIdleW": 100,
+      "powerMaxW": 750,
+      "releaseYear": 2017,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r740",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 4,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon Gold 6130",
+          "socket": "LGA3647",
+          "count": 2,
+          "cores": 16,
+          "threads": 32,
+          "baseClockGhz": 2.1,
+          "boostClockGhz": 3.7,
+          "tdpW": 125
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 12,
+            "gbPerModule": 16,
+            "speedMts": 2666,
+            "channels": 6,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 750,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Platinum"
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r250",
+      "vendor": "Dell",
+      "model": "PowerEdge R250",
+      "aliases": [
+        "R250"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 394,
+      "powerIdleW": 35,
+      "powerMaxW": 450,
+      "releaseYear": 2021,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r250",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E-2336",
+          "socket": "LGA1200",
+          "count": 1,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 2.9,
+          "boostClockGhz": 4.8,
+          "tdpW": 65
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 4,
+            "gbPerModule": 16,
+            "speedMts": 3200,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sata",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 4
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 450,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "iDRAC9 Express"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r350",
+      "vendor": "Dell",
+      "model": "PowerEdge R350",
+      "aliases": [
+        "R350"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 394,
+      "powerIdleW": 40,
+      "powerMaxW": 600,
+      "releaseYear": 2021,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r350",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E-2336",
+          "socket": "LGA1200",
+          "count": 1,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 2.9,
+          "boostClockGhz": 4.8,
+          "tdpW": 65
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 4,
+            "gbPerModule": 16,
+            "speedMts": 3200,
+            "channels": 2,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 600,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r450",
+      "vendor": "Dell",
+      "model": "PowerEdge R450",
+      "aliases": [
+        "R450"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 755,
+      "powerIdleW": 80,
+      "powerMaxW": 800,
+      "releaseYear": 2021,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r450",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon Silver 4310",
+          "socket": "LGA4189",
+          "count": 2,
+          "cores": 12,
+          "threads": 24,
+          "baseClockGhz": 2.1,
+          "boostClockGhz": 3.3,
+          "tdpW": 120
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 8,
+            "gbPerModule": 16,
+            "speedMts": 2666,
+            "channels": 8,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 800,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r550",
+      "vendor": "Dell",
+      "model": "PowerEdge R550",
+      "aliases": [
+        "R550"
+      ],
+      "typeSlug": "server",
+      "uHeight": 2,
+      "depthMm": 755,
+      "powerIdleW": 90,
+      "powerMaxW": 800,
+      "releaseYear": 2021,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r550",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon Silver 4310",
+          "socket": "LGA4189",
+          "count": 2,
+          "cores": 12,
+          "threads": 24,
+          "baseClockGhz": 2.1,
+          "boostClockGhz": 3.3,
+          "tdpW": 120
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 8,
+            "gbPerModule": 16,
+            "speedMts": 2666,
+            "channels": 8,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 12
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 800,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r650",
+      "vendor": "Dell",
+      "model": "PowerEdge R650",
+      "aliases": [
+        "R650"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 755,
+      "powerIdleW": 110,
+      "powerMaxW": 1100,
+      "releaseYear": 2021,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r650",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon Gold 6338",
+          "socket": "LGA4189",
+          "count": 2,
+          "cores": 32,
+          "threads": 64,
+          "baseClockGhz": 2.0,
+          "boostClockGhz": 3.2,
+          "tdpW": 205
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 16,
+            "gbPerModule": 32,
+            "speedMts": 3200,
+            "channels": 8,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 10
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 1100,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Platinum"
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r750",
+      "vendor": "Dell",
+      "model": "PowerEdge R750",
+      "aliases": [
+        "R750"
+      ],
+      "typeSlug": "server",
+      "uHeight": 2,
+      "depthMm": 755,
+      "powerIdleW": 120,
+      "powerMaxW": 1400,
+      "releaseYear": 2021,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r750",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon Gold 6338",
+          "socket": "LGA4189",
+          "count": 2,
+          "cores": 32,
+          "threads": 64,
+          "baseClockGhz": 2.0,
+          "boostClockGhz": 3.2,
+          "tdpW": 205
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 16,
+            "gbPerModule": 32,
+            "speedMts": 3200,
+            "channels": 8,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 12
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 1400,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Platinum"
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r260",
+      "vendor": "Dell",
+      "model": "PowerEdge R260",
+      "aliases": [
+        "R260"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 394,
+      "powerIdleW": 35,
+      "powerMaxW": 500,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r260",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E-2456",
+          "socket": "LGA1700",
+          "count": 1,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 3.3,
+          "boostClockGhz": 5.1,
+          "tdpW": 80
+        },
+        "ram": [
+          {
+            "type": "ddr5",
+            "moduleCount": 4,
+            "gbPerModule": 16,
+            "speedMts": 4400,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sata",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 4
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 500,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "iDRAC9 Express"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r360",
+      "vendor": "Dell",
+      "model": "PowerEdge R360",
+      "aliases": [
+        "R360"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 394,
+      "powerIdleW": 40,
+      "powerMaxW": 700,
+      "releaseYear": 2023,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r360",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E-2456",
+          "socket": "LGA1700",
+          "count": 1,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 3.3,
+          "boostClockGhz": 5.1,
+          "tdpW": 80
+        },
+        "ram": [
+          {
+            "type": "ddr5",
+            "moduleCount": 4,
+            "gbPerModule": 16,
+            "speedMts": 4400,
+            "channels": 2,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 700,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r660",
+      "vendor": "Dell",
+      "model": "PowerEdge R660",
+      "aliases": [
+        "R660"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 755,
+      "powerIdleW": 130,
+      "powerMaxW": 1400,
+      "releaseYear": 2023,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r660",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon Gold 6430",
+          "socket": "LGA4677",
+          "count": 2,
+          "cores": 32,
+          "threads": 64,
+          "baseClockGhz": 2.1,
+          "boostClockGhz": 3.4,
+          "tdpW": 270
+        },
+        "ram": [
+          {
+            "type": "ddr5",
+            "moduleCount": 16,
+            "gbPerModule": 32,
+            "speedMts": 4800,
+            "channels": 8,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 10
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 1400,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Titanium"
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r760",
+      "vendor": "Dell",
+      "model": "PowerEdge R760",
+      "aliases": [
+        "R760"
+      ],
+      "typeSlug": "server",
+      "uHeight": 2,
+      "depthMm": 755,
+      "powerIdleW": 140,
+      "powerMaxW": 1800,
+      "releaseYear": 2023,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r760",
+      "notes": "Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon Gold 6430",
+          "socket": "LGA4677",
+          "count": 2,
+          "cores": 32,
+          "threads": 64,
+          "baseClockGhz": 2.1,
+          "boostClockGhz": 3.4,
+          "tdpW": 270
+        },
+        "ram": [
+          {
+            "type": "ddr5",
+            "moduleCount": 16,
+            "gbPerModule": 32,
+            "speedMts": 4800,
+            "channels": 8,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 12
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 1800,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Titanium"
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r670",
+      "vendor": "Dell",
+      "model": "PowerEdge R670",
+      "aliases": [
+        "R670"
+      ],
+      "typeSlug": "server",
+      "uHeight": 1,
+      "depthMm": 755,
+      "powerIdleW": 150,
+      "powerMaxW": 2000,
+      "releaseYear": 2025,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r670",
+      "notes": "Current generation, on Xeon 6. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon 6740P",
+          "socket": "LGA4710",
+          "count": 2,
+          "cores": 48,
+          "threads": 96,
+          "baseClockGhz": 2.5,
+          "boostClockGhz": 3.5,
+          "tdpW": 270
+        },
+        "ram": [
+          {
+            "type": "ddr5",
+            "moduleCount": 16,
+            "gbPerModule": 64,
+            "speedMts": 6400,
+            "channels": 8,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 10
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 2000,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Titanium"
+        },
+        "bmc": "iDRAC10"
+      }
+    },
+    {
+      "slug": "dell-poweredge-r770",
+      "vendor": "Dell",
+      "model": "PowerEdge R770",
+      "aliases": [
+        "R770"
+      ],
+      "typeSlug": "server",
+      "uHeight": 2,
+      "depthMm": 755,
+      "powerIdleW": 160,
+      "powerMaxW": 2400,
+      "releaseYear": 2025,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-r770",
+      "notes": "Current generation, and the top of the range this catalogue covers. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon 6740P",
+          "socket": "LGA4710",
+          "count": 2,
+          "cores": 48,
+          "threads": 96,
+          "baseClockGhz": 2.5,
+          "boostClockGhz": 3.5,
+          "tdpW": 270
+        },
+        "ram": [
+          {
+            "type": "ddr5",
+            "moduleCount": 16,
+            "gbPerModule": 64,
+            "speedMts": 6400,
+            "channels": 8,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 16
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 2400,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Titanium"
+        },
+        "bmc": "iDRAC10"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t110-ii",
+      "vendor": "Dell",
+      "model": "PowerEdge T110 II",
+      "aliases": [
+        "T110 II"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 4,
+      "depthMm": 490,
+      "powerIdleW": 40,
+      "powerMaxW": 305,
+      "releaseYear": 2011,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t110-ii",
+      "notes": "The quiet one \u2014 a single-socket entry tower that is genuinely liveable-with. Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 100,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E3-1230",
+          "socket": "LGA1155",
+          "count": 1,
+          "cores": 4,
+          "threads": 8,
+          "baseClockGhz": 3.2,
+          "boostClockGhz": 3.6,
+          "tdpW": 80
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 4,
+            "gbPerModule": 4,
+            "speedMts": 1333,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sata",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 4
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 305,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "iDRAC6 Express"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t130",
+      "vendor": "Dell",
+      "model": "PowerEdge T130",
+      "aliases": [
+        "T130"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 4,
+      "depthMm": 490,
+      "powerIdleW": 35,
+      "powerMaxW": 290,
+      "releaseYear": 2015,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t130",
+      "notes": "Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E3-1240 v5",
+          "socket": "LGA1151",
+          "count": 1,
+          "cores": 4,
+          "threads": 8,
+          "baseClockGhz": 3.5,
+          "boostClockGhz": 3.9,
+          "tdpW": 80
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 4,
+            "gbPerModule": 8,
+            "speedMts": 2133,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sata",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 4
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 290,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "iDRAC8 Express"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t140",
+      "vendor": "Dell",
+      "model": "PowerEdge T140",
+      "aliases": [
+        "T140"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 4,
+      "depthMm": 490,
+      "powerIdleW": 35,
+      "powerMaxW": 365,
+      "releaseYear": 2018,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t140",
+      "notes": "Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E-2236",
+          "socket": "LGA1151",
+          "count": 1,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 3.4,
+          "boostClockGhz": 4.8,
+          "tdpW": 80
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 4,
+            "gbPerModule": 8,
+            "speedMts": 2666,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sata",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 4
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 365,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "iDRAC9 Express"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t150",
+      "vendor": "Dell",
+      "model": "PowerEdge T150",
+      "aliases": [
+        "T150"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 4,
+      "depthMm": 490,
+      "powerIdleW": 35,
+      "powerMaxW": 300,
+      "releaseYear": 2021,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t150",
+      "notes": "Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E-2336",
+          "socket": "LGA1200",
+          "count": 1,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 2.9,
+          "boostClockGhz": 4.8,
+          "tdpW": 65
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 4,
+            "gbPerModule": 16,
+            "speedMts": 3200,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sata",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 4
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 300,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "iDRAC9 Express"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t160",
+      "vendor": "Dell",
+      "model": "PowerEdge T160",
+      "aliases": [
+        "T160"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 4,
+      "depthMm": 490,
+      "powerIdleW": 35,
+      "powerMaxW": 300,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t160",
+      "notes": "Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E-2456",
+          "socket": "LGA1700",
+          "count": 1,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 3.3,
+          "boostClockGhz": 5.1,
+          "tdpW": 80
+        },
+        "ram": [
+          {
+            "type": "ddr5",
+            "moduleCount": 4,
+            "gbPerModule": 16,
+            "speedMts": 4400,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sata",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 4
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 300,
+          "count": 1,
+          "redundant": false
+        },
+        "bmc": "iDRAC9 Express"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t320",
+      "vendor": "Dell",
+      "model": "PowerEdge T320",
+      "aliases": [
+        "T320"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 5,
+      "depthMm": 600,
+      "powerIdleW": 60,
+      "powerMaxW": 495,
+      "releaseYear": 2012,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t320",
+      "notes": "Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E5-2430",
+          "socket": "LGA1356",
+          "count": 1,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 2.2,
+          "boostClockGhz": 2.7,
+          "tdpW": 95
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 4,
+            "gbPerModule": 8,
+            "speedMts": 1333,
+            "channels": 3,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 495,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC7 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t330",
+      "vendor": "Dell",
+      "model": "PowerEdge T330",
+      "aliases": [
+        "T330"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 5,
+      "depthMm": 600,
+      "powerIdleW": 45,
+      "powerMaxW": 495,
+      "releaseYear": 2015,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t330",
+      "notes": "Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E3-1240 v5",
+          "socket": "LGA1151",
+          "count": 1,
+          "cores": 4,
+          "threads": 8,
+          "baseClockGhz": 3.5,
+          "boostClockGhz": 3.9,
+          "tdpW": 80
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 4,
+            "gbPerModule": 8,
+            "speedMts": 2133,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 495,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC8 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t340",
+      "vendor": "Dell",
+      "model": "PowerEdge T340",
+      "aliases": [
+        "T340"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 5,
+      "depthMm": 600,
+      "powerIdleW": 45,
+      "powerMaxW": 495,
+      "releaseYear": 2018,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t340",
+      "notes": "Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E-2236",
+          "socket": "LGA1151",
+          "count": 1,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 3.4,
+          "boostClockGhz": 4.8,
+          "tdpW": 80
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 4,
+            "gbPerModule": 16,
+            "speedMts": 2666,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 495,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t350",
+      "vendor": "Dell",
+      "model": "PowerEdge T350",
+      "aliases": [
+        "T350"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 5,
+      "depthMm": 600,
+      "powerIdleW": 45,
+      "powerMaxW": 600,
+      "releaseYear": 2021,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t350",
+      "notes": "Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E-2336",
+          "socket": "LGA1200",
+          "count": 1,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 2.9,
+          "boostClockGhz": 4.8,
+          "tdpW": 65
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 4,
+            "gbPerModule": 16,
+            "speedMts": 3200,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 600,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t360",
+      "vendor": "Dell",
+      "model": "PowerEdge T360",
+      "aliases": [
+        "T360"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 5,
+      "depthMm": 600,
+      "powerIdleW": 45,
+      "powerMaxW": 700,
+      "releaseYear": 2023,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t360",
+      "notes": "Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E-2456",
+          "socket": "LGA1700",
+          "count": 1,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 3.3,
+          "boostClockGhz": 5.1,
+          "tdpW": 80
+        },
+        "ram": [
+          {
+            "type": "ddr5",
+            "moduleCount": 4,
+            "gbPerModule": 16,
+            "speedMts": 4400,
+            "channels": 2,
+            "ecc": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 700,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t420",
+      "vendor": "Dell",
+      "model": "PowerEdge T420",
+      "aliases": [
+        "T420"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 5,
+      "depthMm": 600,
+      "powerIdleW": 75,
+      "powerMaxW": 750,
+      "releaseYear": 2012,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t420",
+      "notes": "Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E5-2430",
+          "socket": "LGA1356",
+          "count": 2,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 2.2,
+          "boostClockGhz": 2.7,
+          "tdpW": 95
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 8,
+            "gbPerModule": 8,
+            "speedMts": 1333,
+            "channels": 3,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 750,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC7 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t430",
+      "vendor": "Dell",
+      "model": "PowerEdge T430",
+      "aliases": [
+        "T430"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 5,
+      "depthMm": 600,
+      "powerIdleW": 80,
+      "powerMaxW": 750,
+      "releaseYear": 2015,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t430",
+      "notes": "Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E5-2620 v4",
+          "socket": "LGA2011-3",
+          "count": 2,
+          "cores": 8,
+          "threads": 16,
+          "baseClockGhz": 2.1,
+          "boostClockGhz": 3.0,
+          "tdpW": 85
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 8,
+            "gbPerModule": 8,
+            "speedMts": 2133,
+            "channels": 4,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 750,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC8 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t440",
+      "vendor": "Dell",
+      "model": "PowerEdge T440",
+      "aliases": [
+        "T440"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 5,
+      "depthMm": 600,
+      "powerIdleW": 80,
+      "powerMaxW": 750,
+      "releaseYear": 2017,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t440",
+      "notes": "Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon Silver 4114",
+          "socket": "LGA3647",
+          "count": 2,
+          "cores": 10,
+          "threads": 20,
+          "baseClockGhz": 2.2,
+          "boostClockGhz": 3.0,
+          "tdpW": 85
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 8,
+            "gbPerModule": 16,
+            "speedMts": 2400,
+            "channels": 6,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 750,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t550",
+      "vendor": "Dell",
+      "model": "PowerEdge T550",
+      "aliases": [
+        "T550"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 5,
+      "depthMm": 600,
+      "powerIdleW": 90,
+      "powerMaxW": 1100,
+      "releaseYear": 2021,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t550",
+      "notes": "Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon Silver 4310",
+          "socket": "LGA4189",
+          "count": 2,
+          "cores": 12,
+          "threads": 24,
+          "baseClockGhz": 2.1,
+          "boostClockGhz": 3.3,
+          "tdpW": 120
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 8,
+            "gbPerModule": 16,
+            "speedMts": 2666,
+            "channels": 8,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 1100,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Platinum"
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t560",
+      "vendor": "Dell",
+      "model": "PowerEdge T560",
+      "aliases": [
+        "T560"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 5,
+      "depthMm": 600,
+      "powerIdleW": 100,
+      "powerMaxW": 1400,
+      "releaseYear": 2023,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t560",
+      "notes": "Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon Gold 6430",
+          "socket": "LGA4677",
+          "count": 2,
+          "cores": 32,
+          "threads": 64,
+          "baseClockGhz": 2.1,
+          "boostClockGhz": 3.4,
+          "tdpW": 270
+        },
+        "ram": [
+          {
+            "type": "ddr5",
+            "moduleCount": 16,
+            "gbPerModule": 32,
+            "speedMts": 4800,
+            "channels": 8,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 1400,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Titanium"
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t610",
+      "vendor": "Dell",
+      "model": "PowerEdge T610",
+      "aliases": [
+        "T610"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 5,
+      "depthMm": 600,
+      "powerIdleW": 110,
+      "powerMaxW": 870,
+      "releaseYear": 2009,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t610",
+      "notes": "Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 100,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 2,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon X5670",
+          "socket": "LGA1366",
+          "count": 2,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 2.93,
+          "boostClockGhz": 3.33,
+          "tdpW": 95
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 12,
+            "gbPerModule": 4,
+            "speedMts": 1333,
+            "channels": 3,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "3.5in",
+            "count": 8
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 870,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC6 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t620",
+      "vendor": "Dell",
+      "model": "PowerEdge T620",
+      "aliases": [
+        "T620"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 5,
+      "depthMm": 690,
+      "powerIdleW": 115,
+      "powerMaxW": 1100,
+      "releaseYear": 2012,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t620",
+      "notes": "Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 4,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E5-2670",
+          "socket": "LGA2011",
+          "count": 2,
+          "cores": 8,
+          "threads": 16,
+          "baseClockGhz": 2.6,
+          "boostClockGhz": 3.3,
+          "tdpW": 115
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 8,
+            "gbPerModule": 8,
+            "speedMts": 1600,
+            "channels": 4,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 16
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 1100,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Platinum"
+        },
+        "bmc": "iDRAC7 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t630",
+      "vendor": "Dell",
+      "model": "PowerEdge T630",
+      "aliases": [
+        "T630"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 5,
+      "depthMm": 690,
+      "powerIdleW": 115,
+      "powerMaxW": 1100,
+      "releaseYear": 2014,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t630",
+      "notes": "Up to thirty-two 2.5in bays, which makes it a tower-shaped storage server. Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 4,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon E5-2650 v4",
+          "socket": "LGA2011-3",
+          "count": 2,
+          "cores": 12,
+          "threads": 24,
+          "baseClockGhz": 2.2,
+          "boostClockGhz": 2.9,
+          "tdpW": 105
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 8,
+            "gbPerModule": 16,
+            "speedMts": 2400,
+            "channels": 4,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 16
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 1100,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Platinum"
+        },
+        "bmc": "iDRAC8 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t640",
+      "vendor": "Dell",
+      "model": "PowerEdge T640",
+      "aliases": [
+        "T640"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 5,
+      "depthMm": 690,
+      "powerIdleW": 120,
+      "powerMaxW": 1100,
+      "releaseYear": 2017,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t640",
+      "notes": "Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 4,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon Gold 6130",
+          "socket": "LGA3647",
+          "count": 2,
+          "cores": 16,
+          "threads": 32,
+          "baseClockGhz": 2.1,
+          "boostClockGhz": 3.7,
+          "tdpW": 125
+        },
+        "ram": [
+          {
+            "type": "ddr4",
+            "moduleCount": 12,
+            "gbPerModule": 16,
+            "speedMts": 2666,
+            "channels": 6,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "ssd",
+            "formFactor": "2.5in",
+            "count": 16
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 1100,
+          "count": 2,
+          "redundant": true,
+          "efficiency": "80+ Platinum"
+        },
+        "bmc": "iDRAC9 Enterprise"
+      }
+    },
+    {
+      "slug": "dell-poweredge-t710",
+      "vendor": "Dell",
+      "model": "PowerEdge T710",
+      "aliases": [
+        "T710"
+      ],
+      "typeSlug": "tower-server",
+      "uHeight": 5,
+      "depthMm": 690,
+      "powerIdleW": 130,
+      "powerMaxW": 1100,
+      "releaseYear": 2009,
+      "sourceUrl": "https://www.dell.com/support/home/en-us/product-support/product/poweredge-t710",
+      "notes": "Height is what it takes with the rack-conversion kit fitted; standing on the floor it claims no units. Power figures are typical for a mid-range configuration of this generation, not a per-SKU measurement.",
+      "ports": [
+        {
+          "labelPrefix": "iDRAC",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 100,
+          "face": "rear",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 4,
+          "speedMbps": 1000,
+          "face": "rear",
+          "groupLabel": "Onboard LOM"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Intel",
+          "name": "Xeon X5670",
+          "socket": "LGA1366",
+          "count": 2,
+          "cores": 6,
+          "threads": 12,
+          "baseClockGhz": 2.93,
+          "boostClockGhz": 3.33,
+          "tdpW": 95
+        },
+        "ram": [
+          {
+            "type": "ddr3",
+            "moduleCount": 12,
+            "gbPerModule": 4,
+            "speedMts": 1333,
+            "channels": 3,
+            "ecc": true,
+            "registered": true
+          }
+        ],
+        "storage": [
+          {
+            "label": "Front bays",
+            "protocol": "sas",
+            "medium": "hdd",
+            "formFactor": "2.5in",
+            "count": 16
+          }
+        ],
+        "psu": {
+          "brand": "Dell",
+          "wattage": 1100,
+          "count": 2,
+          "redundant": true
+        },
+        "bmc": "iDRAC6 Enterprise"
       }
     }
   ]

@@ -1,0 +1,33 @@
+{
+  "models": [
+    {
+      "slug": "turing-pi-2",
+      "vendor": "Turing Machines",
+      "model": "Turing Pi 2",
+      "aliases": ["Turing Pi", "TP2"],
+      "typeSlug": "carrier-board",
+      "uHeight": 0,
+      "depthMm": 170,
+      "powerIdleW": 5,
+      "powerMaxW": 15,
+      "releaseYear": 2023,
+      "sourceUrl": "https://turingpi.com/product/turing-pi-2/",
+      "notes": "Mini-ITX cluster board with four module slots and a built-in managed switch. Board draw only — each module fitted adds its own. Takes CM4 modules, or Turing RK1 in the same slots.",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 2, "speedMbps": 1000, "face": "rear", "uplink": true },
+        { "labelPrefix": "USB-A", "kind": "usb-a", "count": 2, "face": "rear" },
+        { "labelPrefix": "ATX", "kind": "other", "count": 1, "face": "rear", "groupLabel": "Power" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "storage": [
+          { "label": "SATA", "protocol": "sata", "medium": "ssd", "formFactor": "2.5in", "count": 2 }
+        ],
+        "pcie": [
+          { "name": "Mini PCIe (node 1)", "generation": "2", "lanes": 1 },
+          { "name": "Mini PCIe (node 2)", "generation": "2", "lanes": 1 }
+        ]
+      }
+    }
+  ]
+}

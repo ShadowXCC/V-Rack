@@ -4,7 +4,10 @@
       "slug": "raspberry-pi-4b",
       "vendor": "Raspberry Pi",
       "model": "Raspberry Pi 4 Model B (4GB)",
-      "aliases": ["Pi 4", "RPi4"],
+      "aliases": [
+        "Pi 4",
+        "RPi4"
+      ],
       "typeSlug": "sbc",
       "uHeight": 0,
       "depthMm": 85,
@@ -13,21 +16,59 @@
       "releaseYear": 2019,
       "sourceUrl": "https://www.raspberrypi.com/products/raspberry-pi-4-model-b/",
       "ports": [
-        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "uplink": true },
-        { "labelPrefix": "USB-A", "kind": "usb-a", "count": 4, "face": "rear" }
+        {
+          "labelPrefix": "LAN",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "USB-A",
+          "kind": "usb-a",
+          "count": 4,
+          "face": "rear"
+        }
       ],
       "defaultSpecs": {
         "kind": "compute",
-        "cpu": { "brand": "Broadcom", "name": "BCM2711 (Cortex-A72)", "count": 1, "cores": 4, "threads": 4, "baseClockGhz": 1.5 },
-        "ram": [{ "type": "lpddr4", "moduleCount": 1, "gbPerModule": 4, "speedMts": 3200 }],
-        "storage": [{ "label": "Boot", "protocol": "sd", "medium": "flash", "formFactor": "sd", "count": 1, "capacityTb": 0.032 }]
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2711 (Cortex-A72)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 1.5
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 4,
+            "speedMts": 3200
+          }
+        ],
+        "storage": [
+          {
+            "label": "Boot",
+            "protocol": "sd",
+            "medium": "flash",
+            "formFactor": "sd",
+            "count": 1,
+            "capacityTb": 0.032
+          }
+        ]
       }
     },
     {
       "slug": "raspberry-pi-5",
       "vendor": "Raspberry Pi",
       "model": "Raspberry Pi 5 (8GB)",
-      "aliases": ["Pi 5", "RPi5"],
+      "aliases": [
+        "Pi 5",
+        "RPi5"
+      ],
       "typeSlug": "sbc",
       "uHeight": 0,
       "depthMm": 85,
@@ -36,33 +77,501 @@
       "releaseYear": 2023,
       "sourceUrl": "https://www.raspberrypi.com/products/raspberry-pi-5/",
       "ports": [
-        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "uplink": true },
-        { "labelPrefix": "USB-A", "kind": "usb-a", "count": 4, "face": "rear" },
-        { "labelPrefix": "Micro HDMI", "kind": "hdmi", "count": 2, "face": "rear" }
+        {
+          "labelPrefix": "LAN",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "USB-A",
+          "kind": "usb-a",
+          "count": 4,
+          "face": "rear"
+        },
+        {
+          "labelPrefix": "Micro HDMI",
+          "kind": "hdmi",
+          "count": 2,
+          "face": "rear"
+        }
       ],
       "defaultSpecs": {
         "kind": "compute",
-        "cpu": { "brand": "Broadcom", "name": "BCM2712 (Cortex-A76)", "count": 1, "cores": 4, "threads": 4, "baseClockGhz": 2.4 },
-        "ram": [{ "type": "lpddr5", "moduleCount": 1, "gbPerModule": 8, "speedMts": 4267 }],
-        "storage": [{ "label": "Boot", "protocol": "sd", "medium": "flash", "formFactor": "sd", "count": 1, "capacityTb": 0.064 }]
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr5",
+            "moduleCount": 1,
+            "gbPerModule": 8,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Boot",
+            "protocol": "sd",
+            "medium": "flash",
+            "formFactor": "sd",
+            "count": 1,
+            "capacityTb": 0.064
+          }
+        ]
       }
     },
     {
       "slug": "raspberry-pi-zero-2w",
       "vendor": "Raspberry Pi",
       "model": "Raspberry Pi Zero 2 W",
-      "aliases": ["Pi Zero 2"],
+      "aliases": [
+        "Pi Zero 2"
+      ],
       "typeSlug": "sbc",
       "uHeight": 0,
       "powerIdleW": 0.7,
       "powerMaxW": 3,
       "releaseYear": 2021,
       "sourceUrl": "https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/",
-      "ports": [{ "labelPrefix": "Micro USB", "kind": "usb-a", "count": 1, "face": "rear" }],
+      "ports": [
+        {
+          "labelPrefix": "Micro USB",
+          "kind": "usb-a",
+          "count": 1,
+          "face": "rear"
+        }
+      ],
       "defaultSpecs": {
         "kind": "compute",
-        "cpu": { "brand": "Broadcom", "name": "RP3A0 (Cortex-A53)", "count": 1, "cores": 4, "threads": 4, "baseClockGhz": 1.0 },
-        "ram": [{ "type": "lpddr4", "moduleCount": 1, "gbPerModule": 0.5 }]
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "RP3A0 (Cortex-A53)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 1.0
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 0.5
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm3-plus",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 3+ (32GB)",
+      "aliases": [
+        "CM3+",
+        "CM3 Plus"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 67,
+      "powerIdleW": 1.5,
+      "powerMaxW": 4,
+      "releaseYear": 2019,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-3-plus/",
+      "notes": "SODIMM form factor. Needs a carrier board \u2014 it has no ports of its own.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2837B0 (Cortex-A53)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 1.2
+        },
+        "ram": [
+          {
+            "type": "other",
+            "moduleCount": 1,
+            "gbPerModule": 1
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.032
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm4-8gb-32gb",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 4 (8GB / 32GB eMMC, wireless)",
+      "aliases": [
+        "CM4",
+        "CM4108032"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 2,
+      "powerMaxW": 7,
+      "releaseYear": 2020,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-4/",
+      "notes": "The workhorse module: 32 variants exist, of which this is the fully-loaded one. Needs a carrier board.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2711 (Cortex-A72)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 1.5
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 8,
+            "speedMts": 3200
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.032
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm4-lite",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 4 Lite (4GB, no eMMC)",
+      "aliases": [
+        "CM4 Lite",
+        "CM4104000"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 2,
+      "powerMaxW": 7,
+      "releaseYear": 2020,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-4/",
+      "notes": "Lite means no onboard eMMC \u2014 it boots from the carrier board's microSD slot instead.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2711 (Cortex-A72)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 1.5
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 4,
+            "speedMts": 3200
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (8GB / 32GB eMMC)",
+      "aliases": [
+        "CM5"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "Pi 5 silicon in the module form factor. Pin-compatible with CM4 but needs more power and more cooling.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 8,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.032
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm4-io-board",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 4 IO Board",
+      "aliases": [
+        "CM4 IO",
+        "CM4IO"
+      ],
+      "typeSlug": "carrier-board",
+      "uHeight": 0,
+      "depthMm": 160,
+      "powerIdleW": 1,
+      "powerMaxW": 3,
+      "releaseYear": 2020,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-4-io-board/",
+      "notes": "The reference carrier. Board draw only \u2014 the module fitted to it draws its own. The PCIe slot is Gen 2 x1.",
+      "ports": [
+        {
+          "labelPrefix": "LAN",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "USB-A",
+          "kind": "usb-a",
+          "count": 2,
+          "face": "rear"
+        },
+        {
+          "labelPrefix": "HDMI",
+          "kind": "hdmi",
+          "count": 2,
+          "face": "rear"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "pcie": [
+          {
+            "name": "PCIe Gen 2 x1 slot",
+            "generation": "2",
+            "lanes": 1,
+            "slotLanes": 1,
+            "notes": "Empty as shipped."
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-io-board",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 IO Board",
+      "aliases": [
+        "CM5 IO",
+        "CM5IO"
+      ],
+      "typeSlug": "carrier-board",
+      "uHeight": 0,
+      "depthMm": 160,
+      "powerIdleW": 1,
+      "powerMaxW": 3,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5-io-board/",
+      "notes": "Board draw only. USB 3.0 and a Gen 3 x1 PCIe slot, plus a PoE header.",
+      "ports": [
+        {
+          "labelPrefix": "LAN",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "USB-A",
+          "kind": "usb-a",
+          "count": 2,
+          "face": "rear"
+        },
+        {
+          "labelPrefix": "HDMI",
+          "kind": "hdmi",
+          "count": 2,
+          "face": "rear"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "pcie": [
+          {
+            "name": "PCIe Gen 3 x1 slot",
+            "generation": "3",
+            "lanes": 1,
+            "slotLanes": 1,
+            "notes": "Empty as shipped."
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-poe-plus-hat",
+      "vendor": "Raspberry Pi",
+      "model": "PoE+ HAT",
+      "aliases": [
+        "PoE HAT",
+        "PoE+ HAT"
+      ],
+      "typeSlug": "expansion-board",
+      "uHeight": 0,
+      "depthMm": 65,
+      "powerIdleW": 0.5,
+      "powerMaxW": 2,
+      "releaseYear": 2021,
+      "sourceUrl": "https://www.raspberrypi.com/products/poe-plus-hat/",
+      "notes": "802.3at, up to 25.5W to the board below it. Draw here is the HAT's own conversion loss and fan; the Pi's is on the Pi. For the Pi 3B+ and 4.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute"
+      }
+    },
+    {
+      "slug": "raspberry-pi-poe-plus-hat-f",
+      "vendor": "Raspberry Pi",
+      "model": "PoE+ HAT (F)",
+      "aliases": [
+        "PoE HAT F",
+        "Pi 5 PoE HAT"
+      ],
+      "typeSlug": "expansion-board",
+      "uHeight": 0,
+      "depthMm": 60,
+      "powerIdleW": 0.5,
+      "powerMaxW": 2,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/poe-plus-hat-f/",
+      "notes": "The Pi 5 PoE+ HAT. Fits under the fan and leaves the M.2 connector free.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute"
+      }
+    },
+    {
+      "slug": "raspberry-pi-m2-hat-plus",
+      "vendor": "Raspberry Pi",
+      "model": "M.2 HAT+",
+      "aliases": [
+        "M.2 HAT",
+        "NVMe HAT"
+      ],
+      "typeSlug": "expansion-board",
+      "uHeight": 0,
+      "depthMm": 65,
+      "powerIdleW": 0.5,
+      "powerMaxW": 5,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/m2-hat-plus/",
+      "notes": "PCIe Gen 2 x1 by default, Gen 3 if you ask for it. Takes M.2 2230 or 2242 M-key drives; the drive fitted is the storage entry below.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "storage": [
+          {
+            "label": "M.2 slot",
+            "protocol": "nvme",
+            "medium": "ssd",
+            "formFactor": "m.2-2242",
+            "count": 1,
+            "capacityTb": 0.5
+          }
+        ],
+        "pcie": [
+          {
+            "name": "Pi 5 PCIe connector",
+            "kind": "nvme-adapter",
+            "generation": "2",
+            "lanes": 1
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-ai-hat-plus-26",
+      "vendor": "Raspberry Pi",
+      "model": "AI HAT+ (26 TOPS)",
+      "aliases": [
+        "AI HAT",
+        "Hailo-8"
+      ],
+      "typeSlug": "expansion-board",
+      "uHeight": 0,
+      "depthMm": 65,
+      "powerIdleW": 1,
+      "powerMaxW": 6,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/ai-hat/",
+      "notes": "Hailo-8 accelerator on the Pi 5 PCIe connector. A 13 TOPS Hailo-8L version also exists.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "pcie": [
+          {
+            "name": "Hailo-8",
+            "kind": "accelerator",
+            "generation": "3",
+            "lanes": 1,
+            "notes": "26 TOPS."
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-sense-hat",
+      "vendor": "Raspberry Pi",
+      "model": "Sense HAT",
+      "aliases": [
+        "Sense HAT"
+      ],
+      "typeSlug": "expansion-board",
+      "uHeight": 0,
+      "depthMm": 65,
+      "powerIdleW": 0.5,
+      "powerMaxW": 1.5,
+      "releaseYear": 2015,
+      "sourceUrl": "https://www.raspberrypi.com/products/sense-hat/",
+      "notes": "8x8 LED matrix plus temperature, humidity, pressure and IMU sensors.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute"
       }
     }
   ]

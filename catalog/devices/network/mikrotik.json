@@ -4,7 +4,9 @@
       "slug": "mikrotik-crs309-1g-8s",
       "vendor": "MikroTik",
       "model": "CRS309-1G-8S+IN",
-      "aliases": ["CRS309"],
+      "aliases": [
+        "CRS309"
+      ],
       "typeSlug": "switch",
       "uHeight": 1,
       "widthFraction": "half-left",
@@ -15,22 +17,44 @@
       "sourceUrl": "https://mikrotik.com/product/crs309_1g_8s_in",
       "notes": "Fanless eight-port SFP+ switch; half-width, so two fit side by side in 1U.",
       "ports": [
-        { "labelPrefix": "SFP+", "kind": "sfp+", "count": 8, "speedMbps": 10000, "face": "front" },
-        { "labelPrefix": "Mgmt", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "front", "groupLabel": "Management" }
+        {
+          "labelPrefix": "SFP+",
+          "kind": "sfp+",
+          "count": 8,
+          "speedMbps": 10000,
+          "face": "front"
+        },
+        {
+          "labelPrefix": "Mgmt",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "front",
+          "groupLabel": "Management"
+        }
       ],
       "defaultSpecs": {
         "kind": "network",
         "managed": "l3",
         "fanless": true,
         "switchingCapacityGbps": 162,
-        "ports": [{ "label": "SFP+", "kind": "sfp+", "count": 8, "speedMbps": 10000 }]
+        "ports": [
+          {
+            "label": "SFP+",
+            "kind": "sfp+",
+            "count": 8,
+            "speedMbps": 10000
+          }
+        ]
       }
     },
     {
       "slug": "mikrotik-crs326-24g-2s",
       "vendor": "MikroTik",
       "model": "CRS326-24G-2S+RM",
-      "aliases": ["CRS326"],
+      "aliases": [
+        "CRS326"
+      ],
       "typeSlug": "switch",
       "uHeight": 1,
       "depthMm": 145,
@@ -39,16 +63,844 @@
       "releaseYear": 2018,
       "sourceUrl": "https://mikrotik.com/product/crs326_24g_2s_rm",
       "ports": [
-        { "labelPrefix": "Port", "kind": "rj45", "count": 24, "speedMbps": 1000, "face": "front" },
-        { "labelPrefix": "SFP+", "kind": "sfp+", "count": 2, "speedMbps": 10000, "face": "front", "uplink": true }
+        {
+          "labelPrefix": "Port",
+          "kind": "rj45",
+          "count": 24,
+          "speedMbps": 1000,
+          "face": "front"
+        },
+        {
+          "labelPrefix": "SFP+",
+          "kind": "sfp+",
+          "count": 2,
+          "speedMbps": 10000,
+          "face": "front",
+          "uplink": true
+        }
       ],
       "defaultSpecs": {
         "kind": "network",
         "managed": "managed",
         "fanless": true,
         "ports": [
-          { "label": "GbE", "kind": "rj45", "count": 24, "speedMbps": 1000 },
-          { "label": "SFP+", "kind": "sfp+", "count": 2, "speedMbps": 10000, "uplink": true }
+          {
+            "label": "GbE",
+            "kind": "rj45",
+            "count": 24,
+            "speedMbps": 1000
+          },
+          {
+            "label": "SFP+",
+            "kind": "sfp+",
+            "count": 2,
+            "speedMbps": 10000,
+            "uplink": true
+          }
+        ]
+      }
+    },
+    {
+      "slug": "mikrotik-crs305-1g-4s",
+      "vendor": "MikroTik",
+      "model": "CRS305-1G-4S+IN",
+      "aliases": [
+        "CRS305"
+      ],
+      "typeSlug": "switch",
+      "uHeight": 1,
+      "widthFraction": "third-left",
+      "depthMm": 145,
+      "powerIdleW": 4,
+      "powerMaxW": 11,
+      "releaseYear": 2019,
+      "sourceUrl": "https://mikrotik.com/product/crs305_1g_4s_in",
+      "notes": "Fanless four-port SFP+ desktop box with optional rack ears; a third of a rack unit, so three fit side by side. Can be powered over its own ethernet port.",
+      "ports": [
+        {
+          "labelPrefix": "SFP+",
+          "kind": "sfp+",
+          "count": 4,
+          "speedMbps": 10000,
+          "face": "front"
+        },
+        {
+          "labelPrefix": "Mgmt",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "front",
+          "groupLabel": "Management"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "switchingCapacityGbps": 80,
+        "fanless": true,
+        "ports": [
+          {
+            "label": "SFP+",
+            "kind": "sfp+",
+            "count": 4,
+            "speedMbps": 10000
+          }
+        ]
+      }
+    },
+    {
+      "slug": "mikrotik-crs310-1g-5s-4s",
+      "vendor": "MikroTik",
+      "model": "CRS310-1G-5S-4S+IN",
+      "aliases": [
+        "CRS310"
+      ],
+      "typeSlug": "switch",
+      "uHeight": 1,
+      "widthFraction": "half-left",
+      "depthMm": 145,
+      "powerIdleW": 6,
+      "powerMaxW": 18,
+      "releaseYear": 2023,
+      "sourceUrl": "https://mikrotik.com/product/crs310_1g_5s_4s_in",
+      "notes": "Five 1G SFP cages plus four SFP+ \u2014 the fibre aggregation box for a small lab. Fanless.",
+      "ports": [
+        {
+          "labelPrefix": "SFP",
+          "kind": "sfp",
+          "count": 5,
+          "speedMbps": 1000,
+          "face": "front"
+        },
+        {
+          "labelPrefix": "SFP+",
+          "kind": "sfp+",
+          "count": 4,
+          "speedMbps": 10000,
+          "face": "front",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "Mgmt",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "front",
+          "groupLabel": "Management"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "switchingCapacityGbps": 100,
+        "fanless": true,
+        "ports": [
+          {
+            "label": "SFP",
+            "kind": "sfp",
+            "count": 5,
+            "speedMbps": 1000
+          },
+          {
+            "label": "SFP+",
+            "kind": "sfp+",
+            "count": 4,
+            "speedMbps": 10000,
+            "uplink": true
+          }
+        ]
+      }
+    },
+    {
+      "slug": "mikrotik-crs312-4c-8xg",
+      "vendor": "MikroTik",
+      "model": "CRS312-4C+8XG-RM",
+      "aliases": [
+        "CRS312"
+      ],
+      "typeSlug": "switch",
+      "uHeight": 1,
+      "depthMm": 230,
+      "powerIdleW": 25,
+      "powerMaxW": 60,
+      "releaseYear": 2020,
+      "sourceUrl": "https://mikrotik.com/product/crs312_4c_8xg_rm",
+      "notes": "Eight 10G copper ports plus four combo cages \u2014 the one to buy when the lab is already wired with cat6a rather than fibre.",
+      "ports": [
+        {
+          "labelPrefix": "10GbE",
+          "kind": "rj45",
+          "count": 8,
+          "speedMbps": 10000,
+          "face": "front"
+        },
+        {
+          "labelPrefix": "Combo",
+          "kind": "sfp+",
+          "count": 4,
+          "speedMbps": 10000,
+          "face": "front",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "switchingCapacityGbps": 240,
+        "ports": [
+          {
+            "label": "10GbE",
+            "kind": "rj45",
+            "count": 8,
+            "speedMbps": 10000
+          },
+          {
+            "label": "SFP+ combo",
+            "kind": "sfp+",
+            "count": 4,
+            "speedMbps": 10000,
+            "uplink": true
+          }
+        ]
+      }
+    },
+    {
+      "slug": "mikrotik-crs317-1g-16s",
+      "vendor": "MikroTik",
+      "model": "CRS317-1G-16S+RM",
+      "aliases": [
+        "CRS317"
+      ],
+      "typeSlug": "switch",
+      "uHeight": 1,
+      "depthMm": 230,
+      "powerIdleW": 30,
+      "powerMaxW": 70,
+      "releaseYear": 2018,
+      "sourceUrl": "https://mikrotik.com/product/crs317_1g_16s_rm",
+      "notes": "Sixteen SFP+ ports in 1U. The usual core switch for a lab that has gone all-fibre.",
+      "ports": [
+        {
+          "labelPrefix": "SFP+",
+          "kind": "sfp+",
+          "count": 16,
+          "speedMbps": 10000,
+          "face": "front"
+        },
+        {
+          "labelPrefix": "Mgmt",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "front",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "switchingCapacityGbps": 320,
+        "ports": [
+          {
+            "label": "SFP+",
+            "kind": "sfp+",
+            "count": 16,
+            "speedMbps": 10000
+          }
+        ]
+      }
+    },
+    {
+      "slug": "mikrotik-crs326-24s-2q",
+      "vendor": "MikroTik",
+      "model": "CRS326-24S+2Q+RM",
+      "aliases": [
+        "CRS326-24S"
+      ],
+      "typeSlug": "switch",
+      "uHeight": 1,
+      "depthMm": 250,
+      "powerIdleW": 40,
+      "powerMaxW": 90,
+      "releaseYear": 2020,
+      "sourceUrl": "https://mikrotik.com/product/crs326_24s_2q_rm",
+      "notes": "Twenty-four SFP+ and two QSFP28 for 40G uplinks. More switch than most labs need, and priced like it is not.",
+      "ports": [
+        {
+          "labelPrefix": "SFP+",
+          "kind": "sfp+",
+          "count": 24,
+          "speedMbps": 10000,
+          "face": "front"
+        },
+        {
+          "labelPrefix": "QSFP+",
+          "kind": "qsfp+",
+          "count": 2,
+          "speedMbps": 40000,
+          "face": "front",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "Mgmt",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "front",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "switchingCapacityGbps": 560,
+        "ports": [
+          {
+            "label": "SFP+",
+            "kind": "sfp+",
+            "count": 24,
+            "speedMbps": 10000
+          },
+          {
+            "label": "QSFP+",
+            "kind": "qsfp+",
+            "count": 2,
+            "speedMbps": 40000,
+            "uplink": true
+          }
+        ]
+      }
+    },
+    {
+      "slug": "mikrotik-crs328-24p-4s",
+      "vendor": "MikroTik",
+      "model": "CRS328-24P-4S+RM",
+      "aliases": [
+        "CRS328",
+        "CRS328-24P"
+      ],
+      "typeSlug": "switch",
+      "uHeight": 1,
+      "depthMm": 285,
+      "powerIdleW": 30,
+      "powerMaxW": 500,
+      "releaseYear": 2019,
+      "sourceUrl": "https://mikrotik.com/product/crs328_24p_4s_rm",
+      "notes": "Twenty-four PoE-out ports with a 450W budget shared across all of them, plus four SFP+ uplinks. Has a fan, and you will hear it.",
+      "ports": [
+        {
+          "labelPrefix": "PoE",
+          "kind": "rj45",
+          "count": 24,
+          "speedMbps": 1000,
+          "face": "front",
+          "poe": "at"
+        },
+        {
+          "labelPrefix": "SFP+",
+          "kind": "sfp+",
+          "count": 4,
+          "speedMbps": 10000,
+          "face": "front",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "switchingCapacityGbps": 128,
+        "poeBudgetW": 450,
+        "ports": [
+          {
+            "label": "PoE+",
+            "kind": "rj45",
+            "count": 24,
+            "speedMbps": 1000,
+            "poe": "at"
+          },
+          {
+            "label": "SFP+",
+            "kind": "sfp+",
+            "count": 4,
+            "speedMbps": 10000,
+            "uplink": true
+          }
+        ]
+      }
+    },
+    {
+      "slug": "mikrotik-crs354-48g-4s-2q",
+      "vendor": "MikroTik",
+      "model": "CRS354-48G-4S+2Q+RM",
+      "aliases": [
+        "CRS354"
+      ],
+      "typeSlug": "switch",
+      "uHeight": 1,
+      "depthMm": 250,
+      "powerIdleW": 25,
+      "powerMaxW": 60,
+      "releaseYear": 2020,
+      "sourceUrl": "https://mikrotik.com/product/crs354_48g_4s_2q_rm",
+      "notes": "Forty-eight gigabit copper ports with four SFP+ and two QSFP+ uplinks \u2014 the access switch for a lab with a lot of cat6 drops.",
+      "ports": [
+        {
+          "labelPrefix": "Port",
+          "kind": "rj45",
+          "count": 48,
+          "speedMbps": 1000,
+          "face": "front"
+        },
+        {
+          "labelPrefix": "SFP+",
+          "kind": "sfp+",
+          "count": 4,
+          "speedMbps": 10000,
+          "face": "front",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "QSFP+",
+          "kind": "qsfp+",
+          "count": 2,
+          "speedMbps": 40000,
+          "face": "front",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "switchingCapacityGbps": 176,
+        "ports": [
+          {
+            "label": "GbE",
+            "kind": "rj45",
+            "count": 48,
+            "speedMbps": 1000
+          },
+          {
+            "label": "SFP+",
+            "kind": "sfp+",
+            "count": 4,
+            "speedMbps": 10000,
+            "uplink": true
+          },
+          {
+            "label": "QSFP+",
+            "kind": "qsfp+",
+            "count": 2,
+            "speedMbps": 40000,
+            "uplink": true
+          }
+        ]
+      }
+    },
+    {
+      "slug": "mikrotik-css610-16p-2s",
+      "vendor": "MikroTik",
+      "model": "CSS610-16P-2S+IN",
+      "aliases": [
+        "CSS610",
+        "netPower 16P"
+      ],
+      "typeSlug": "switch",
+      "uHeight": 1,
+      "depthMm": 200,
+      "powerIdleW": 12,
+      "powerMaxW": 250,
+      "releaseYear": 2021,
+      "sourceUrl": "https://mikrotik.com/product/css610_16p_2s_in",
+      "notes": "Sixteen PoE-out ports and two SFP+ in a fanless desktop box. SwOS by default, RouterOS if you want it.",
+      "ports": [
+        {
+          "labelPrefix": "PoE",
+          "kind": "rj45",
+          "count": 16,
+          "speedMbps": 1000,
+          "face": "front",
+          "poe": "at"
+        },
+        {
+          "labelPrefix": "SFP+",
+          "kind": "sfp+",
+          "count": 2,
+          "speedMbps": 10000,
+          "face": "front",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "other",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "smart",
+        "switchingCapacityGbps": 40,
+        "poeBudgetW": 180,
+        "fanless": true,
+        "ports": [
+          {
+            "label": "PoE+",
+            "kind": "rj45",
+            "count": 16,
+            "speedMbps": 1000,
+            "poe": "at"
+          },
+          {
+            "label": "SFP+",
+            "kind": "sfp+",
+            "count": 2,
+            "speedMbps": 10000,
+            "uplink": true
+          }
+        ]
+      }
+    },
+    {
+      "slug": "mikrotik-rb5009ug-s",
+      "vendor": "MikroTik",
+      "model": "RB5009UG+S+IN",
+      "aliases": [
+        "RB5009",
+        "RB5009UG"
+      ],
+      "typeSlug": "router",
+      "uHeight": 1,
+      "widthFraction": "half-left",
+      "depthMm": 150,
+      "powerIdleW": 8,
+      "powerMaxW": 22,
+      "releaseYear": 2021,
+      "sourceUrl": "https://mikrotik.com/product/rb5009ug_s_in",
+      "notes": "Four-core ARM router with a 2.5G port and an SFP+ cage. Fanless, and fast enough to route a gigabit line with firewalling on.",
+      "ports": [
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 7,
+          "speedMbps": 1000,
+          "face": "front"
+        },
+        {
+          "labelPrefix": "2.5GbE",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 2500,
+          "face": "front",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "SFP+",
+          "kind": "sfp+",
+          "count": 1,
+          "speedMbps": 10000,
+          "face": "front",
+          "uplink": true
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "fanless": true,
+        "ports": [
+          {
+            "label": "GbE",
+            "kind": "rj45",
+            "count": 7,
+            "speedMbps": 1000
+          },
+          {
+            "label": "2.5GbE",
+            "kind": "rj45",
+            "count": 1,
+            "speedMbps": 2500,
+            "uplink": true
+          },
+          {
+            "label": "SFP+",
+            "kind": "sfp+",
+            "count": 1,
+            "speedMbps": 10000,
+            "uplink": true
+          }
+        ]
+      }
+    },
+    {
+      "slug": "mikrotik-ccr2004-1g-12s-2xs",
+      "vendor": "MikroTik",
+      "model": "CCR2004-1G-12S+2XS",
+      "aliases": [
+        "CCR2004"
+      ],
+      "typeSlug": "router",
+      "uHeight": 1,
+      "depthMm": 250,
+      "powerIdleW": 30,
+      "powerMaxW": 60,
+      "releaseYear": 2020,
+      "sourceUrl": "https://mikrotik.com/product/ccr2004_1g_12s_2xs",
+      "notes": "Twelve SFP+ and two 25G SFP28 ports on a sixteen-core router. The upgrade path once a CRS stops being enough.",
+      "ports": [
+        {
+          "labelPrefix": "SFP+",
+          "kind": "sfp+",
+          "count": 12,
+          "speedMbps": 10000,
+          "face": "front"
+        },
+        {
+          "labelPrefix": "SFP28",
+          "kind": "sfp28",
+          "count": 2,
+          "speedMbps": 25000,
+          "face": "front",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "Mgmt",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "front",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "ports": [
+          {
+            "label": "SFP+",
+            "kind": "sfp+",
+            "count": 12,
+            "speedMbps": 10000
+          },
+          {
+            "label": "SFP28",
+            "kind": "sfp28",
+            "count": 2,
+            "speedMbps": 25000,
+            "uplink": true
+          }
+        ]
+      }
+    },
+    {
+      "slug": "mikrotik-ccr2116-12g-4s",
+      "vendor": "MikroTik",
+      "model": "CCR2116-12G-4S+",
+      "aliases": [
+        "CCR2116"
+      ],
+      "typeSlug": "router",
+      "uHeight": 1,
+      "depthMm": 250,
+      "powerIdleW": 35,
+      "powerMaxW": 75,
+      "releaseYear": 2022,
+      "sourceUrl": "https://mikrotik.com/product/ccr2116_12g_4s",
+      "notes": "Sixteen-core router with twelve gigabit ports and four SFP+ \u2014 enough headroom to do the routing and the firewalling for a whole lab.",
+      "ports": [
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 12,
+          "speedMbps": 1000,
+          "face": "front"
+        },
+        {
+          "labelPrefix": "SFP+",
+          "kind": "sfp+",
+          "count": 4,
+          "speedMbps": 10000,
+          "face": "front",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 2,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "ports": [
+          {
+            "label": "GbE",
+            "kind": "rj45",
+            "count": 12,
+            "speedMbps": 1000
+          },
+          {
+            "label": "SFP+",
+            "kind": "sfp+",
+            "count": 4,
+            "speedMbps": 10000,
+            "uplink": true
+          }
+        ]
+      }
+    },
+    {
+      "slug": "mikrotik-hex-s",
+      "vendor": "MikroTik",
+      "model": "hEX S (RB760iGS)",
+      "aliases": [
+        "hEX S",
+        "RB760iGS"
+      ],
+      "typeSlug": "router",
+      "uHeight": 0,
+      "depthMm": 113,
+      "powerIdleW": 3,
+      "powerMaxW": 9,
+      "releaseYear": 2018,
+      "sourceUrl": "https://mikrotik.com/product/hex_s",
+      "notes": "Five gigabit ports, an SFP cage and PoE-out on port 5, in a box the size of a paperback. The default answer for a small router.",
+      "ports": [
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 5,
+          "speedMbps": 1000,
+          "face": "front"
+        },
+        {
+          "labelPrefix": "SFP",
+          "kind": "sfp",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "front",
+          "uplink": true
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "fanless": true,
+        "ports": [
+          {
+            "label": "GbE",
+            "kind": "rj45",
+            "count": 5,
+            "speedMbps": 1000
+          },
+          {
+            "label": "SFP",
+            "kind": "sfp",
+            "count": 1,
+            "speedMbps": 1000,
+            "uplink": true
+          }
+        ]
+      }
+    },
+    {
+      "slug": "mikrotik-hap-ax3",
+      "vendor": "MikroTik",
+      "model": "hAP ax\u00b3",
+      "aliases": [
+        "hAP ax3",
+        "C53UiG+5HPaxD2HaxD"
+      ],
+      "typeSlug": "router",
+      "uHeight": 0,
+      "depthMm": 160,
+      "powerIdleW": 6,
+      "powerMaxW": 24,
+      "releaseYear": 2022,
+      "sourceUrl": "https://mikrotik.com/product/hap_ax3",
+      "notes": "Wi-Fi 6 dual-band router with four gigabit ports, a 2.5G port and PoE-out. Wall or desk, not rack.",
+      "ports": [
+        {
+          "labelPrefix": "GbE",
+          "kind": "rj45",
+          "count": 4,
+          "speedMbps": 1000,
+          "face": "rear"
+        },
+        {
+          "labelPrefix": "2.5GbE",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 2500,
+          "face": "rear",
+          "uplink": true
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "fanless": true,
+        "ports": [
+          {
+            "label": "GbE",
+            "kind": "rj45",
+            "count": 4,
+            "speedMbps": 1000
+          },
+          {
+            "label": "2.5GbE",
+            "kind": "rj45",
+            "count": 1,
+            "speedMbps": 2500,
+            "uplink": true
+          }
+        ],
+        "wifiStandards": [
+          "Wi-Fi 6",
+          "802.11ax"
         ]
       }
     }

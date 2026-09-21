@@ -4,7 +4,11 @@
       "slug": "aruba-2930f-24g-poe",
       "vendor": "Aruba",
       "model": "2930F 24G PoE+ 4SFP+",
-      "aliases": ["JL261A", "2930F", "Aruba 2930F 24G"],
+      "aliases": [
+        "JL261A",
+        "2930F",
+        "Aruba 2930F 24G"
+      ],
       "typeSlug": "switch",
       "uHeight": 1,
       "depthMm": 254,
@@ -14,17 +18,49 @@
       "sourceUrl": "https://www.hpe.com/psnow/doc/c04545308",
       "notes": "Datasheet figures. Common secondhand L3-lite PoE+ switch; the 370W budget is shared across all 24 ports.",
       "ports": [
-        { "labelPrefix": "Port", "kind": "rj45", "count": 24, "speedMbps": 1000, "poe": "at", "face": "front" },
-        { "labelPrefix": "SFP+", "kind": "sfp+", "count": 4, "speedMbps": 10000, "face": "front", "uplink": true },
-        { "labelPrefix": "PSU", "kind": "c14", "count": 1, "face": "rear", "groupLabel": "Power" }
+        {
+          "labelPrefix": "Port",
+          "kind": "rj45",
+          "count": 24,
+          "speedMbps": 1000,
+          "poe": "at",
+          "face": "front"
+        },
+        {
+          "labelPrefix": "SFP+",
+          "kind": "sfp+",
+          "count": 4,
+          "speedMbps": 10000,
+          "face": "front",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
       ],
       "defaultSpecs": {
         "kind": "network",
         "managed": "l3",
         "poeBudgetW": 370,
         "ports": [
-          { "label": "PoE+", "kind": "rj45", "count": 24, "speedMbps": 1000, "poe": "at" },
-          { "label": "SFP+", "kind": "sfp+", "count": 4, "speedMbps": 10000, "uplink": true }
+          {
+            "label": "PoE+",
+            "kind": "rj45",
+            "count": 24,
+            "speedMbps": 1000,
+            "poe": "at"
+          },
+          {
+            "label": "SFP+",
+            "kind": "sfp+",
+            "count": 4,
+            "speedMbps": 10000,
+            "uplink": true
+          }
         ]
       }
     },
@@ -32,7 +68,10 @@
       "slug": "aruba-ap-515",
       "vendor": "Aruba",
       "model": "AP-515",
-      "aliases": ["AP515", "Aruba 515"],
+      "aliases": [
+        "AP515",
+        "Aruba 515"
+      ],
       "typeSlug": "access-point",
       "uHeight": 0,
       "powerIdleW": 10,
@@ -41,13 +80,30 @@
       "sourceUrl": "https://www.hpe.com/psnow/doc/a00074615enw",
       "notes": "Datasheet figures. Wi-Fi 6 indoor AP; the 2.5GbE uplink needs 802.3at to run at full power.",
       "ports": [
-        { "labelPrefix": "E0", "kind": "rj45", "count": 1, "speedMbps": 2500, "poe": "at", "face": "rear", "uplink": true },
-        { "labelPrefix": "E1", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear" }
+        {
+          "labelPrefix": "E0",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 2500,
+          "poe": "at",
+          "face": "rear",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "E1",
+          "kind": "rj45",
+          "count": 1,
+          "speedMbps": 1000,
+          "face": "rear"
+        }
       ],
       "defaultSpecs": {
         "kind": "network",
         "managed": "managed",
-        "wifiStandards": ["Wi-Fi 6", "802.11ax"],
+        "wifiStandards": [
+          "Wi-Fi 6",
+          "802.11ax"
+        ],
         "fanless": true
       }
     },
@@ -55,7 +111,11 @@
       "slug": "aruba-cx-6100-24g",
       "vendor": "Aruba",
       "model": "CX 6100 24G 4SFP+",
-      "aliases": ["JL678A", "CX 6100", "6100 24G"],
+      "aliases": [
+        "JL678A",
+        "CX 6100",
+        "6100 24G"
+      ],
       "typeSlug": "switch",
       "uHeight": 1,
       "depthMm": 230,
@@ -65,18 +125,202 @@
       "sourceUrl": "https://www.hpe.com/psnow/doc/a50000203enw",
       "notes": "Datasheet figures. Fanless non-PoE model, so it is quiet enough for a room someone sits in.",
       "ports": [
-        { "labelPrefix": "Port", "kind": "rj45", "count": 24, "speedMbps": 1000, "face": "front" },
-        { "labelPrefix": "SFP+", "kind": "sfp+", "count": 4, "speedMbps": 10000, "face": "front", "uplink": true },
-        { "labelPrefix": "PSU", "kind": "c14", "count": 1, "face": "rear", "groupLabel": "Power" }
+        {
+          "labelPrefix": "Port",
+          "kind": "rj45",
+          "count": 24,
+          "speedMbps": 1000,
+          "face": "front"
+        },
+        {
+          "labelPrefix": "SFP+",
+          "kind": "sfp+",
+          "count": 4,
+          "speedMbps": 10000,
+          "face": "front",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
       ],
       "defaultSpecs": {
         "kind": "network",
         "managed": "managed",
         "ports": [
-          { "label": "GbE", "kind": "rj45", "count": 24, "speedMbps": 1000 },
-          { "label": "SFP+", "kind": "sfp+", "count": 4, "speedMbps": 10000, "uplink": true }
+          {
+            "label": "GbE",
+            "kind": "rj45",
+            "count": 24,
+            "speedMbps": 1000
+          },
+          {
+            "label": "SFP+",
+            "kind": "sfp+",
+            "count": 4,
+            "speedMbps": 10000,
+            "uplink": true
+          }
         ],
         "fanless": true
+      }
+    },
+    {
+      "slug": "aruba-s3500-48t",
+      "vendor": "Aruba",
+      "model": "S3500-48T Mobility Access Switch",
+      "aliases": [
+        "S3500",
+        "S3500-48T",
+        "Aruba S3500"
+      ],
+      "typeSlug": "switch",
+      "uHeight": 1,
+      "depthMm": 400,
+      "powerIdleW": 55,
+      "powerMaxW": 150,
+      "releaseYear": 2012,
+      "sourceUrl": "https://www.arubanetworks.com/assets/support/EOS_Notice_MAS_Sx500.pdf",
+      "notes": "The non-PoE 48-port model \u2014 the -P and -PF variants are the PoE ones. End of sale; common secondhand. The rear module slot is empty in this configuration; see the 4x10G entry for the same switch with the uplink module fitted.",
+      "ports": [
+        {
+          "labelPrefix": "Port",
+          "kind": "rj45",
+          "count": 48,
+          "speedMbps": 1000,
+          "face": "front"
+        },
+        {
+          "labelPrefix": "Uplink",
+          "kind": "sfp",
+          "count": 4,
+          "speedMbps": 1000,
+          "face": "front",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "Console",
+          "kind": "serial-rj45",
+          "count": 1,
+          "face": "front",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "stackable": true,
+        "ports": [
+          {
+            "label": "GbE",
+            "kind": "rj45",
+            "count": 48,
+            "speedMbps": 1000
+          },
+          {
+            "label": "SFP uplink",
+            "kind": "sfp",
+            "count": 4,
+            "speedMbps": 1000,
+            "uplink": true
+          }
+        ]
+      }
+    },
+    {
+      "slug": "aruba-s3500-48t-4x10g",
+      "vendor": "Aruba",
+      "model": "S3500-48T with S3500-4x10G module",
+      "aliases": [
+        "S3500-48T 10G",
+        "S3500-4x10G",
+        "S3500 with 10G module"
+      ],
+      "typeSlug": "switch",
+      "uHeight": 1,
+      "depthMm": 400,
+      "powerIdleW": 65,
+      "powerMaxW": 175,
+      "releaseYear": 2012,
+      "sourceUrl": "https://www.arubanetworks.com/assets/support/EOS_Notice_MAS_Sx500.pdf",
+      "notes": "The same switch as aruba-s3500-48t with the optional S3500-4x10G uplink module in the rear slot: four GbE/10GbE SFP+ cages, which also carry ArubaStack between switches. Transceivers are ordered separately. Draw allows for the module.",
+      "ports": [
+        {
+          "labelPrefix": "Port",
+          "kind": "rj45",
+          "count": 48,
+          "speedMbps": 1000,
+          "face": "front"
+        },
+        {
+          "labelPrefix": "Uplink",
+          "kind": "sfp",
+          "count": 4,
+          "speedMbps": 1000,
+          "face": "front",
+          "uplink": true
+        },
+        {
+          "labelPrefix": "SFP+",
+          "kind": "sfp+",
+          "count": 4,
+          "speedMbps": 10000,
+          "face": "rear",
+          "uplink": true,
+          "groupLabel": "S3500-4x10G module"
+        },
+        {
+          "labelPrefix": "Console",
+          "kind": "serial-rj45",
+          "count": 1,
+          "face": "front",
+          "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "PSU",
+          "kind": "c14",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "l3",
+        "stackable": true,
+        "ports": [
+          {
+            "label": "GbE",
+            "kind": "rj45",
+            "count": 48,
+            "speedMbps": 1000
+          },
+          {
+            "label": "SFP uplink",
+            "kind": "sfp",
+            "count": 4,
+            "speedMbps": 1000,
+            "uplink": true
+          },
+          {
+            "label": "SFP+ module",
+            "kind": "sfp+",
+            "count": 4,
+            "speedMbps": 10000,
+            "uplink": true
+          }
+        ]
       }
     }
   ]
