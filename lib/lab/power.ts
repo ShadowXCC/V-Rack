@@ -215,6 +215,12 @@ export function computePower(lab: Lab): PowerReport {
       (d) =>
         d.typeSlug !== "cloud-service" &&
         d.typeSlug !== "pdu" &&
+        // A HAT has no power cable and never will — it draws through the board
+        // it is bolted to, whose own cable is already accounted for. Flagging
+        // one as unpowered would be a warning nobody can ever clear. A device
+        // merely sitting on a shelf is a different matter: it has its own
+        // brick, so it stays flagged until that brick is documented.
+        d.mountStyle !== "attached" &&
         deviceDraw(d) !== null &&
         !poweredDevices.has(d.id),
     )

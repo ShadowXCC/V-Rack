@@ -1,4 +1,5 @@
 import { catalogModel, expandPorts } from "@/lib/catalog";
+import { hostingOf } from "@/lib/specs/deviceTypes";
 import { DEFAULT_PUBLIC_POLICY } from "@/lib/lab/policy";
 import type { LabFile } from "@/lib/lab/labFile";
 import { LAB_FILE_VERSION } from "@/lib/lab/labFile";
@@ -71,7 +72,16 @@ function device(seed: DeviceSeed): string {
     model: seed.model ?? model?.model ?? "",
     mountStyle:
       seed.mountStyle ??
-      (seed.parentDeviceId ? "shelf" : seed.uStart != null ? "rackmount" : "floor"),
+      // What being carried means is the host's business — a shelf holds, a
+      // board carries. The seeds are built in order, so the host is already
+      // in `devices` by the time anything names it.
+      (seed.parentDeviceId
+        ? (hostingOf(
+            devices.find((d) => d.id === seed.parentDeviceId)?.typeSlug ?? "shelf",
+          )?.childMountStyle ?? "shelf")
+        : seed.uStart != null
+          ? "rackmount"
+          : "floor"),
     uStart: seed.uStart ?? null,
     uHeight: seed.uHeight ?? model?.uHeight ?? 1,
     face: seed.face ?? "both",
@@ -307,6 +317,20 @@ export function buildDemoLab(): LabFile {
     primaryIp: "10.0.10.30",
     uStart: null,
     mountStyle: "shelf",
+  });
+
+  // A HAT on a Pi on a shelf: three levels deep, so the demo lab exercises
+  // nested hosting on every seed, import and end-to-end run rather than
+  // leaving it to a unit test.
+  device({
+    id: "d-pi-hat",
+    parentDeviceId: "d-pi-1",
+    rackId: "r-main",
+    catalogModelId: "raspberry-pi-poe-plus-hat-f",
+    typeSlug: "expansion-board",
+    name: "pi-dns PoE HAT",
+    uStart: null,
+    notesMarkdown: "Lets the Pi run off the switch rather than a wall wart.",
   });
 
   device({

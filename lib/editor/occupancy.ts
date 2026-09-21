@@ -60,12 +60,14 @@ export function consumesUnits(device: {
 /* -------------------------------------------------------------------------- */
 
 /**
- * How deep a chain of hosted devices may run: a shelf in the rack, a Pi on the
- * shelf, a HAT on the Pi, and one more board stacked on that. Past that the
- * badge stops being readable, and what is being described is almost certainly a
- * mistake rather than somebody's actual hardware.
+ * How many hosts may stack above a device.
+ *
+ * Three gets you a shelf in the rack, a Pi on the shelf, a HAT on the Pi and
+ * one more board stacked on that — the deepest arrangement that still draws
+ * legibly. Past it, what is being described is almost certainly a mistake
+ * rather than somebody's actual hardware.
  */
-export const MAX_ATTACH_DEPTH = 4;
+export const MAX_ATTACH_DEPTH = 3;
 
 export type AttachProblem = "self" | "cycle" | "too-deep" | "not-a-host";
 

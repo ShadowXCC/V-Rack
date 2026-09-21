@@ -34,6 +34,11 @@ model's category is its `typeSlug`'s group — a `switch` is `network/`, a `nas`
 is `storage/`. **One vendor per file**: the file name is the vendor, lower-cased
 and hyphenated. HP and HPE are different companies and get different files.
 
+Parts that bolt onto other parts are filed by who makes them like anything
+else: a HAT is an `expansion-board`, a Compute Module is a `compute-module`,
+and the board either plugs into is a `carrier-board` — all three are `compute`,
+so they sit in `compute/<vendor>.json` beside the boards they belong to.
+
 A vendor that sells into more than one category gets a file in each, so Dell
 appears as both `compute/dell.json` and `storage/dell.json`. That is the point:
 you never have to decide which category a vendor "really" belongs to.

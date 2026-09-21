@@ -71,6 +71,16 @@ Adding a whole new *kind* of device means a new entry in
 are the documentation. Its `group` decides which category directory it belongs
 in, so add it there too.
 
+**Things that carry other things.** A device type's `hosting` field says
+whether it can — `"shelf"` for something held on a surface, `"attached"` for a
+board bolted to another board, `null` for everything else. A carried device
+claims no rack unit of its own whichever it is, and the `HOSTING` table beside
+it supplies the wording and the drawing mode, so nothing else needs a special
+case for shelves. That is how a Raspberry Pi takes HATs and a carrier board
+takes a compute module. The rules about what may go where — no loops, nothing
+stacked deeper than `MAX_ATTACH_DEPTH` — live with the other placement rules in
+`lib/editor/occupancy.ts` and run on both the form and the server action.
+
 ## Adding software
 
 [`catalog/software/`](catalog/software/) follows the same idea, filed by kind,

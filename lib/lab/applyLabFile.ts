@@ -19,6 +19,7 @@ import {
 } from "@/lib/editor/occupancy";
 import { updateSettings } from "@/lib/settings";
 import { asWidthFraction } from "@/lib/specs/deviceTypes";
+import { orderByHost } from "./labFile";
 import type { LabContent, LabFile } from "./labFile";
 
 /**
@@ -168,27 +169,8 @@ export async function applyLabFile(
     }
 
     if (content.devices.length) {
-      // A host must be inserted before anything it carries. Chains run deeper
-      // than one level — a HAT on a Pi on a shelf — so this is a real
-      // topological walk rather than a split into "parented" and "not".
-      // Cycles are rejected before we get here, and anything left unvisited is
-      // appended so a device can never be dropped.
-      const byId = new Map(content.devices.map((d) => [d.id, d]));
-      const ordered: typeof content.devices = [];
-      const seen = new Set<string>();
-
-      const place = (device: (typeof content.devices)[number]) => {
-        if (seen.has(device.id)) return;
-        // Marked before the walk up, so a cycle stops here instead of looping.
-        seen.add(device.id);
-        const host = device.parentDeviceId
-          ? byId.get(device.parentDeviceId)
-          : undefined;
-        if (host) place(host);
-        ordered.push(device);
-      };
-
-      for (const device of content.devices) place(device);
+      // A host must exist before anything it carries, at any depth.
+      const ordered = orderByHost(content.devices);
       tx.insert(devices)
         .values(
           ordered.map((d) => ({

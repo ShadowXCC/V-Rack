@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { buildDemoLab, } from "@/lib/demo/demoLab";
-import { parseLabFile, serializeLab, labContentSchema } from "@/lib/lab/labFile";
+import {
+  orderByHost,
+  parseLabFile,
+  serializeLab,
+  labContentSchema,
+} from "@/lib/lab/labFile";
 import { labFromContent } from "@/lib/lab/hydrate";
 import { DEFAULT_PUBLIC_POLICY } from "@/lib/lab/policy";
 import { diffLabs } from "@/lib/lab/diff";
@@ -28,6 +33,70 @@ describe("lab file", () => {
     const result = parseLabFile(buildDemoLab());
     expect(result.ok).toBe(true);
     expect(result.file!.lab.devices.length).toBeGreaterThan(10);
+  });
+
+  it("rebuilds a three-level hosting chain through a round trip", () => {
+    // shelf > pi > HAT. The demo lab carries this arrangement precisely so
+    // the restore path exercises it, rather than only a single level.
+    const original = labContentSchema.parse(buildDemoLab().lab);
+    const lab = labFromContent(original, settings);
+    const parsed = parseLabFile(serializeLab(lab));
+    expect(parsed.ok).toBe(true);
+
+    const rebuilt = labFromContent(
+      labContentSchema.parse(parsed.file!.lab),
+      settings,
+    );
+    const rack = rebuilt.racks.find((r) => r.id === "r-main")!;
+    const shelf = rack.devices.find((d) => d.id === "d-shelf")!;
+    const pi = shelf.children.find((d) => d.id === "d-pi-1")!;
+
+    expect(pi.children.map((c) => c.id)).toContain("d-pi-hat");
+    expect(pi.children[0]!.mountStyle).toBe("attached");
+    // Nothing in the chain claims a unit except the shelf itself.
+    expect(pi.uStart).toBeNull();
+    expect(pi.children[0]!.uStart).toBeNull();
+  });
+
+  it("inserts a host before anything it carries, however the file is ordered", () => {
+    // There is no foreign key on parent_device_id, so a child written first
+    // succeeds silently rather than erroring — which is exactly why the order
+    // needs asserting rather than trusting.
+    const reversed = [
+      { id: "hat", parentDeviceId: "pi" },
+      { id: "pi", parentDeviceId: "shelf" },
+      { id: "shelf", parentDeviceId: null },
+      { id: "loose", parentDeviceId: null },
+    ];
+    const order = orderByHost(reversed).map((d) => d.id);
+
+    expect(order.indexOf("shelf")).toBeLessThan(order.indexOf("pi"));
+    expect(order.indexOf("pi")).toBeLessThan(order.indexOf("hat"));
+    expect(order).toHaveLength(reversed.length);
+  });
+
+  it("drops no device when the ordering meets a ring", () => {
+    const ring = [
+      { id: "a", parentDeviceId: "b" },
+      { id: "b", parentDeviceId: "a" },
+      { id: "c", parentDeviceId: null },
+    ];
+    expect(orderByHost(ring).map((d) => d.id).sort()).toEqual(["a", "b", "c"]);
+  });
+
+  it("rejects an imported file whose hosts form a ring", () => {
+    // Every device in a ring is unreachable from any root, so importing one
+    // would drop the hardware silently instead of failing.
+    const file = buildDemoLab();
+    const devices = file.lab.devices as { id: string; parentDeviceId?: string | null }[];
+    const a = devices.find((d) => d.id === "d-pi-1")!;
+    const b = devices.find((d) => d.id === "d-pi-hat")!;
+    a.parentDeviceId = b.id;
+    b.parentDeviceId = a.id;
+
+    const result = parseLabFile(file);
+    expect(result.ok).toBe(false);
+    expect(result.issues!.join(" ")).toMatch(/mounted on itself/);
   });
 
   it("survives a serialise / parse round trip without losing devices", () => {

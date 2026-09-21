@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
   addFaceAt,
+  attachDepth,
   buildOccupancy,
+  checkAttachment,
   checkPlacement,
   consumesUnits,
+  descendantIds,
   describeBlockers,
   findFreeRun,
   freeRunAt,
   hasRoomAt,
+  MAX_ATTACH_DEPTH,
   occupantsAt,
   railLabel,
   topOffsetToUStart,
@@ -319,6 +323,111 @@ describe("shelf children", () => {
     expect(consumesUnits(shelf)).toBe(true);
     expect(consumesUnits(pi)).toBe(false);
     expect(usedUnits([shelf, pi])).toBe(1);
+  });
+
+  it("do not claim units when they are bolted on rather than sat on", () => {
+    // A HAT on a Pi on a shelf. The whole stack rides on the shelf's one unit.
+    const shelf = device({ id: "shelf", typeSlug: "shelf", uStart: 5 });
+    const pi = device({
+      id: "pi",
+      typeSlug: "sbc",
+      parentDeviceId: "shelf",
+      mountStyle: "shelf",
+      uStart: null,
+    });
+    const hat = device({
+      id: "hat",
+      typeSlug: "expansion-board",
+      parentDeviceId: "pi",
+      mountStyle: "attached",
+      uStart: null,
+    });
+
+    expect(consumesUnits(hat)).toBe(false);
+    expect(usedUnits([shelf, pi, hat])).toBe(1);
+  });
+});
+
+describe("attachment rules", () => {
+  const shelf = { id: "shelf", parentDeviceId: null, typeSlug: "shelf" };
+  const pi = { id: "pi", parentDeviceId: "shelf", typeSlug: "sbc" };
+  const hat = { id: "hat", parentDeviceId: "pi", typeSlug: "expansion-board" };
+  const server = { id: "server", parentDeviceId: null, typeSlug: "server" };
+  const all = [shelf, pi, hat, server];
+
+  it("finds everything carried, at any depth", () => {
+    expect(descendantIds("shelf", all)).toEqual(new Set(["pi", "hat"]));
+    expect(descendantIds("hat", all)).toEqual(new Set());
+  });
+
+  it("counts how many hosts sit above a device", () => {
+    expect(attachDepth("shelf", all)).toBe(0);
+    expect(attachDepth("pi", all)).toBe(1);
+    expect(attachDepth("hat", all)).toBe(2);
+  });
+
+  it("terminates on data that already contains a loop", () => {
+    // Imported files are untrusted, so neither walk may rely on the shape.
+    const looped = [
+      { id: "a", parentDeviceId: "b", typeSlug: "sbc" },
+      { id: "b", parentDeviceId: "a", typeSlug: "sbc" },
+    ];
+    expect(descendantIds("a", looped)).toEqual(new Set(["a", "b"]));
+    expect(attachDepth("a", looped)).toBe(1);
+  });
+
+  it("allows a board on a board on a shelf", () => {
+    expect(checkAttachment({ id: "hat" }, "pi", all).ok).toBe(true);
+    expect(checkAttachment({ id: "pi" }, "shelf", all).ok).toBe(true);
+    // A device that does not exist yet has no row and still attaches.
+    expect(checkAttachment({ id: "" }, "pi", all).ok).toBe(true);
+  });
+
+  it("refuses a device mounted on itself", () => {
+    expect(checkAttachment({ id: "pi" }, "pi", all).problem).toBe("self");
+  });
+
+  it("refuses a host that is already carried by the device", () => {
+    // Attaching the shelf to the HAT it already carries would orphan the ring
+    // from every root and make all three vanish.
+    expect(checkAttachment({ id: "shelf" }, "hat", all).problem).toBe("cycle");
+  });
+
+  it("refuses a host that carries nothing", () => {
+    expect(checkAttachment({ id: "pi" }, "server", all).problem).toBe("not-a-host");
+    expect(checkAttachment({ id: "pi" }, "missing", all).problem).toBe("not-a-host");
+  });
+
+  it("refuses a stack deeper than anything can draw", () => {
+    // shelf > pi > hat puts a second stacked board right at the cap, and
+    // anything on top of that over it.
+    const stacked = [
+      ...all,
+      { id: "hat2", parentDeviceId: "hat", typeSlug: "expansion-board" },
+    ];
+    const loose = { id: "loose", parentDeviceId: null, typeSlug: "expansion-board" };
+
+    expect(checkAttachment({ id: "hat2" }, "hat", stacked).ok).toBe(true);
+    expect(attachDepth("hat2", stacked)).toBe(MAX_ATTACH_DEPTH);
+    expect(checkAttachment(loose, "hat2", [...stacked, loose]).problem).toBe("too-deep");
+  });
+
+  it("counts what the device already carries towards the depth", () => {
+    // Moving a whole shelf onto a Pi would push its own children past the cap,
+    // even though the shelf itself would only be two deep.
+    expect(checkAttachment({ id: "shelf" }, "pi", all).problem).toBe("cycle");
+
+    const detached = [
+      { id: "tray", parentDeviceId: null, typeSlug: "shelf" },
+      { id: "board", parentDeviceId: "tray", typeSlug: "sbc" },
+      { id: "top", parentDeviceId: "board", typeSlug: "expansion-board" },
+      ...all,
+    ];
+    expect(checkAttachment({ id: "tray" }, "hat", detached).problem).toBe("too-deep");
+  });
+
+  it("always allows detaching", () => {
+    expect(checkAttachment({ id: "hat" }, null, all).ok).toBe(true);
   });
 
   it("counts a tower bolted into a rack, because mounting decides, not type", () => {

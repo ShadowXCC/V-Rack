@@ -77,6 +77,21 @@ describe("public masking", () => {
     }
   });
 
+  it("drops a private board attached to a public host", () => {
+    // The children filter is otherwise only exercised one level down, where a
+    // shelf holds its devices. A HAT sits a level below that.
+    const content = structuredClone(demo);
+    const hat = content.devices.find((d) => d.id === "d-pi-hat")!;
+    hat.isPublic = false;
+
+    const masked = publicLab(labFromContent(content, settingsWith()));
+    const payload = JSON.stringify(masked);
+
+    expect(payload).not.toContain(hat.name);
+    // The Pi carrying it is public and has to survive.
+    expect(payload).toContain("pi-dns");
+  });
+
   it("hides a whole rack's contents when the rack is private", () => {
     const content = structuredClone(demo);
     content.racks.find((r) => r.id === "r-main")!.isPublic = false;

@@ -237,9 +237,14 @@ export const devices = sqliteTable(
     id: text("id").primaryKey(),
     rackId: text("rack_id").references(() => racks.id, { onDelete: "cascade" }),
     /**
-     * Set when this device sits on a shelf. Children of a shelf are drawn on
-     * its surface and are skipped by rack-unit collision checks, because a Pi
-     * on a shelf does not consume a U of its own.
+     * Set when another device carries this one — a shelf it sits on, or a
+     * board it is bolted to. Either way it is skipped by rack-unit collision
+     * checks, because a Pi on a shelf and a HAT on the Pi consume no units of
+     * their own. The host's type decides which of the two it is; see
+     * `hosting` in lib/specs/deviceTypes.ts.
+     *
+     * Deliberately not a foreign key: deleting a host detaches what it was
+     * carrying rather than deleting it, which `deleteDevice` does explicitly.
      */
     parentDeviceId: text("parent_device_id"),
     /** Slug of the bundled catalogue model this was created from, if any. */
@@ -497,9 +502,9 @@ export const devicesRelations = relations(devices, ({ one, many }) => ({
   parent: one(devices, {
     fields: [devices.parentDeviceId],
     references: [devices.id],
-    relationName: "shelfChildren",
+    relationName: "hostedDevices",
   }),
-  children: many(devices, { relationName: "shelfChildren" }),
+  children: many(devices, { relationName: "hostedDevices" }),
   image: one(media, { fields: [devices.imageId], references: [media.id] }),
   ports: many(ports),
   workloads: many(workloads),

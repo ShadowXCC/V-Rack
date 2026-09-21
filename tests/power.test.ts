@@ -200,4 +200,92 @@ describe("power budget", () => {
     expect(report.monthlyKwh).toBeCloseTo(73.06, 1);
     expect(report.monthlyCost).toBeCloseTo(14.61, 1);
   });
+
+  it("bills an attached board to its host's rack, not to \"unracked\"", () => {
+    // A HAT draws real watts. It has no unit and no power cable of its own,
+    // so it has to arrive in the total through its host.
+    const content = labWith([200]);
+    content.devices.push({
+      id: "hat",
+      rackId: "r1",
+      parentDeviceId: "s0",
+      typeSlug: "expansion-board",
+      name: "PoE HAT",
+      vendor: "",
+      model: "",
+      mountStyle: "attached",
+      uStart: null,
+      uHeight: 0,
+      face: "both",
+      widthFraction: "full",
+      sortOrder: 99,
+      powerIdleW: 2,
+      powerMaxW: 6,
+      hostname: "",
+      primaryIp: "",
+      macAddress: "",
+      managementUrl: "",
+      serialNumber: "",
+      assetTag: "",
+      firmwareVersion: "",
+      status: "active",
+      notesMarkdown: "",
+      privateNotes: "",
+      isPublic: true,
+      specs: { kind: "compute" },
+    });
+
+    const report = computePower(labFromContent(content, settings));
+
+    // 100W idle on the server, plus the board's 2W.
+    expect(report.idleW).toBe(102);
+    expect(report.maxW).toBe(206);
+    expect(report.perRack.r1!.idleW).toBe(102);
+    expect(report.perRack.unracked).toBeUndefined();
+  });
+
+  it("does not nag about an attached board having no power cable", () => {
+    // A HAT draws through the board it is bolted to. It can never have a cable
+    // of its own, so flagging it would be a warning nobody could ever clear.
+    const content = labWith([200]);
+    content.devices.push({
+      id: "hat",
+      rackId: "r1",
+      parentDeviceId: "s0",
+      typeSlug: "expansion-board",
+      name: "PoE HAT",
+      vendor: "",
+      model: "",
+      mountStyle: "attached",
+      uStart: null,
+      uHeight: 0,
+      face: "both",
+      widthFraction: "full",
+      sortOrder: 99,
+      powerIdleW: 2,
+      powerMaxW: 6,
+      hostname: "",
+      primaryIp: "",
+      macAddress: "",
+      managementUrl: "",
+      serialNumber: "",
+      assetTag: "",
+      firmwareVersion: "",
+      status: "active",
+      notesMarkdown: "",
+      privateNotes: "",
+      isPublic: true,
+      specs: { kind: "compute" },
+    });
+
+    const report = computePower(labFromContent(content, settings));
+    expect(report.unpoweredDeviceIds).not.toContain("hat");
+
+    // A device merely sitting on a shelf does have its own brick, so it keeps
+    // being flagged until that brick is documented.
+    const shelved = structuredClone(content);
+    shelved.devices.find((d) => d.id === "hat")!.mountStyle = "shelf";
+    const shelfReport = computePower(labFromContent(shelved, settings));
+    expect(shelfReport.unpoweredDeviceIds).toContain("hat");
+  });
 });

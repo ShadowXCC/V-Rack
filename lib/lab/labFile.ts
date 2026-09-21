@@ -403,6 +403,34 @@ export function parseLabFile(input: unknown): ParseResult {
  * halfway through the restore.
  */
 /**
+ * Devices ordered so that a host always precedes anything it carries.
+ *
+ * Chains run deeper than one level — a HAT on a Pi on a shelf — so this is a
+ * real topological walk rather than a split into "parented" and "not".
+ * Cycles are rejected before an import gets here; should one reach this anyway
+ * it terminates rather than looping, and no device is ever dropped.
+ */
+export function orderByHost<T extends { id: string; parentDeviceId?: string | null }>(
+  all: T[],
+): T[] {
+  const byId = new Map(all.map((device) => [device.id, device]));
+  const ordered: T[] = [];
+  const seen = new Set<string>();
+
+  const place = (device: T) => {
+    if (seen.has(device.id)) return;
+    // Marked before the walk up, so a loop stops here instead of recurring.
+    seen.add(device.id);
+    const host = device.parentDeviceId ? byId.get(device.parentDeviceId) : undefined;
+    if (host) place(host);
+    ordered.push(device);
+  };
+
+  for (const device of all) place(device);
+  return ordered;
+}
+
+/**
  * Devices whose chain of hosts loops back on itself.
  *
  * Walks up from each device with a step budget rather than recursing, so a
