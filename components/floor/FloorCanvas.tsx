@@ -264,19 +264,26 @@ export function FloorCanvas({
             )}
             style={{ minWidth: "100%" }}
           >
-            {lab.racks.map((rack) => (
-              <RackView
-                key={rack.id}
-                rack={rack}
-                face={face}
-                uPx={uPx}
-                selectedId={selection?.id ?? null}
-                highlightedIds={highlightedIds}
-                dimOthers={Boolean(selectedDevice)}
-                onSelectDevice={selectDevice}
-                onSelectRack={selectRack}
-              />
-            ))}
+            {/* A rack's top is drawn on the rack it belongs to, so it is
+                handed over rather than laid out as a container of its own. */}
+            {lab.racks
+              .filter((rack) => rack.sitsOnRackId == null)
+              .map((rack) => (
+                <RackView
+                  key={rack.id}
+                  rack={rack}
+                  topLocation={
+                    lab.racks.find((r) => r.sitsOnRackId === rack.id) ?? null
+                  }
+                  face={face}
+                  uPx={uPx}
+                  selectedId={selection?.id ?? null}
+                  highlightedIds={highlightedIds}
+                  dimOthers={Boolean(selectedDevice)}
+                  onSelectDevice={selectDevice}
+                  onSelectRack={selectRack}
+                />
+              ))}
 
             <LooseDeviceGroup
               devices={lab.looseDevices}

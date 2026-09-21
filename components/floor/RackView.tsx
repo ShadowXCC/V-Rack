@@ -13,6 +13,14 @@ import { isCompact, rackGeometry, surfaceWidthPx } from "./geometry";
 
 export interface RackViewProps {
   rack: LabRack;
+  /**
+   * The "top of rack" location resting on this rack, if it has one.
+   *
+   * Its contents are stood on the rack rather than mounted in it, so they are
+   * drawn on the lid and claim no units. It is a container in its own right —
+   * it just has nowhere to be except here.
+   */
+  topLocation?: LabRack | null;
   face: "front" | "rear";
   uPx: number;
   selectedId: string | null;
@@ -33,10 +41,66 @@ export function RackView(props: RackViewProps) {
   return (
     <div className="flex flex-col items-center gap-2 shrink-0">
       <RackHeader {...props} />
+      {layout === "u" && props.topLocation && (
+        <RackTopBand {...props} top={props.topLocation} />
+      )}
       {layout === "u" && <UnitRack {...props} />}
       {layout === "surface" && <SurfaceRack {...props} />}
       {layout === "list" && <CloudRack {...props} />}
       <RackFooter rack={props.rack} />
+    </div>
+  );
+}
+
+/**
+ * What is standing on top of a rack.
+ *
+ * Drawn as a shallow band resting on the frame, aligned to the rack body so it
+ * reads as sitting on it rather than floating above. Nothing here claims a
+ * unit, which is the whole reason it is a location and not a mount style —
+ * the rack's capacity is untouched by whatever ends up on the lid.
+ */
+function RackTopBand({
+  rack,
+  top,
+  face,
+  uPx,
+  selectedId,
+  dimOthers,
+  onSelectDevice,
+  onSelectRack,
+}: RackViewProps & { top: LabRack }) {
+  if (top.devices.length === 0) return null;
+
+  const geo = rackGeometry(rack, uPx);
+  const showNumbers = uPx >= 16;
+  const gutterPx = showNumbers ? Math.max(14, uPx * 0.7) : 0;
+
+  return (
+    <div className="flex items-stretch" style={{ paddingLeft: gutterPx }}>
+      <div
+        className="flex items-end justify-center gap-1 rounded-t-md px-1 pt-1"
+        style={{ width: geo.totalWidthPx, minHeight: uPx * 1.4 }}
+      >
+        {top.devices.map((device) => (
+          <SurfaceDevice
+            key={device.id}
+            device={device}
+            face={face}
+            uPx={uPx}
+            selected={selectedId === device.id}
+            dimmed={dimOthers && selectedId !== device.id}
+            onSelect={onSelectDevice}
+          />
+        ))}
+      </div>
+      {/* The band is the location, so it has to be selectable as one. */}
+      <button
+        type="button"
+        onClick={() => onSelectRack(top.id)}
+        aria-label={`${top.name}, ${top.devices.length} on it`}
+        className="sr-only"
+      />
     </div>
   );
 }
@@ -113,9 +177,11 @@ function UnitRack({
 
   // Devices are ordered by position so tabbing walks the rack top to bottom
   // rather than in whatever order the rows came back from the database.
-  const ordered = [...rack.devices].sort(
-    (a, b) => (b.uStart ?? 0) - (a.uStart ?? 0),
-  );
+  // Only what is on the rails: anything else in this rack has no position to
+  // be drawn at, and is reachable through the editor's unplaced list.
+  const ordered = rack.devices
+    .filter((d) => d.mountStyle === "rackmount" && d.uStart != null)
+    .sort((a, b) => (b.uStart ?? 0) - (a.uStart ?? 0));
 
   return (
     <div
@@ -178,6 +244,7 @@ function UnitRack({
               face={face}
               uPx={uPx}
               selected={selectedId === device.id}
+              selectedId={selectedId}
               highlighted={highlightedIds?.has(device.id)}
               dimmed={
                 dimOthers &&

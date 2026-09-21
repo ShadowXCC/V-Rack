@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { canHostChildren, deviceType } from "@/lib/specs/deviceTypes";
+import { canHostChildren, deviceType, hostingOf } from "@/lib/specs/deviceTypes";
 import { asWidthFraction } from "@/lib/specs/deviceTypes";
 import {
   buildOccupancy,
@@ -15,7 +15,7 @@ import {
 import { useRackDrag } from "@/lib/editor/useRackDrag";
 import type { LabRack } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
-import { AttachedBadge } from "@/components/floor/DeviceSlot";
+import { AttachedBadge, ShelfContents } from "@/components/floor/DeviceSlot";
 import { Faceplate } from "@/components/floor/Faceplate";
 import { rackGeometry } from "@/components/floor/geometry";
 import { Icon } from "@/components/ui/Icon";
@@ -88,7 +88,7 @@ export function EditableRack({
   // catalogue entry has been picked.
   const occupancy = React.useMemo(
     () => buildOccupancy(rack, rack.devices),
-    [rack.devices],
+    [rack],
   );
   const isFree = (uStart: number) => hasRoomAt(occupancy, uStart);
 
@@ -262,9 +262,11 @@ export function EditableRack({
                 const top = uStartToTopOffset(rack, device.uStart!, device.uHeight);
                 const handlers = dragHandlers(device);
 
+                const hosting = hostingOf(device.typeSlug);
+
                 return (
+                  <React.Fragment key={device.id}>
                   <button
-                    key={device.id}
                     type="button"
                     data-device-id={device.id}
                     onClick={() => onSelect(device.id)}
@@ -333,6 +335,21 @@ export function EditableRack({
                       <Icon name="drag" size={10} className="text-ink-muted" />
                     </span>
                   </button>
+
+                  {/* What is standing on the shelf. Drawn here too, not just
+                      in the viewer: the editor is where someone finds out
+                      that the shelf is why a unit will not take anything. */}
+                  {hosting?.render === "band" && device.children.length > 0 && (
+                    <ShelfContents
+                      shelf={device}
+                      rack={rack}
+                      uPx={uPx}
+                      face={face}
+                      selectedId={selectedId}
+                      onSelect={onSelect}
+                    />
+                  )}
+                  </React.Fragment>
                 );
               })}
             </div>

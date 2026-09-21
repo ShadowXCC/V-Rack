@@ -126,10 +126,23 @@ for (const rel of jsonFiles(DEVICES_DIR)) {
       );
     }
 
-    // A rack-mounted type with no height would silently render as 1U; better to
-    // make the contributor state it.
+    // A rack server with no height would silently render as 1U; better to make
+    // the contributor state it. Deliberately not generalised to every
+    // `consumesU` type: a switch can be bolted to rails, but plenty of real
+    // switches are desktop boxes, and uHeight 0 is the honest answer for them.
+    // What they need on a shelf comes from the type's default instead.
+    const type = deviceType(model.typeSlug);
     if (model.uHeight === 0 && model.typeSlug === "server") {
       fail(rel, `"${model.slug}" is a server with uHeight 0`);
+    }
+
+    // Ports on something with nothing to plug into are unreachable in the
+    // editor, which hides the tab for these types.
+    if (model.ports.length > 0 && !type.hasPorts) {
+      fail(
+        rel,
+        `"${model.slug}" is a ${type.label.toLowerCase()}, which has no ports`,
+      );
     }
 
     if (

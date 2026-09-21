@@ -7,11 +7,13 @@ import {
   deleteDevice,
   moveDevice,
   saveDevice,
+  saveRack,
   setDeviceParent,
 } from "@/lib/actions/lab";
 import type { CatalogModel } from "@/lib/catalog/schema";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
 import { asWidthFraction, canHostChildren } from "@/lib/specs/deviceTypes";
+import { RACK_TOP_FORM_FACTOR } from "@/lib/specs/rackTypes";
 import {
   addFaceAt,
   buildOccupancy,
@@ -39,10 +41,19 @@ import { EditableRack } from "./EditableRack";
 
 export interface RackEditorProps {
   rack: LabRack;
+  /**
+   * The "top of rack" location resting on this rack, if it has one.
+   *
+   * Things stood on the lid are beside the rack's contents rather than in
+   * them, so they live in their own container and claim no units. It is edited
+   * from here because that is where someone is standing when they want to put
+   * a monitor on top.
+   */
+  topLocation?: LabRack | null;
   models: CatalogModel[];
 }
 
-export function RackEditor({ rack, models }: RackEditorProps) {
+export function RackEditor({ rack, topLocation, models }: RackEditorProps) {
   const router = useRouter();
 
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
@@ -56,23 +67,46 @@ export function RackEditor({ rack, models }: RackEditorProps) {
    * target has to be able to be either.
    */
   const [addTarget, setAddTarget] = React.useState<
-    { kind: "unit"; uStart: number } | { kind: "host"; deviceId: string } | null
+    | { kind: "unit"; uStart: number }
+    | { kind: "host"; deviceId: string }
+    | { kind: "rack-top" }
+    | null
   >(null);
   const addAtUnit = addTarget?.kind === "unit" ? addTarget.uStart : null;
 
-  const devices = React.useMemo(() => {
+  const flatten = React.useCallback((list: LabDevice[]) => {
     const flat: LabDevice[] = [];
-    const walk = (list: LabDevice[]) => {
-      for (const device of list) {
+    const walk = (items: LabDevice[]) => {
+      for (const device of items) {
         flat.push(device);
         walk(device.children);
       }
     };
-    walk(rack.devices);
+    walk(list);
     return flat;
-  }, [rack.devices]);
+  }, []);
 
-  const selected = devices.find((device) => device.id === selectedId) ?? null;
+  const devices = React.useMemo(
+    () => flatten(rack.devices),
+    [flatten, rack.devices],
+  );
+
+  // What is standing on the lid is edited from this page, but it belongs to
+  // the lid's own container — so it is kept separate from the rack's contents
+  // and only joined where the inspector needs to find whatever is selected.
+  const topDevices = React.useMemo(
+    () => (topLocation ? flatten(topLocation.devices) : []),
+    [flatten, topLocation],
+  );
+
+  const selected =
+    devices.find((device) => device.id === selectedId) ??
+    topDevices.find((device) => device.id === selectedId) ??
+    null;
+  /** Which container the selected device is actually in. */
+  const selectedContainer = topDevices.some((d) => d.id === selectedId)
+    ? topLocation!
+    : rack;
   const hosts = devices.filter((d) => canHostChildren(d.typeSlug));
   const addHost =
     addTarget?.kind === "host"
@@ -167,7 +201,12 @@ export function RackEditor({ rack, models }: RackEditorProps) {
     run(
       () =>
         addDeviceFromCatalog({
-          rackId: rack.id,
+          // The lid is a container of its own, so something put on top is
+          // added to it rather than to the rack.
+          rackId:
+            addTarget?.kind === "rack-top" && topLocation
+              ? topLocation.id
+              : rack.id,
           catalogModelId: model?.slug ?? null,
           typeSlug,
           uStart: addAtUnit,
@@ -180,8 +219,9 @@ export function RackEditor({ rack, models }: RackEditorProps) {
       (data) => {
         setSelectedId(data.id);
         setAddTarget(null);
-        // A device mounted on something was never looking for a unit.
-        if (!data.placed && addHost == null) {
+        // Neither a device mounted on something nor one stood on the lid was
+        // ever looking for a unit.
+        if (!data.placed && addHost == null && addTarget?.kind !== "rack-top") {
           setError(
             "Added, but there was no free run tall enough — set its position in the inspector.",
           );
@@ -191,11 +231,38 @@ export function RackEditor({ rack, models }: RackEditorProps) {
   }
 
   function handleSave(draft: DeviceDraft) {
-    run(() =>
-      saveDevice({
-        ...draft,
-        rackId: draft.rackId ?? rack.id,
-      }),
+    // Keeps whatever container the device is already in — saving a monitor
+    // that is standing on the lid must not quietly move it into the rack.
+    run(() => saveDevice({ ...draft, rackId: draft.rackId ?? rack.id }));
+  }
+
+  /**
+   * Arms the palette for the rack's lid, making one first if it has none.
+   *
+   * The lid is a container like any other, but nobody wants to go and create
+   * "Top of the main rack" by hand before they can put a monitor on it — so
+   * the first thing put up there brings it into existence.
+   */
+  function armRackTop() {
+    if (topLocation) {
+      setAddTarget({ kind: "rack-top" });
+      return;
+    }
+    run(
+      () =>
+        saveRack({
+          name: `Top of ${rack.name}`,
+          formFactor: RACK_TOP_FORM_FACTOR,
+          sitsOnRackId: rack.id,
+          uHeight: 0,
+          uNumbering: rack.uNumbering,
+          holeType: "square",
+          mountingHardware: "none",
+          purposeMarkdown: "",
+          zoneId: rack.zoneId,
+          isPublic: rack.isPublic,
+        }),
+      () => setAddTarget({ kind: "rack-top" }),
     );
   }
 
@@ -275,6 +342,20 @@ export function RackEditor({ rack, models }: RackEditorProps) {
         </Notice>
       )}
 
+      {addTarget?.kind === "rack-top" && topLocation && (
+        <Notice tone="info">
+          Choose something from the catalogue to stand on {topLocation.name}. It
+          claims no rack units.
+          <button
+            type="button"
+            onClick={() => setAddTarget(null)}
+            className="ml-2 underline"
+          >
+            Cancel
+          </button>
+        </Notice>
+      )}
+
       {addHost != null && (
         <Notice tone="info">
           Choose something from the catalogue to mount on {addHost.name}.
@@ -335,6 +416,15 @@ export function RackEditor({ rack, models }: RackEditorProps) {
         </aside>
 
         <div className="rounded-lg border border-hairline bg-surface-0 p-4 overflow-auto order-1 lg:order-2 flex flex-col items-center gap-3">
+          <RackTopStrip
+            rackName={rack.name}
+            top={topLocation ?? null}
+            selectedId={selectedId}
+            disabled={pending}
+            onSelect={setSelectedId}
+            onAdd={armRackTop}
+          />
+
           <EditableRack
             rack={rack}
             face={face}
@@ -390,9 +480,9 @@ export function RackEditor({ rack, models }: RackEditorProps) {
             <DeviceInspector
               key={selected.id}
               device={selected}
-              rack={rack}
+              rack={selectedContainer}
               hosts={hosts}
-              allDevices={devices}
+              allDevices={[...devices, ...topDevices]}
               saving={pending}
               error={null}
               onSave={handleSave}
@@ -425,6 +515,84 @@ export function RackEditor({ rack, models }: RackEditorProps) {
             </div>
           )}
         </aside>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * What is standing on the rack's lid, drawn above the frame.
+ *
+ * Its own container, so nothing here claims a unit and none of it appears in
+ * the capacity readout. It is edited from the rack page because that is where
+ * someone is when they decide to put a monitor on top, but the devices belong
+ * to the location, not to the rack.
+ */
+function RackTopStrip({
+  rackName,
+  top,
+  selectedId,
+  disabled,
+  onSelect,
+  onAdd,
+}: {
+  rackName: string;
+  /** Null until something is put up there, which is what creates it. */
+  top: LabRack | null;
+  selectedId: string | null;
+  disabled?: boolean;
+  onSelect: (id: string) => void;
+  onAdd: () => void;
+}) {
+  return (
+    <div className="w-full max-w-md">
+      <div className="flex items-center gap-2 mb-1">
+        <span className="text-[10px] uppercase tracking-wide text-ink-muted">
+          {top?.name ?? `Top of ${rackName}`}
+        </span>
+        <button
+          type="button"
+          onClick={onAdd}
+          disabled={disabled}
+          className="text-[11px] text-ink-muted hover:text-accent transition-colors inline-flex items-center gap-0.5 disabled:opacity-50"
+        >
+          <Icon name="plus" size={10} />
+          Put something on top
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-end gap-1 rounded-t-md border border-b-0 border-dashed border-hairline bg-surface-1/40 p-1.5 min-h-10">
+        {!top || top.devices.length === 0 ? (
+          <span className="text-[11px] text-ink-muted px-1">
+            Nothing on top of the rack.
+          </span>
+        ) : (
+          top.devices.map((device) => (
+            <button
+              key={device.id}
+              type="button"
+              data-device-id={device.id}
+              onClick={() => onSelect(device.id)}
+              aria-pressed={selectedId === device.id}
+              aria-label={`${device.name}, on ${top!.name}`}
+              className={cn(
+                "inline-flex items-center gap-1 rounded border px-1.5 py-1 transition-colors",
+                selectedId === device.id
+                  ? "border-accent bg-accent/5"
+                  : "border-hairline bg-surface-2/60 hover:border-accent/50",
+              )}
+            >
+              <Icon
+                name={iconForDeviceType(device.typeSlug)}
+                size={12}
+                className="text-ink-muted"
+              />
+              <span className="text-[11px] text-ink truncate max-w-28">
+                {device.name}
+              </span>
+            </button>
+          ))
+        )}
       </div>
     </div>
   );

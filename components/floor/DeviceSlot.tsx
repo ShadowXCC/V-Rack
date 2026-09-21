@@ -25,6 +25,8 @@ export interface DeviceSlotProps {
   face: "front" | "rear";
   uPx: number;
   selected: boolean;
+  /** The whole selection, so a child on the shelf can be highlighted too. */
+  selectedId?: string | null;
   dimmed?: boolean;
   highlighted?: boolean;
   onSelect: (deviceId: string) => void;
@@ -38,6 +40,7 @@ export function DeviceSlot({
   face,
   uPx,
   selected,
+  selectedId,
   dimmed,
   highlighted,
   onSelect,
@@ -168,7 +171,7 @@ export function DeviceSlot({
           rack={rack}
           uPx={uPx}
           face={face}
-          selectedId={selected ? device.id : null}
+          selectedId={selectedId ?? (selected ? device.id : null)}
           onSelect={onSelect}
         />
       )}
@@ -235,7 +238,7 @@ function PortAnchors({ device }: { device: LabDevice }) {
   );
 }
 
-function ShelfContents({
+export function ShelfContents({
   shelf,
   rack,
   uPx,
@@ -254,13 +257,18 @@ function ShelfContents({
 
   const shelfTop = uStartToTopOffset(rack, shelf.uStart, shelf.uHeight);
   const bounds = widthBounds(shelf.widthFraction as WidthFraction);
-  // Occupy the unit above the shelf without claiming it in the occupancy map.
-  const bandHeight = uPx * 0.92;
+  // As tall as the tallest thing standing on it, which is exactly what the
+  // shelf has reserved in the occupancy map — so what is drawn here and what
+  // refuses a device up there are the same number.
+  const clearance = Math.max(1, ...shelf.children.map((c) => Math.max(1, c.uHeight)));
+  const bandHeight = clearance * uPx;
 
   return (
     <div
       className="absolute flex items-end gap-1 px-1 pointer-events-none"
       style={{
+        // Above the plate on screen in either numbering, because the offset
+        // comes from `uStartToTopOffset` rather than from the unit numbers.
         top: shelfTop * uPx - bandHeight,
         height: bandHeight,
         left: `${bounds.left}%`,
@@ -270,26 +278,29 @@ function ShelfContents({
       {shelf.children.map((child) => {
         const type = deviceType(child.typeSlug);
         const relation = hostingOf(shelf.typeSlug)?.relation ?? "on";
+        const childU = Math.max(1, child.uHeight);
         return (
           <button
             key={child.id}
             type="button"
             data-device-id={child.id}
             onClick={() => onSelect(child.id)}
-            aria-label={`${child.name} — ${type.label}, ${relation} ${shelf.name}${attachedSuffix(child)}`}
+            aria-label={`${child.name} — ${type.label}, ${childU}U ${relation} ${shelf.name}${attachedSuffix(child)}`}
             className={cn(
               "vr-chassis pointer-events-auto relative flex-1 min-w-0 rounded-[2px] overflow-hidden",
               "border border-dashed border-chassis-edge/30 transition-colors",
               "hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent",
               selectedId === child.id && "border-accent ring-2 ring-accent/40",
             )}
-            style={{ height: "82%" }}
-            title={`${child.name} (on ${shelf.name})`}
+            // Each to its own height, standing on the shelf rather than filling
+            // the band: a 1U Pi beside a 3U monitor should read as one.
+            style={{ height: childU * uPx - 2 }}
+            title={`${child.name} (${relation} ${shelf.name})`}
           >
             <Faceplate
               style={type.faceplate}
               typeSlug={child.typeSlug}
-              uHeight={1}
+              uHeight={childU}
               face={face}
               compact={uPx < 20}
             />

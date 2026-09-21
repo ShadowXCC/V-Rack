@@ -52,9 +52,11 @@ test("the server refuses a placement the client thought was free", async ({
   // decided what would fit, so the palette on screen is out of date.
   await page.goto("/admin/racks/r-main");
 
-  // U9 opens a five-unit run above the rack console, so a 2U server fits.
+  // U9 opens a four-unit run above the rack console, so a 2U server fits.
+  // (U9-U12: the equipment shelf at U13 claims U14 as well, for the gear
+  // standing on it.)
   await page.getByRole("button", { name: "Add a device at U9" }).click();
-  await expect(page.getByText(/5U free here/)).toBeVisible();
+  await expect(page.getByText(/4U free here/)).toBeVisible();
   await page.fill('input[aria-label="Search the hardware catalogue"]', "r730xd");
   const tooTall = page.getByRole("button", { name: /PowerEdge R730xd/ });
   await expect(tooTall).toBeEnabled();

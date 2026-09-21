@@ -4,8 +4,8 @@ import * as React from "react";
 import {
   DEVICE_TYPES,
   HOSTING,
-  MOUNT_STYLES,
   MOUNT_STYLE_LABELS,
+  SELECTABLE_MOUNT_STYLES,
   WIDTH_FRACTIONS,
   asWidthFraction,
   deviceType,
@@ -14,6 +14,7 @@ import {
   type WidthFraction,
 } from "@/lib/specs/deviceTypes";
 import { checkAttachment } from "@/lib/editor/occupancy";
+import { rackFormFactor } from "@/lib/specs/rackTypes";
 import { PORT_KINDS, POE_MODES } from "@/lib/specs/common";
 import { emptySpecs, type DeviceSpecs } from "@/lib/specs/schemas";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
@@ -183,6 +184,37 @@ export function DeviceInspector({
     [draft, device],
   );
 
+  /**
+   * Which tabs this device actually has.
+   *
+   * A blanking panel has nothing to plug in and nothing to run, so offering
+   * the tabs invites someone to document hardware that does not exist. They
+   * stay if there is already something recorded, though — hiding a tab over
+   * data that other views still draw would strand it somewhere unreachable.
+   */
+  const tabs = React.useMemo(() => {
+    const t = deviceType(draft.typeSlug);
+    const list: [Tab, string][] = [
+      ["details", "Details"],
+      ["specs", "Specs"],
+    ];
+    if (t.hasPorts || device.ports.length > 0) list.push(["ports", "Ports"]);
+    if (t.hasSoftware || device.workloads.length > 0) {
+      list.push(["software", "Software"]);
+    }
+    return list;
+  }, [draft.typeSlug, device.ports.length, device.workloads.length]);
+
+  // Changing the type can take the open tab away with it. Derived rather than
+  // corrected after the fact, so there is never a render showing a tab that is
+  // no longer on offer.
+  const activeTab = tabs.some(([value]) => value === tab) ? tab : "details";
+
+  const rackKind = rack ? rackFormFactor(rack.formFactor).kind : null;
+  const inRack = rackKind === "rack";
+  // Standing on something else, so its height is clearance rather than chassis.
+  const carried = draft.parentDeviceId != null;
+
   return (
     <div className="flex flex-col min-h-0 h-full">
       <header className="flex items-start gap-2 px-4 py-3 border-b border-hairline shrink-0">
@@ -206,23 +238,16 @@ export function DeviceInspector({
         className="flex border-b border-hairline shrink-0 overflow-x-auto"
         role="tablist"
       >
-        {(
-          [
-            ["details", "Details"],
-            ["specs", "Specs"],
-            ["ports", "Ports"],
-            ["software", "Software"],
-          ] as const
-        ).map(([value, label]) => (
+        {tabs.map(([value, label]) => (
           <button
             key={value}
             type="button"
             role="tab"
-            aria-selected={tab === value}
+            aria-selected={activeTab === value}
             onClick={() => setTab(value)}
             className={cn(
               "px-3 h-9 text-xs whitespace-nowrap border-b-2 -mb-px transition-colors",
-              tab === value
+              activeTab === value
                 ? "border-accent text-accent font-medium"
                 : "border-transparent text-ink-secondary hover:text-ink",
             )}
@@ -235,7 +260,7 @@ export function DeviceInspector({
       <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 flex flex-col gap-5">
         {error && <Notice tone="danger">{error}</Notice>}
 
-        {tab === "details" && (
+        {activeTab === "details" && (
           <>
             <FieldGroup title="Identity">
               <Field label="Name" htmlFor="d-name" required>
@@ -309,63 +334,88 @@ export function DeviceInspector({
             <FieldGroup
               title="Placement"
               description={
-                rack
-                  ? `In ${rack.name}. Drag it in the rack or set the unit here — both do the same thing.`
-                  : "This device is not in a rack."
+                !rack
+                  ? "This device is not in a rack or a location."
+                  : inRack
+                    ? `In ${rack.name}. Drag it in the rack or set the unit here — both do the same thing.`
+                    : `In ${rack.name}, which has no rack units — things in it are not mounted at a position.`
               }
             >
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Mounting" htmlFor="d-mount">
-                  <Select
-                    id="d-mount"
-                    value={draft.mountStyle}
-                    onChange={(e) =>
-                      set("mountStyle", e.target.value as MountStyle)
-                    }
+              {/* A location has no rails, so there is nothing to be fixed to
+                  and no unit to be at. Asking would only invite an answer
+                  that has to be thrown away. */}
+              {inRack && (
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="Mounting" htmlFor="d-mount">
+                    <Select
+                      id="d-mount"
+                      value={draft.mountStyle}
+                      onChange={(e) => {
+                        const style = e.target.value as MountStyle;
+                        // The three fields move together, so picking one sets
+                        // the others rather than leaving a combination that
+                        // the server will only reject later.
+                        setDraft((current) => ({
+                          ...current,
+                          mountStyle: style,
+                          uStart: style === "rackmount" ? current.uStart : null,
+                          parentDeviceId:
+                            style === "rackmount" ? null : current.parentDeviceId,
+                        }));
+                      }}
+                    >
+                      {SELECTABLE_MOUNT_STYLES.map((style) => (
+                        <option
+                          key={style}
+                          value={style}
+                          // Being carried is not a free choice: it is what
+                          // having a host means, so it follows the host rather
+                          // than being picked on its own.
+                          disabled={style !== "rackmount" && draft.parentDeviceId == null}
+                        >
+                          {MOUNT_STYLE_LABELS[style]}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field
+                    label="Lowest unit"
+                    htmlFor="d-ustart"
+                    hint={rack ? `1 to ${rack.uHeight}` : undefined}
                   >
-                    {MOUNT_STYLES.map((style) => (
-                      <option
-                        key={style}
-                        value={style}
-                        // "Attached" is not a free choice: it is what being
-                        // carried by a board means, so it follows the host
-                        // rather than being picked on its own.
-                        disabled={style === "attached" && draft.parentDeviceId == null}
-                      >
-                        {MOUNT_STYLE_LABELS[style]}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-                <Field
-                  label="Lowest unit"
-                  htmlFor="d-ustart"
-                  hint={rack ? `1 to ${rack.uHeight}` : undefined}
-                >
-                  <Input
-                    id="d-ustart"
-                    type="number"
-                    min={1}
-                    max={rack?.uHeight ?? 100}
-                    mono
-                    value={draft.uStart ?? ""}
-                    disabled={draft.mountStyle !== "rackmount"}
-                    onChange={(e) =>
-                      set(
-                        "uStart",
-                        e.target.value === "" ? null : Number(e.target.value),
-                      )
-                    }
-                  />
-                </Field>
-              </div>
+                    <Input
+                      id="d-ustart"
+                      type="number"
+                      min={1}
+                      max={rack?.uHeight ?? 100}
+                      mono
+                      value={draft.uStart ?? ""}
+                      disabled={draft.mountStyle !== "rackmount"}
+                      onChange={(e) =>
+                        set(
+                          "uStart",
+                          e.target.value === "" ? null : Number(e.target.value),
+                        )
+                      }
+                    />
+                  </Field>
+                </div>
+              )}
 
               <div className="grid grid-cols-3 gap-3">
-                <Field label="Height (U)" htmlFor="d-uheight">
+                <Field
+                  label={carried ? "Clearance (U)" : "Height (U)"}
+                  htmlFor="d-uheight"
+                  hint={
+                    carried
+                      ? "How much room it needs above whatever it stands on."
+                      : undefined
+                  }
+                >
                   <Input
                     id="d-uheight"
                     type="number"
-                    min={0}
+                    min={1}
                     max={60}
                     mono
                     value={draft.uHeight}
@@ -655,15 +705,24 @@ export function DeviceInspector({
           </>
         )}
 
-        {tab === "specs" && (
+        {activeTab === "specs" && (
           <SpecsForm
             specs={draft.specs}
             onChange={(specs) => set("specs", specs)}
           />
         )}
 
-        {tab === "ports" && (
+        {activeTab === "ports" && (
           <div className="flex flex-col gap-3">
+            {/* Only reachable at all because something is already recorded —
+                see `tabs`. Said out loud so the data can be cleaned up rather
+                than sitting there looking deliberate. */}
+            {!type.hasPorts && (
+              <Notice tone="warning">
+                A {type.label.toLowerCase()} has nothing to plug a cable into.
+                These ports are left over from an earlier edit or an import.
+              </Notice>
+            )}
             <p className="text-xs text-ink-muted leading-relaxed">
               {device.ports.length === 0
                 ? "No ports recorded. Ports are what cables connect to, so adding them is what makes the network view work."
@@ -698,8 +757,14 @@ export function DeviceInspector({
           </div>
         )}
 
-        {tab === "software" && (
+        {activeTab === "software" && (
           <div className="flex flex-col gap-3">
+            {!type.hasSoftware && (
+              <Notice tone="warning">
+                A {type.label.toLowerCase()} does not run software. This is
+                left over from an earlier edit or an import.
+              </Notice>
+            )}
             <p className="text-xs text-ink-muted leading-relaxed">
               The stack running on this machine — hypervisor, virtual machines,
               container runtime and the services on top. It nests as deep as it

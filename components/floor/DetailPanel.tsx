@@ -794,10 +794,13 @@ function RackDetails({
   return (
     <>
       <div className="flex flex-wrap gap-1.5">
-        <Badge tone={form.standard ? "accent" : "neutral"}>
-          {form.standard ? "Standard" : "Non-standard"}
+        {/* A rack has rails and a capacity; a location is somewhere things
+            are, with neither. Saying which up front stops the missing unit
+            count reading as an omission. */}
+        <Badge tone={form.kind === "rack" ? "accent" : "neutral"}>
+          {form.label}
         </Badge>
-        {form.layout === "u" && <Badge>{rack.uHeight}U</Badge>}
+        {form.kind === "rack" && <Badge>{rack.uHeight}U</Badge>}
         <Badge>{rack.devices.length} devices</Badge>
       </div>
 

@@ -5,6 +5,7 @@ import { catalogModels } from "@/lib/catalog";
 import { loadLab } from "@/lib/lab/query";
 import { rackFormFactor } from "@/lib/specs/rackTypes";
 import { Icon } from "@/components/ui/Icon";
+import { LocationEditor } from "@/components/editor/LocationEditor";
 import { RackEditor } from "@/components/editor/RackEditor";
 import { RackSettingsForm } from "./RackSettingsForm";
 
@@ -37,22 +38,53 @@ export default async function RackEditorPage({
     );
   }
 
+  // Devices that belong to no container at all. They have no row to be found
+  // by, so the id is a literal — the racks index links straight here.
+  if (id === "loose") {
+    return (
+      <>
+        <Breadcrumb label="Not in anything" />
+        <p className="text-sm text-ink-muted mb-4">
+          Hardware that is part of the lab but not in a rack or a location.
+          Give it one, or leave it here.
+        </p>
+        <LocationEditor
+          location={null}
+          devices={lab.looseDevices}
+          models={catalogModels()}
+        />
+      </>
+    );
+  }
+
   const rack = lab.racks.find((entry) => entry.id === id);
   if (!rack) notFound();
 
   const form = rackFormFactor(rack.formFactor);
+  const topLocation = lab.racks.find((r) => r.sitsOnRackId === rack.id) ?? null;
 
   return (
     <>
       <Breadcrumb label={rack.name} />
 
-      {form.layout === "u" ? (
-        <RackEditor rack={rack} models={catalogModels()} />
+      {form.kind === "rack" ? (
+        <RackEditor
+          rack={rack}
+          topLocation={topLocation}
+          models={catalogModels()}
+        />
       ) : (
-        <p className="text-sm text-ink-muted mb-6">
-          {form.label} racks have no rack units, so devices are managed as a
-          list rather than placed by position.
-        </p>
+        <>
+          <p className="text-sm text-ink-muted mb-4">
+            {form.label} has no rack units, so what is here is a list rather
+            than a set of positions.
+          </p>
+          <LocationEditor
+            location={rack}
+            devices={rack.devices}
+            models={catalogModels()}
+          />
+        </>
       )}
 
       <div className="mt-8 pt-6 border-t border-hairline">

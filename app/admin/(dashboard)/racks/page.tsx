@@ -5,7 +5,11 @@ import { db } from "@/db";
 import { racks } from "@/db/schema";
 import { loadLab } from "@/lib/lab/query";
 import { usedUnits } from "@/lib/editor/occupancy";
-import { rackFormFactor } from "@/lib/specs/rackTypes";
+import {
+  RACK_KINDS,
+  RACK_KIND_LABELS,
+  rackFormFactor,
+} from "@/lib/specs/rackTypes";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import {
@@ -46,10 +50,26 @@ export default async function RacksPage() {
           }
         />
       ) : (
+        // Split by kind: a rack has rails and a capacity, a location is just
+        // somewhere things are. Mixing them put "0/0U" on the cloud.
+        RACK_KINDS.filter((kind) =>
+          lab.racks.some((r) => rackFormFactor(r.formFactor).kind === kind),
+        ).map((kind) => (
+        <section key={kind} className="mb-6 last:mb-0">
+        <h2 className="text-xs uppercase tracking-wide text-ink-muted mb-2">
+          {RACK_KIND_LABELS[kind]}
+        </h2>
         <ul className="grid sm:grid-cols-2 gap-3">
-          {lab.racks.map((rack) => {
+          {lab.racks
+            .filter((r) => rackFormFactor(r.formFactor).kind === kind)
+            .map((rack) => {
             const form = rackFormFactor(rack.formFactor);
             const used = usedUnits(rack, rack.devices);
+            // A rack's lid belongs to the rack it sits on, so it is named for
+            // it rather than standing alone in the list.
+            const host = rack.sitsOnRackId
+              ? lab.racks.find((r) => r.id === rack.sitsOnRackId)
+              : null;
 
             return (
               <li key={rack.id}>
@@ -64,6 +84,7 @@ export default async function RacksPage() {
                       </h2>
                       <p className="text-[11px] text-ink-muted mt-0.5">
                         {form.label}
+                        {host ? ` · on ${host.name}` : ""}
                       </p>
                     </div>
                     {!rack.isPublic && (
@@ -78,7 +99,7 @@ export default async function RacksPage() {
 
                   <div className="flex flex-wrap gap-1.5 mt-3">
                     <Badge>{rack.devices.length} devices</Badge>
-                    {form.layout === "u" && rack.uHeight > 0 && (
+                    {form.kind === "rack" && rack.uHeight > 0 && (
                       <Badge
                         tone={used / rack.uHeight > 0.85 ? "warning" : "neutral"}
                       >
@@ -97,6 +118,8 @@ export default async function RacksPage() {
             );
           })}
         </ul>
+        </section>
+        ))
       )}
 
       {lab.looseDevices.length > 0 && (
@@ -105,7 +128,11 @@ export default async function RacksPage() {
             Not in a rack ({lab.looseDevices.length})
           </h2>
           <p className="text-xs text-ink-muted mb-3">
-            Freestanding gear — towers on the floor, things on a desk.
+            Part of the lab, but in no rack and no location.{" "}
+            <Link href="/admin/racks/loose" className="underline hover:text-accent">
+              Edit them
+            </Link>
+            .
           </p>
           <ul className="flex flex-wrap gap-2">
             {lab.looseDevices.map((device) => (

@@ -1,5 +1,5 @@
 import { catalogModel, expandPorts } from "@/lib/catalog";
-import { hostingOf } from "@/lib/specs/deviceTypes";
+import { deviceType, hostingOf } from "@/lib/specs/deviceTypes";
 import { DEFAULT_PUBLIC_POLICY } from "@/lib/lab/policy";
 import type { LabFile } from "@/lib/lab/labFile";
 import { LAB_FILE_VERSION } from "@/lib/lab/labFile";
@@ -86,7 +86,15 @@ function device(seed: DeviceSeed): string {
             // and the seeds that land there say so themselves.
             "rackmount"),
     uStart: seed.uStart ?? null,
-    uHeight: seed.uHeight ?? model?.uHeight ?? 1,
+    // `??` does not fall through on 0, and every catalogue entry for
+    // something that does not bolt to rails records 0 — so reading it that way
+    // gave a Pi no height at all. What it needs on a shelf is the type's own
+    // default. Same bug, same fix, as `addDeviceFromCatalog`.
+    uHeight:
+      seed.uHeight ??
+      ((model?.uHeight ?? 0) > 0
+        ? model!.uHeight
+        : deviceType(seed.typeSlug).defaultUHeight),
     face: seed.face ?? "both",
     widthFraction: seed.widthFraction ?? model?.widthFraction ?? "full",
     surfaceX: null,

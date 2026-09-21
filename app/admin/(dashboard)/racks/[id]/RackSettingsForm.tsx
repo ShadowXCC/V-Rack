@@ -9,7 +9,10 @@ import {
   HARDWARE_FOR_HOLE,
   MOUNTING_HARDWARE_LABELS,
   MOUNTING_HOLE_LABELS,
-  RACK_FORM_FACTORS,
+  RACK_FORM_FACTORS_BY_KIND,
+  RACK_KINDS,
+  RACK_KIND_LABELS,
+  RACK_TOP_FORM_FACTOR,
   rackFormFactor,
   type MountingHardware,
   type MountingHoleType,
@@ -49,6 +52,7 @@ export function RackSettingsForm({
     depthMm: rack?.depthMm ?? null,
     purposeMarkdown: rack?.purposeMarkdown ?? "",
     zoneId: rack?.zoneId ?? null,
+    sitsOnRackId: rack?.sitsOnRackId ?? null,
     imageId: rack?.imageId ?? null,
     isPublic: rack?.isPublic ?? true,
   }));
@@ -137,24 +141,26 @@ export function RackSettingsForm({
               value={draft.formFactor}
               onChange={(e) => changeFormFactor(e.target.value)}
             >
-              <optgroup label="Standard">
-                {Object.values(RACK_FORM_FACTORS)
-                  .filter((f) => f.standard)
-                  .map((f) => (
-                    <option key={f.slug} value={f.slug}>
-                      {f.label}
-                    </option>
-                  ))}
-              </optgroup>
-              <optgroup label="Non-standard">
-                {Object.values(RACK_FORM_FACTORS)
-                  .filter((f) => !f.standard)
-                  .map((f) => (
-                    <option key={f.slug} value={f.slug}>
-                      {f.label}
-                    </option>
-                  ))}
-              </optgroup>
+              {/* Racks first, then places that hold gear without being one.
+                  The difference decides whether anything in here has a
+                  mounting and a unit at all, so it is worth the heading. */}
+              {RACK_KINDS.map((kind) => (
+                <optgroup key={kind} label={RACK_KIND_LABELS[kind]}>
+                  {RACK_FORM_FACTORS_BY_KIND[kind]
+                    // A rack's lid is made from the rack page, where there is
+                    // a rack for it to sit on. On its own it means nothing.
+                    .filter(
+                      (f) =>
+                        f.slug !== RACK_TOP_FORM_FACTOR ||
+                        draft.formFactor === RACK_TOP_FORM_FACTOR,
+                    )
+                    .map((f) => (
+                      <option key={f.slug} value={f.slug}>
+                        {f.label}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
             </Select>
           </Field>
 
@@ -176,7 +182,7 @@ export function RackSettingsForm({
           )}
         </FieldGroup>
 
-        {form.layout === "u" && (
+        {form.kind === "rack" && (
           <FieldGroup
             title="Mounting"
             description="Drawn on the rails, so the rack looks like the one in your room."

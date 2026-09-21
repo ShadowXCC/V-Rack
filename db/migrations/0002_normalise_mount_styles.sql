@@ -34,6 +34,17 @@ UPDATE `devices`
 -- matters: each statement assumes the ones above it have run.
 UPDATE `devices` SET `mount_style` = 'shelf', `u_start` = NULL WHERE `parent_device_id` IS NOT NULL;
 --> statement-breakpoint
+-- Being carried by a board is not the same as standing on a shelf, and the
+-- difference is load-bearing: a HAT can never have a power cable of its own,
+-- so the power report stops asking for one only when it reads 'attached'.
+-- The host types are listed literally because that is what they were when
+-- this migration was written; a migration describes a moment, not the
+-- registry as it stands later.
+UPDATE `devices` SET `mount_style` = 'attached'
+ WHERE `parent_device_id` IN (
+   SELECT `id` FROM `devices` WHERE `type_slug` IN ('sbc', 'carrier-board', 'expansion-board')
+ );
+--> statement-breakpoint
 UPDATE `devices` SET `mount_style` = 'rackmount' WHERE `parent_device_id` IS NULL AND `u_start` IS NOT NULL;
 --> statement-breakpoint
 -- No host and no unit is the unplaced state, which the rack editor lists so

@@ -20,7 +20,12 @@ import {
   WIDTH_FRACTIONS,
   type MountStyle,
 } from "@/lib/specs/deviceTypes";
-import { RACK_FORM_FACTOR_SLUGS, rackFormFactor } from "@/lib/specs/rackTypes";
+import {
+  isRackKind,
+  RACK_FORM_FACTOR_SLUGS,
+  RACK_TOP_FORM_FACTOR,
+  rackFormFactor,
+} from "@/lib/specs/rackTypes";
 import {
   addFaceAt,
   buildOccupancy,
@@ -62,6 +67,8 @@ const rackInput = z.object({
   depthMm: z.number().positive().max(3000).nullable().optional(),
   purposeMarkdown: z.string().max(20000).default(""),
   zoneId: z.string().nullable().optional(),
+  /** Only for a rack's lid: the rack it rests on. */
+  sitsOnRackId: z.string().nullable().optional(),
   imageId: z.string().nullable().optional(),
   isPublic: z.boolean(),
 });
@@ -81,10 +88,43 @@ export const saveRack = adminAction(
       depthMm: input.depthMm ?? null,
       purposeMarkdown: input.purposeMarkdown,
       zoneId: input.zoneId ?? null,
+      sitsOnRackId: input.sitsOnRackId ?? null,
       imageId: input.imageId ?? null,
       isPublic: input.isPublic,
       updatedAt: new Date(),
     };
+
+    // A lid has to rest on exactly one real rack. Anything else — a lid with
+    // no rack, a rack claiming to sit on something, a lid on a lid — has no
+    // meaning and would either draw nowhere or draw twice.
+    if (input.sitsOnRackId) {
+      if (input.formFactor !== RACK_TOP_FORM_FACTOR) {
+        throw new Error("Only a rack top can sit on a rack.");
+      }
+      if (input.sitsOnRackId === input.id) {
+        throw new Error("A rack cannot sit on itself.");
+      }
+      const host = await db
+        .select()
+        .from(racks)
+        .where(eq(racks.id, input.sitsOnRackId))
+        .get();
+      if (!host) throw new Error("That rack no longer exists.");
+      if (!isRackKind(host.formFactor)) {
+        throw new Error(`${host.name} is not a rack, so nothing sits on top of it.`);
+      }
+
+      const taken = await db
+        .select({ id: racks.id })
+        .from(racks)
+        .where(eq(racks.sitsOnRackId, input.sitsOnRackId))
+        .all();
+      if (taken.some((r) => r.id !== id)) {
+        throw new Error(`${host.name} already has a top.`);
+      }
+    } else if (input.formFactor === RACK_TOP_FORM_FACTOR) {
+      throw new Error("A rack top has to say which rack it sits on.");
+    }
 
     if (input.id) {
       // Shrinking a rack past what is mounted in it would leave devices
@@ -178,20 +218,13 @@ export const reorderRacks = adminAction(
 /**
  * The placement guard every rack write shares.
  *
- * Adding, moving and editing a device all have to answer the same question, and
- * an add path that answered it differently is how two devices ended up sharing
- * a unit — so there is one implementation and all three go through it.
+ * Adding, moving, editing and attaching all have to answer the same question,
+ * and a path that answered it differently is how two devices ended up sharing
+ * a unit — so there is one implementation and all of them go through it.
  *
  * Throws on a bad placement; `adminAction` turns that into the error the editor
  * renders.
  */
-async function assertPlacement(
-  rackId: string,
-  candidate: PlacementCandidate,
-): Promise<void> {
-  const { rack, siblings } = await rackContents(rackId);
-  assertPlacementIn(rack, siblings, candidate);
-}
 
 /** The rack and everything already mounted in it — what placement reads. */
 async function rackContents(rackId: string) {

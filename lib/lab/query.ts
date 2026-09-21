@@ -13,6 +13,7 @@ import {
   zones,
 } from "@/db/schema";
 import { getSettings } from "@/lib/settings";
+import { hostingOf, normalizeMount } from "@/lib/specs/deviceTypes";
 import type {
   CableEndpoint,
   Lab,
@@ -74,13 +75,27 @@ export async function loadLab(): Promise<Lab> {
     }
   }
 
-  /* Devices nest exactly one level in practice (things on a shelf), but the
-     structure allows deeper without special-casing. */
+  /* Devices nest a level or two in practice — a Pi on a shelf, a HAT on the
+     Pi — but the structure allows deeper without special-casing. */
+  const typeById = new Map(deviceRows.map((d) => [d.id, d.typeSlug]));
+
   const deviceNodes = new Map<string, LabDevice>(
     deviceRows.map((d) => [
       d.id,
       {
         ...d,
+        // The three placement columns only mean anything together, and a row
+        // can predate the rules that tie them — written by an older version,
+        // or by a migration that could not know what each host was. Reading
+        // them through the normaliser costs nothing and means no view has to
+        // second-guess what it was handed. What being carried means comes
+        // from the host's type: a shelf holds, a board carries.
+        ...normalizeMount(
+          d,
+          d.parentDeviceId
+            ? hostingOf(typeById.get(d.parentDeviceId) ?? "")?.childMountStyle
+            : undefined,
+        ),
         ports: portsByDevice.get(d.id) ?? [],
         workloads: rootWorkloadsByDevice.get(d.id) ?? [],
         children: [],

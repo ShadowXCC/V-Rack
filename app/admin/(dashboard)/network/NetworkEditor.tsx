@@ -10,6 +10,7 @@ import {
   savePort,
   saveWorkload,
 } from "@/lib/actions/lab";
+import { deviceType } from "@/lib/specs/deviceTypes";
 import {
   CABLE_MEDIA,
   POE_MODES,
@@ -52,12 +53,54 @@ export function NetworkEditor({
   const router = useRouter();
   const [pending, startTransition] = React.useTransition();
   const [error, setError] = React.useState<string | null>(null);
+
+  /**
+   * Devices this page has anything to say about.
+   *
+   * A blanking panel has no ports and runs nothing, so it is not something you
+   * wire up or install software on. Anything that already has rows stays,
+   * though — hiding it would strand data the cable layer still draws.
+   */
+  const wirable = React.useMemo(
+    () =>
+      devices.filter((d) => {
+        const type = deviceType(d.typeSlug);
+        return (
+          type.hasPorts ||
+          type.hasSoftware ||
+          d.ports.length > 0 ||
+          d.workloads.length > 0
+        );
+      }),
+    [devices],
+  );
+
   const [deviceId, setDeviceId] = React.useState<string | null>(
-    initialDeviceId ?? devices[0]?.id ?? null,
+    // A `?device=` link can point at a shelf, and landing on one would show an
+    // editor with nothing in it and no way to tell why.
+    (initialDeviceId && wirable.some((d) => d.id === initialDeviceId)
+      ? initialDeviceId
+      : null) ??
+      wirable[0]?.id ??
+      null,
   );
   const [tab, setTab] = React.useState<Tab>(initialTab);
 
-  const device = devices.find((d) => d.id === deviceId) ?? null;
+  const device = wirable.find((d) => d.id === deviceId) ?? null;
+
+  // Likewise for `?tab=software` on something that does not run any.
+  const tabs = React.useMemo(() => {
+    if (!device) return [] as Tab[];
+    const type = deviceType(device.typeSlug);
+    const list: Tab[] = [];
+    if (type.hasPorts || device.ports.length > 0) list.push("ports", "cables");
+    if (type.hasSoftware || device.workloads.length > 0) list.push("software");
+    return list;
+  }, [device]);
+
+  // Derived, not corrected in an effect: a `?tab=software` link to something
+  // that runs none should never render that tab, not even once.
+  const activeTab = tabs.includes(tab) ? tab : (tabs[0] ?? tab);
   const rackName = (id: string | null) =>
     racks.find((r) => r.id === id)?.name ?? "Not racked";
 
@@ -99,7 +142,7 @@ export function NetworkEditor({
     <div className="grid lg:grid-cols-[15rem_1fr] gap-4">
       <aside className="rounded-lg border border-hairline bg-surface-1 p-2 max-h-[40rem] overflow-y-auto">
         <ul className="flex flex-col gap-0.5">
-          {devices.map((d) => {
+          {wirable.map((d) => {
             const netPorts = d.ports.filter((p) => isNetworkPortKind(p.kind));
             const free = netPorts.filter(
               (p) => !connectedPortIds.has(p.id),
@@ -158,16 +201,18 @@ export function NetworkEditor({
                   ["cables", "Cabling"],
                   ["software", `Software (${countWorkloads(device.workloads)})`],
                 ] as const
-              ).map(([value, label]) => (
+              )
+                .filter(([value]) => tabs.includes(value))
+                .map(([value, label]) => (
                 <button
                   key={value}
                   type="button"
                   role="tab"
-                  aria-selected={tab === value}
+                  aria-selected={activeTab === value}
                   onClick={() => setTab(value)}
                   className={cn(
                     "px-3 h-9 text-xs border-b-2 -mb-px transition-colors",
-                    tab === value
+                    activeTab === value
                       ? "border-accent text-accent font-medium"
                       : "border-transparent text-ink-secondary hover:text-ink",
                   )}
@@ -177,7 +222,7 @@ export function NetworkEditor({
               ))}
             </nav>
 
-            {tab === "ports" && (
+            {activeTab === "ports" && (
               <PortsTab
                 device={device}
                 connectedPortIds={connectedPortIds}
@@ -187,7 +232,7 @@ export function NetworkEditor({
               />
             )}
 
-            {tab === "cables" && (
+            {activeTab === "cables" && (
               <CablesTab
                 device={device}
                 devices={devices}
@@ -200,7 +245,7 @@ export function NetworkEditor({
               />
             )}
 
-            {tab === "software" && (
+            {activeTab === "software" && (
               <SoftwareTab
                 device={device}
                 pending={pending}
