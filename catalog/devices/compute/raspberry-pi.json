@@ -299,9 +299,10 @@
     {
       "slug": "raspberry-pi-cm5",
       "vendor": "Raspberry Pi",
-      "model": "Compute Module 5 (8GB / 32GB eMMC)",
+      "model": "Compute Module 5 (8GB / 32GB eMMC, wireless)",
       "aliases": [
-        "CM5"
+        "CM5",
+        "CM5108032"
       ],
       "typeSlug": "compute-module",
       "uHeight": 0,
@@ -337,6 +338,1357 @@
             "medium": "flash",
             "count": 1,
             "capacityTb": 0.032
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-2gb-lite",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 Lite (2GB, no eMMC, wireless)",
+      "aliases": [
+        "CM5",
+        "CM5 Lite",
+        "CM5102000"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "Lite means no onboard eMMC: it boots from the carrier board's microSD slot instead.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 2,
+            "speedMts": 4267
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-2gb-16gb",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (2GB / 16GB eMMC, wireless)",
+      "aliases": [
+        "CM5",
+        "CM5102016"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 2,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.016
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-2gb-32gb",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (2GB / 32GB eMMC, wireless)",
+      "aliases": [
+        "CM5",
+        "CM5102032"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 2,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.032
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-2gb-64gb",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (2GB / 64GB eMMC, wireless)",
+      "aliases": [
+        "CM5",
+        "CM5102064"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 2,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.064
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-4gb-lite",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 Lite (4GB, no eMMC, wireless)",
+      "aliases": [
+        "CM5",
+        "CM5 Lite",
+        "CM5104000"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "Lite means no onboard eMMC: it boots from the carrier board's microSD slot instead.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 4,
+            "speedMts": 4267
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-4gb-16gb",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (4GB / 16GB eMMC, wireless)",
+      "aliases": [
+        "CM5",
+        "CM5104016"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 4,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.016
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-4gb-32gb",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (4GB / 32GB eMMC, wireless)",
+      "aliases": [
+        "CM5",
+        "CM5104032"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 4,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.032
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-4gb-64gb",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (4GB / 64GB eMMC, wireless)",
+      "aliases": [
+        "CM5",
+        "CM5104064"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 4,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.064
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-8gb-lite",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 Lite (8GB, no eMMC, wireless)",
+      "aliases": [
+        "CM5",
+        "CM5 Lite",
+        "CM5108000"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "Lite means no onboard eMMC: it boots from the carrier board's microSD slot instead.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 8,
+            "speedMts": 4267
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-8gb-16gb",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (8GB / 16GB eMMC, wireless)",
+      "aliases": [
+        "CM5",
+        "CM5108016"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 8,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.016
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-8gb-64gb",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (8GB / 64GB eMMC, wireless)",
+      "aliases": [
+        "CM5",
+        "CM5108064"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 8,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.064
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-16gb-lite",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 Lite (16GB, no eMMC, wireless)",
+      "aliases": [
+        "CM5",
+        "CM5 Lite",
+        "CM5116000"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "Lite means no onboard eMMC: it boots from the carrier board's microSD slot instead.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 16,
+            "speedMts": 4267
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-16gb-16gb",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (16GB / 16GB eMMC, wireless)",
+      "aliases": [
+        "CM5",
+        "CM5116016"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 16,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.016
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-16gb-32gb",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (16GB / 32GB eMMC, wireless)",
+      "aliases": [
+        "CM5",
+        "CM5116032"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 16,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.032
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-16gb-64gb",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (16GB / 64GB eMMC, wireless)",
+      "aliases": [
+        "CM5",
+        "CM5116064"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 16,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.064
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-2gb-lite-no-wireless",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 Lite (2GB, no eMMC, no wireless)",
+      "aliases": [
+        "CM5",
+        "CM5 Lite",
+        "CM5002000"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "Lite means no onboard eMMC: it boots from the carrier board's microSD slot instead. No onboard radio. Wi-Fi and Bluetooth have to come from the carrier board or USB.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 2,
+            "speedMts": 4267
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-2gb-16gb-no-wireless",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (2GB / 16GB eMMC, no wireless)",
+      "aliases": [
+        "CM5",
+        "CM5002016"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "No onboard radio. Wi-Fi and Bluetooth have to come from the carrier board or USB.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 2,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.016
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-2gb-32gb-no-wireless",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (2GB / 32GB eMMC, no wireless)",
+      "aliases": [
+        "CM5",
+        "CM5002032"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "No onboard radio. Wi-Fi and Bluetooth have to come from the carrier board or USB.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 2,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.032
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-2gb-64gb-no-wireless",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (2GB / 64GB eMMC, no wireless)",
+      "aliases": [
+        "CM5",
+        "CM5002064"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "No onboard radio. Wi-Fi and Bluetooth have to come from the carrier board or USB.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 2,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.064
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-4gb-lite-no-wireless",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 Lite (4GB, no eMMC, no wireless)",
+      "aliases": [
+        "CM5",
+        "CM5 Lite",
+        "CM5004000"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "Lite means no onboard eMMC: it boots from the carrier board's microSD slot instead. No onboard radio. Wi-Fi and Bluetooth have to come from the carrier board or USB.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 4,
+            "speedMts": 4267
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-4gb-16gb-no-wireless",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (4GB / 16GB eMMC, no wireless)",
+      "aliases": [
+        "CM5",
+        "CM5004016"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "No onboard radio. Wi-Fi and Bluetooth have to come from the carrier board or USB.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 4,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.016
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-4gb-32gb-no-wireless",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (4GB / 32GB eMMC, no wireless)",
+      "aliases": [
+        "CM5",
+        "CM5004032"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "No onboard radio. Wi-Fi and Bluetooth have to come from the carrier board or USB.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 4,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.032
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-4gb-64gb-no-wireless",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (4GB / 64GB eMMC, no wireless)",
+      "aliases": [
+        "CM5",
+        "CM5004064"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "No onboard radio. Wi-Fi and Bluetooth have to come from the carrier board or USB.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 4,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.064
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-8gb-lite-no-wireless",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 Lite (8GB, no eMMC, no wireless)",
+      "aliases": [
+        "CM5",
+        "CM5 Lite",
+        "CM5008000"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "Lite means no onboard eMMC: it boots from the carrier board's microSD slot instead. No onboard radio. Wi-Fi and Bluetooth have to come from the carrier board or USB.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 8,
+            "speedMts": 4267
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-8gb-16gb-no-wireless",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (8GB / 16GB eMMC, no wireless)",
+      "aliases": [
+        "CM5",
+        "CM5008016"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "No onboard radio. Wi-Fi and Bluetooth have to come from the carrier board or USB.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 8,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.016
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-8gb-32gb-no-wireless",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (8GB / 32GB eMMC, no wireless)",
+      "aliases": [
+        "CM5",
+        "CM5008032"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "No onboard radio. Wi-Fi and Bluetooth have to come from the carrier board or USB.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 8,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.032
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-8gb-64gb-no-wireless",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (8GB / 64GB eMMC, no wireless)",
+      "aliases": [
+        "CM5",
+        "CM5008064"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "No onboard radio. Wi-Fi and Bluetooth have to come from the carrier board or USB.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 8,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.064
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-16gb-lite-no-wireless",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 Lite (16GB, no eMMC, no wireless)",
+      "aliases": [
+        "CM5",
+        "CM5 Lite",
+        "CM5016000"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "Lite means no onboard eMMC: it boots from the carrier board's microSD slot instead. No onboard radio. Wi-Fi and Bluetooth have to come from the carrier board or USB.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 16,
+            "speedMts": 4267
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-16gb-16gb-no-wireless",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (16GB / 16GB eMMC, no wireless)",
+      "aliases": [
+        "CM5",
+        "CM5016016"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "No onboard radio. Wi-Fi and Bluetooth have to come from the carrier board or USB.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 16,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.016
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-16gb-32gb-no-wireless",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (16GB / 32GB eMMC, no wireless)",
+      "aliases": [
+        "CM5",
+        "CM5016032"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "No onboard radio. Wi-Fi and Bluetooth have to come from the carrier board or USB.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 16,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.032
+          }
+        ]
+      }
+    },
+    {
+      "slug": "raspberry-pi-cm5-16gb-64gb-no-wireless",
+      "vendor": "Raspberry Pi",
+      "model": "Compute Module 5 (16GB / 64GB eMMC, no wireless)",
+      "aliases": [
+        "CM5",
+        "CM5016064"
+      ],
+      "typeSlug": "compute-module",
+      "uHeight": 0,
+      "depthMm": 55,
+      "powerIdleW": 3,
+      "powerMaxW": 12,
+      "releaseYear": 2024,
+      "sourceUrl": "https://www.raspberrypi.com/products/compute-module-5/",
+      "notes": "No onboard radio. Wi-Fi and Bluetooth have to come from the carrier board or USB.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": {
+          "brand": "Broadcom",
+          "name": "BCM2712 (Cortex-A76)",
+          "count": 1,
+          "cores": 4,
+          "threads": 4,
+          "baseClockGhz": 2.4
+        },
+        "ram": [
+          {
+            "type": "lpddr4",
+            "moduleCount": 1,
+            "gbPerModule": 16,
+            "speedMts": 4267
+          }
+        ],
+        "storage": [
+          {
+            "label": "Onboard eMMC",
+            "protocol": "emmc",
+            "medium": "flash",
+            "count": 1,
+            "capacityTb": 0.064
           }
         ]
       }

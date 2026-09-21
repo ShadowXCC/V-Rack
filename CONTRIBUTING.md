@@ -60,6 +60,7 @@ npm run catalog:validate
   particular are easy to get wrong.
 - Prefer a sensible *typical* configuration in `defaultSpecs` over a maxed-out
   one. Users edit from there, and most people's R730xd is not fully populated.
+- Different physical devices get different entries. A Raspberry Compute Module 5 with 4gb RAM and 16gb EMMC is a separate device from one with 8gb RAM and no EMMC, and as such deserves a separate entry.
 - A run of identical ports is one entry with a `count`, not twenty entries.
 - One vendor per file. HP and HPE are different companies.
 - **Never rename a slug.** Catalogue values are copied into a device when it is
