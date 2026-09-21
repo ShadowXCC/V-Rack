@@ -80,7 +80,7 @@ function RackFooter({ rack }: { rack: LabRack }) {
   const form = rackFormFactor(rack.formFactor);
   if (form.layout !== "u" || rack.uHeight === 0) return null;
 
-  const used = usedUnits(rack.devices);
+  const used = usedUnits(rack, rack.devices);
   const free = Math.max(0, rack.uHeight - used);
 
   return (

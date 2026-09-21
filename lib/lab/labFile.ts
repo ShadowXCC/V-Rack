@@ -34,6 +34,8 @@ const rackSchema = z.object({
   zoneId: z.string().nullable().optional(),
   name: z.string(),
   formFactor: z.string().default("19in"),
+  /** For a "rack-top" location, the rack it rests on. */
+  sitsOnRackId: z.string().nullable().default(null),
   uHeight: z.number().int().min(0).max(100).default(42),
   uNumbering: z.enum(["bottom-up", "top-down"]).default("bottom-up"),
   holeType: z.enum(["square", "round", "threaded"]).default("square"),
@@ -241,6 +243,7 @@ export function serializeLab(
         zoneId: r.zoneId,
         name: r.name,
         formFactor: r.formFactor,
+        sitsOnRackId: r.sitsOnRackId ?? null,
         uHeight: r.uHeight,
         uNumbering: r.uNumbering,
         holeType: r.holeType,

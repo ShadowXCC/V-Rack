@@ -1,5 +1,6 @@
 import { deviceType, hostingOf } from "@/lib/specs/deviceTypes";
 import type { DeviceFace, WidthFraction } from "@/lib/specs/deviceTypes";
+import { isRackKind, rackFormFactor } from "@/lib/specs/rackTypes";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
 
 /**
@@ -41,11 +42,13 @@ export interface PlacementCandidate extends Placement {
  *
  * This is decided by how the device is mounted, not by what kind of device it
  * is: a tower PC bolted into a LackRack really does occupy those units, even
- * though a tower sitting on the floor does not. The device type's `consumesU`
- * only supplies the default mount style when a device is created.
+ * though the same tower on a desk does not. The device type's `consumesU` only
+ * says whether it *can* be bolted to rails.
  *
- * Devices on a shelf are the deliberate exception — a Pi on a shelf is
- * documented in the rack without eating a unit of its own.
+ * A carried device is the deliberate exception. It claims nothing itself —
+ * what it needs is reserved by its host, whose claim grows to cover it, so the
+ * space is accounted for exactly once and attributed to the thing you can
+ * actually see in the rack.
  */
 export function consumesUnits(device: {
   mountStyle: string;
@@ -211,6 +214,11 @@ function facesOf(face: DeviceFace): readonly ("front" | "rear")[] {
   return face === "both" ? FACES : [face];
 }
 
+/** The cells a placement covers, for callers replaying occupancy by hand. */
+export function placementCells(placement: Placement): string[] {
+  return cellsFor(placement);
+}
+
 function cellsFor(placement: Placement): string[] {
   const [from, to] = WIDTH_COLUMNS[placement.widthFraction] ?? WIDTH_COLUMNS.full;
   const cells: string[] = [];
@@ -226,34 +234,129 @@ function cellsFor(placement: Placement): string[] {
 
 export type OccupancyMap = Map<string, string>;
 
-/** Maps every occupied cell to the id of the device occupying it. */
+/** The minimum a device has to be for the placement rules to reason about it. */
+export type PlacementNode = Pick<
+  LabDevice,
+  | "id"
+  | "typeSlug"
+  | "mountStyle"
+  | "parentDeviceId"
+  | "uStart"
+  | "uHeight"
+  | "widthFraction"
+  | "face"
+> & { children?: PlacementNode[] };
+
+/**
+ * One flat list of devices, however the caller happened to hold them.
+ *
+ * A rack's `devices` are roots with children nested inside them, while the
+ * editor works from an already-flattened list whose entries still carry those
+ * same children. Walking and de-duplicating by id means both shapes give the
+ * same answer, and a caller cannot quietly under-report by passing the wrong
+ * one. Database rows have no `children` key at all, so the server paths fall
+ * through untouched.
+ */
+function flatten(devices: PlacementNode[]): PlacementNode[] {
+  const byId = new Map<string, PlacementNode>();
+  const walk = (list: PlacementNode[]) => {
+    for (const device of list) {
+      if (byId.has(device.id)) continue;
+      byId.set(device.id, device);
+      if (device.children?.length) walk(device.children);
+    }
+  };
+  walk(devices);
+  return [...byId.values()];
+}
+
+/**
+ * How much clear space above its own plate each host has to reserve.
+ *
+ * Only children drawn as their own chassis count. A HAT bolted to a Pi shares
+ * the Pi's footprint — that is what makes it a badge rather than a box — so it
+ * adds nothing, however many are stacked up.
+ */
+export function shelfClearance(devices: PlacementNode[]): Map<string, number> {
+  const all = flatten(devices);
+  const byId = new Map(all.map((device) => [device.id, device]));
+  const clearance = new Map<string, number>();
+
+  for (const device of all) {
+    if (!device.parentDeviceId) continue;
+    const host = byId.get(device.parentDeviceId);
+    if (!host) continue;
+    if (hostingOf(host.typeSlug)?.render !== "band") continue;
+
+    const needed = Math.max(1, device.uHeight);
+    clearance.set(host.id, Math.max(clearance.get(host.id) ?? 0, needed));
+  }
+
+  return clearance;
+}
+
+/**
+ * The units a device actually claims, including anything standing on it.
+ *
+ * Which units those are depends on how the rack counts. `cellsFor` claims a
+ * numeric range, and only in a bottom-up rack does a higher number mean higher
+ * off the floor — so the clearance above a shelf is the units *after* its own
+ * in a bottom-up rack and the units *before* it in a top-down one. Reserving
+ * `uHeight + clearance` in both would quietly hold the units under the shelf
+ * in half the racks in the world.
+ *
+ * Null when the device claims nothing at all.
+ */
+export function claimFor(
+  rack: Pick<LabRack, "uHeight" | "uNumbering">,
+  device: Pick<PlacementNode, "mountStyle" | "parentDeviceId" | "uStart" | "uHeight" | "widthFraction" | "face">,
+  clearance = 0,
+): Placement | null {
+  if (!consumesUnits(device) || device.uStart == null) return null;
+
+  const height = Math.max(1, device.uHeight) + clearance;
+  const uStart =
+    rack.uNumbering === "top-down" ? device.uStart - clearance : device.uStart;
+
+  return {
+    uStart,
+    uHeight: height,
+    widthFraction: device.widthFraction as WidthFraction,
+    face: device.face,
+  };
+}
+
+/**
+ * Maps every occupied cell to the id of the device occupying it.
+ *
+ * A host's claim covers its children, and is recorded under the *host's* id:
+ * the shelf is the thing visible in the rack, so it is the thing a refusal
+ * should name. That also means excluding one id excludes its whole subtree.
+ */
 export function buildOccupancy(
-  devices: Pick<
-    LabDevice,
-    | "id"
-    | "typeSlug"
-    | "mountStyle"
-    | "parentDeviceId"
-    | "uStart"
-    | "uHeight"
-    | "widthFraction"
-    | "face"
-  >[],
+  rack: Pick<LabRack, "uHeight" | "uNumbering">,
+  devices: PlacementNode[],
   exclude?: string,
 ): OccupancyMap {
+  const all = flatten(devices);
+  const clearance = shelfClearance(all);
   const map: OccupancyMap = new Map();
-  for (const device of devices) {
-    if (device.id === exclude) continue;
-    if (!consumesUnits(device)) continue;
-    if (device.uStart == null) continue;
 
-    const cells = cellsFor({
-      uStart: device.uStart,
-      uHeight: device.uHeight,
-      widthFraction: device.widthFraction as WidthFraction,
-      face: device.face,
-    });
-    for (const cell of cells) map.set(cell, device.id);
+  // Hosts first, so that where a host's reserved space overlaps a device that
+  // is genuinely bolted in, the refusal names the bolted-in one.
+  const order = [...all].sort((a, b) => {
+    const aHost = clearance.has(a.id) ? 0 : 1;
+    const bHost = clearance.has(b.id) ? 0 : 1;
+    return aHost - bHost;
+  });
+
+  for (const device of order) {
+    if (device.id === exclude) continue;
+
+    const claim = claimFor(rack, device, clearance.get(device.id) ?? 0);
+    if (!claim) continue;
+
+    for (const cell of cellsFor(claim)) map.set(cell, device.id);
   }
   return map;
 }
@@ -277,6 +380,18 @@ export function checkPlacement(
   occupancy: OccupancyMap,
   candidate: PlacementCandidate,
 ): PlacementResult {
+  // A table has no rails to bolt anything to, so there is no such thing as a
+  // position in it. Caught here rather than at each caller, because every path
+  // that places a device runs through this one.
+  if (!isRackKind(rack.formFactor)) {
+    return {
+      ok: false,
+      problem: "not-rackable",
+      collidesWith: [],
+      message: `${rackFormFactor(rack.formFactor).label} has no rack units — things in it are not mounted at a position.`,
+    };
+  }
+
   if (candidate.uHeight < 1) {
     return {
       ok: false,
@@ -513,13 +628,25 @@ export function widthBounds(fraction: WidthFraction): {
   };
 }
 
-/** How many units of a rack are in use, for the capacity readout. */
-export function usedUnits(devices: Parameters<typeof buildOccupancy>[0]): number {
+/**
+ * How many units of a rack are in use, for the capacity readout.
+ *
+ * Counts what is actually unavailable rather than what is bolted in, so the
+ * unit a shelf is holding open for the NAS standing on it reads as used —
+ * because it is.
+ */
+export function usedUnits(
+  rack: Pick<LabRack, "uHeight" | "uNumbering">,
+  devices: PlacementNode[],
+): number {
+  const clearance = shelfClearance(devices);
   const seen = new Set<number>();
-  for (const device of devices) {
-    if (!consumesUnits(device) || device.uStart == null) continue;
-    for (let u = device.uStart; u < device.uStart + device.uHeight; u++) {
-      seen.add(u);
+
+  for (const device of flatten(devices)) {
+    const claim = claimFor(rack, device, clearance.get(device.id) ?? 0);
+    if (!claim) continue;
+    for (let u = claim.uStart; u < claim.uStart + claim.uHeight; u++) {
+      if (u >= 1 && u <= rack.uHeight) seen.add(u);
     }
   }
   return seen.size;

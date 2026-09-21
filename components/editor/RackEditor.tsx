@@ -92,7 +92,10 @@ export function RackEditor({ rack, models }: RackEditorProps) {
   // rather than letting the server refuse it after the click. The headline
   // figure is for a full-width device; `fitsAt` re-asks per model, so a
   // half-width switch can still sit beside another one.
-  const occupancy = React.useMemo(() => buildOccupancy(devices), [devices]);
+  const occupancy = React.useMemo(
+    () => buildOccupancy(rack, devices),
+    [rack, devices],
+  );
 
   // Which side of the unit a device added here would take. Normally "both",
   // but a unit whose other face is already spoken for — a rear-mounted PDU

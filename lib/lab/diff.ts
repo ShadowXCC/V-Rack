@@ -58,6 +58,7 @@ const TRACKED: {
   { key: "model", label: "Model" },
   { key: "rackId", label: "Rack" },
   { key: "parentDeviceId", label: "Mounted on" },
+  { key: "mountStyle", label: "Mounting" },
   { key: "uStart", label: "Position" },
   { key: "uHeight", label: "Height" },
   { key: "status", label: "Status" },

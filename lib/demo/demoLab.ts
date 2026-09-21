@@ -81,7 +81,10 @@ function device(seed: DeviceSeed): string {
           )?.childMountStyle ?? "shelf")
         : seed.uStart != null
           ? "rackmount"
-          : "floor"),
+          : // No host and no unit. In a rack that is the unplaced state; in a
+            // location there is nothing to be mounted to in the first place,
+            // and the seeds that land there say so themselves.
+            "rackmount"),
     uStart: seed.uStart ?? null,
     uHeight: seed.uHeight ?? model?.uHeight ?? 1,
     face: seed.face ?? "both",
@@ -299,9 +302,10 @@ export function buildDemoLab(): LabFile {
     catalogModelId: "shelf-vented-1u",
     typeSlug: "shelf",
     name: "Equipment shelf",
-    // U14 rather than U15 so the gear standing on it has the empty unit above
-    // to occupy without colliding with the disk shelf at U16-17.
-    uStart: 14,
+    // U13 rather than U14: the shelf reserves the unit its contents stand in,
+    // so a shelf at U13 spans U13-U14 and leaves U15 clear between it and the
+    // disk shelf at U16-17.
+    uStart: 13,
     notesMarkdown:
       "Everything on this shelf is documented without claiming rack units of its own.",
   });
@@ -499,13 +503,25 @@ export function buildDemoLab(): LabFile {
   /* ---------------------------------------------------------------------- */
 
   device({
+    id: "d-rack-monitor",
+    rackId: "r-main-top",
+    catalogModelId: "monitor-generic-24",
+    typeSlug: "monitor",
+    name: "Console monitor",
+    uStart: null,
+    mountStyle: "none",
+    notesMarkdown:
+      "Stood on the top of the rack next to the keyboard, for when something will not come up on the network.",
+  });
+
+  device({
     id: "d-vps",
     rackId: "r-cloud",
     catalogModelId: "cloud-vps-generic",
     typeSlug: "cloud-service",
     name: "Edge VPS",
     uStart: null,
-    mountStyle: "cloud",
+    mountStyle: "none",
     notesMarkdown:
       "Public entry point. Nothing at home is exposed directly — this terminates the tunnel instead.",
     specs: {
@@ -529,7 +545,7 @@ export function buildDemoLab(): LabFile {
     typeSlug: "tower-pc",
     name: "Workstation",
     uStart: null,
-    mountStyle: "floor",
+    mountStyle: "none",
     hostname: "desktop",
     primaryIp: "10.0.20.50",
     notesMarkdown: "Not really lab kit, but it is plugged into the same switch so it belongs on the diagram.",
@@ -832,6 +848,7 @@ export function buildDemoLab(): LabFile {
           zoneId: "z-closet",
           name: "Main rack",
           formFactor: "19in",
+          sitsOnRackId: null,
           uHeight: 24,
           uNumbering: "bottom-up",
           holeType: "square",
@@ -849,6 +866,7 @@ export function buildDemoLab(): LabFile {
           zoneId: "z-desk",
           name: "Desk rack",
           formFactor: "10in",
+          sitsOnRackId: null,
           uHeight: 8,
           uNumbering: "bottom-up",
           holeType: "round",
@@ -866,6 +884,7 @@ export function buildDemoLab(): LabFile {
           zoneId: "z-lounge",
           name: "LackRack",
           formFactor: "lack",
+          sitsOnRackId: null,
           uHeight: 8,
           uNumbering: "bottom-up",
           holeType: "round",
@@ -879,10 +898,32 @@ export function buildDemoLab(): LabFile {
           isPublic: true,
         },
         {
+          // The flat top of the main rack. Things stood on it are beside the
+          // rack's contents rather than in them, so they claim no units — the
+          // reason this is a location and not a mount style.
+          id: "r-main-top",
+          zoneId: "z-closet",
+          name: "Top of the main rack",
+          formFactor: "rack-top",
+          sitsOnRackId: "r-main",
+          uHeight: 0,
+          uNumbering: "bottom-up",
+          holeType: "square",
+          mountingHardware: "none",
+          widthMm: null,
+          depthMm: 600,
+          purposeMarkdown:
+            "Where the console monitor and the odd bit of kit end up when there is no unit free for them.",
+          imageId: null,
+          sortOrder: 1,
+          isPublic: true,
+        },
+        {
           id: "r-cloud",
           zoneId: null,
           name: "Cloud",
           formFactor: "cloud",
+          sitsOnRackId: null,
           uHeight: 0,
           uNumbering: "bottom-up",
           holeType: "square",

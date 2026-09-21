@@ -1,3 +1,4 @@
+import { hostingOf, normalizeMount } from "@/lib/specs/deviceTypes";
 import type { LabContent } from "./labFile";
 import type {
   CableEndpoint,
@@ -76,6 +77,14 @@ export function labFromContent(
     }
   }
 
+  // What being carried means is decided by the host's type — a shelf holds, a
+  // board carries — so the style is read off the host rather than assumed.
+  const typeById = new Map(content.devices.map((d) => [d.id, d.typeSlug]));
+  const hostStyleOf = (parentId: string | null | undefined) =>
+    parentId
+      ? hostingOf(typeById.get(parentId) ?? "")?.childMountStyle
+      : undefined;
+
   const deviceNodes = new Map<string, LabDevice>(
     content.devices.map((d) => [
       d.id,
@@ -88,8 +97,14 @@ export function labFromContent(
         name: d.name,
         vendor: d.vendor,
         model: d.model,
-        mountStyle: d.mountStyle,
-        uStart: d.uStart ?? null,
+        ...normalizeMount(
+          {
+            mountStyle: d.mountStyle,
+            uStart: d.uStart ?? null,
+            parentDeviceId: d.parentDeviceId ?? null,
+          },
+          hostStyleOf(d.parentDeviceId),
+        ),
         uHeight: d.uHeight,
         face: d.face,
         widthFraction: d.widthFraction,
@@ -151,6 +166,7 @@ export function labFromContent(
     zoneId: r.zoneId ?? null,
     name: r.name,
     formFactor: r.formFactor,
+    sitsOnRackId: r.sitsOnRackId ?? null,
     uHeight: r.uHeight,
     uNumbering: r.uNumbering,
     holeType: r.holeType,

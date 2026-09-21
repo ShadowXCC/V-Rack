@@ -1,0 +1,1 @@
+ALTER TABLE `racks` ADD `sits_on_rack_id` text REFERENCES racks(id);

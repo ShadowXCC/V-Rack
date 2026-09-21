@@ -14,7 +14,9 @@ import {
   DEVICE_TYPE_SLUGS,
   deviceType,
   hostingOf,
+  mountForContainer,
   MOUNT_STYLES,
+  normalizeMount,
   WIDTH_FRACTIONS,
   type MountStyle,
 } from "@/lib/specs/deviceTypes";
@@ -24,9 +26,10 @@ import {
   buildOccupancy,
   checkAttachment,
   checkPlacement,
-  consumesUnits,
+  claimFor,
   describeBlockers,
   findFreeRun,
+  shelfClearance,
   type PlacementCandidate,
 } from "@/lib/editor/occupancy";
 
@@ -92,21 +95,25 @@ export const saveRack = adminAction(
         .from(racks)
         .where(eq(racks.id, input.id))
         .get();
-      const hanging =
-        existing && input.uHeight < existing.uHeight
-          ? (
-              await db
-                .select()
-                .from(devices)
-                .where(eq(devices.rackId, input.id))
-                .all()
-            ).filter(
-              (device) =>
-                consumesUnits(device) &&
-                device.uStart != null &&
-                device.uStart + device.uHeight - 1 > input.uHeight,
-            )
-          : [];
+      let hanging: (typeof devices.$inferSelect)[] = [];
+      if (existing && input.uHeight < existing.uHeight) {
+        const contents = await db
+          .select()
+          .from(devices)
+          .where(eq(devices.rackId, input.id))
+          .all();
+        // Asked of what each device actually claims, so a shelf near the top
+        // is caught by the NAS standing on it rather than only by its plate.
+        const clearance = shelfClearance(contents);
+        const shrunk = { ...existing, uHeight: input.uHeight };
+        hanging = contents.filter((device) => {
+          const claim = claimFor(shrunk, device, clearance.get(device.id) ?? 0);
+          return (
+            claim != null &&
+            (claim.uStart < 1 || claim.uStart + claim.uHeight - 1 > input.uHeight)
+          );
+        });
+      }
       const [first, ...rest] = hanging;
       if (first) {
         const who =
@@ -208,7 +215,7 @@ function assertPlacementIn(
 ): void {
   const result = checkPlacement(
     rack,
-    buildOccupancy(siblings, candidate.deviceId),
+    buildOccupancy(rack, siblings, candidate.deviceId),
     candidate,
   );
   if (result.ok) return;
@@ -225,6 +232,49 @@ function assertPlacementIn(
   }
 
   throw new Error(result.message ?? "That position is not free.");
+}
+
+/** A device row as it will be once the write in hand has gone through. */
+type PendingDevice = Pick<
+  typeof devices.$inferSelect,
+  "id" | "typeSlug" | "mountStyle" | "parentDeviceId" | "uStart" | "uHeight" | "widthFraction" | "face"
+>;
+
+/**
+ * Checks a placement against the rack as it will be *after* this write.
+ *
+ * Putting a NAS on a shelf does not place the NAS anywhere — it makes the
+ * shelf taller, and it is the shelf that then has to fit. So the subject of
+ * the check is the host when there is one, its claim is recomputed from the
+ * pending row rather than the stored one, and the whole subtree is excluded
+ * from the collision test because a host never collides with its own contents.
+ *
+ * Every path that can change what a device claims goes through here: adding,
+ * saving, moving, and attaching. A path that worked it out separately is how
+ * two devices came to share a unit in the first place.
+ */
+async function assertPlacementAfter(
+  rackId: string,
+  pending: PendingDevice,
+): Promise<void> {
+  const { rack, siblings } = await rackContents(rackId);
+
+  const next = [
+    ...siblings.filter((device) => device.id !== pending.id),
+    pending as typeof devices.$inferSelect,
+  ];
+
+  const subject = pending.parentDeviceId
+    ? next.find((device) => device.id === pending.parentDeviceId)
+    : pending;
+  // A host in another rack is not this rack's problem; `resolveAttachment`
+  // has already moved the child to wherever the host lives.
+  if (!subject) return;
+
+  const claim = claimFor(rack, subject, shelfClearance(next).get(subject.id) ?? 0);
+  if (!claim) return;
+
+  assertPlacementIn(rack, next, { ...claim, deviceId: subject.id });
 }
 
 interface Attachment {
@@ -321,28 +371,48 @@ export const saveDevice = adminAction(
     // fields that follow from one are resolved here rather than trusted.
     const attachment = await resolveAttachment({ id: input.id ?? null }, input.parentDeviceId);
 
+    const rackId = attachment ? attachment.rackId : input.rackId;
+    const container = rackId
+      ? await db.select().from(racks).where(eq(racks.id, rackId)).get()
+      : null;
+    // A device in a location is not mounted at all, whatever the form said.
+    const forced = mountForContainer(container ?? null);
+    const mount = normalizeMount(
+      {
+        mountStyle: forced ?? (attachment?.mountStyle ?? input.mountStyle),
+        uStart: forced ? null : input.uStart,
+        parentDeviceId: attachment?.parentDeviceId ?? null,
+      },
+      attachment?.mountStyle,
+    );
+
     // Placement is re-validated on the server: the editor prevents a bad drop,
     // but the action has to assume the request did not come from the editor.
-    if (!attachment && input.rackId && input.mountStyle === "rackmount" && input.uStart != null) {
-      await assertPlacement(input.rackId, {
-        uStart: input.uStart,
+    // Runs for a hosted device too — putting something on a shelf is what
+    // makes the shelf grow, and the grown shelf is what has to fit.
+    if (rackId && !forced) {
+      await assertPlacementAfter(rackId, {
+        id,
+        typeSlug: input.typeSlug,
+        mountStyle: mount.mountStyle,
+        parentDeviceId: attachment?.parentDeviceId ?? null,
+        uStart: mount.uStart,
         uHeight: input.uHeight,
         widthFraction: input.widthFraction,
         face: input.face,
-        deviceId: id,
       });
     }
 
     const values = {
-      rackId: attachment ? attachment.rackId : input.rackId,
+      rackId,
       parentDeviceId: attachment?.parentDeviceId ?? null,
       catalogModelId: input.catalogModelId ?? null,
       typeSlug: input.typeSlug,
       name: input.name,
       vendor: input.vendor,
       model: input.model,
-      mountStyle: attachment ? attachment.mountStyle : input.mountStyle,
-      uStart: attachment ? null : input.uStart,
+      mountStyle: mount.mountStyle,
+      uStart: mount.uStart,
       uHeight: input.uHeight,
       face: input.face,
       widthFraction: input.widthFraction,
@@ -409,27 +479,43 @@ export const addDeviceFromCatalog = adminAction(
     const type = deviceType(model?.typeSlug ?? input.typeSlug);
 
     const id = newId();
-    const uHeight = model?.uHeight ?? type.defaultUHeight;
+    // Catalogue entries for anything that does not bolt to rails record a
+    // height of 0, and `??` does not fall through on 0 — so reading it that way
+    // gave every Pi a clearance of nothing, and a shelf full of them still
+    // reserved a single unit. The type's own default is the real figure.
+    const uHeight =
+      (model?.uHeight ?? 0) > 0 ? model!.uHeight : type.defaultUHeight;
 
     const attachment = await resolveAttachment({ id: null }, input.parentDeviceId);
 
-    const mountStyle = attachment
-      ? attachment.mountStyle
-      : input.rackId && type.consumesU && uHeight > 0
-        ? "rackmount"
-        : type.defaultMountStyle;
+    const rackId = attachment ? attachment.rackId : input.rackId;
+    const container = rackId
+      ? await db.select().from(racks).where(eq(racks.id, rackId)).get()
+      : null;
+    const forced = mountForContainer(container ?? null);
+
+    const mountStyle: MountStyle =
+      forced ??
+      (attachment
+        ? attachment.mountStyle
+        : type.consumesU
+          ? "rackmount"
+          : // Nothing to bolt it to and nothing carrying it: it lands in the
+            // rack unplaced, where the editor lists it until it is given a
+            // home. Better than inventing a position it does not have.
+            "rackmount");
 
     const widthFraction = model?.widthFraction ?? "full";
 
     // A hosted device never claims a unit, whatever the caller asked for: the
     // palette can have a unit and a host armed at the same time.
-    let uStart = attachment ? null : input.uStart ?? null;
+    let uStart = attachment || forced ? null : input.uStart ?? null;
     // Full-depth unless the chosen unit only has one side left — see below.
     let face: "front" | "rear" | "both" = "both";
 
-    if (input.rackId && mountStyle === "rackmount") {
-      const { rack, siblings } = await rackContents(input.rackId);
-      const occupancy = buildOccupancy(siblings);
+    if (rackId && !attachment && !forced && type.consumesU) {
+      const { rack, siblings } = await rackContents(rackId);
+      const occupancy = buildOccupancy(rack, siblings);
 
       if (uStart == null) {
         // No unit asked for: drop it in the lowest run tall enough. Stays
@@ -467,9 +553,24 @@ export const addDeviceFromCatalog = adminAction(
       }
     }
 
+    // Mounting something on a host does not place the new device, it makes the
+    // host taller — so what gets checked is whether the host still fits.
+    if (rackId && attachment) {
+      await assertPlacementAfter(rackId, {
+        id,
+        typeSlug: model?.typeSlug ?? input.typeSlug,
+        mountStyle,
+        parentDeviceId: attachment.parentDeviceId,
+        uStart: null,
+        uHeight,
+        widthFraction,
+        face,
+      });
+    }
+
     await db.insert(devices).values({
       id,
-      rackId: attachment ? attachment.rackId : input.rackId,
+      rackId,
       parentDeviceId: attachment?.parentDeviceId ?? null,
       catalogModelId: model?.slug ?? null,
       typeSlug: model?.typeSlug ?? input.typeSlug,
@@ -535,13 +636,23 @@ export const moveDevice = adminAction(
       input.widthFraction ?? asWidthFraction(device.widthFraction);
     const face = input.face ?? device.face;
 
+    // Dropping something into a unit takes it off whatever was carrying it —
+    // it is standing on its own rails now.
+    const parentDeviceId = input.uStart != null ? null : device.parentDeviceId;
+
     if (input.rackId && input.uStart != null) {
-      await assertPlacement(input.rackId, {
+      // Checked through the shared guard rather than against `device.uHeight`,
+      // so dragging a loaded shelf takes its contents into account instead of
+      // only the plate.
+      await assertPlacementAfter(input.rackId, {
+        id: input.id,
+        typeSlug: device.typeSlug,
+        mountStyle: "rackmount",
+        parentDeviceId,
         uStart: input.uStart,
         uHeight: device.uHeight,
         widthFraction,
         face,
-        deviceId: input.id,
       });
     }
 
@@ -553,9 +664,7 @@ export const moveDevice = adminAction(
         widthFraction,
         face,
         mountStyle: input.uStart != null ? "rackmount" : device.mountStyle,
-        // Dropping something into a unit takes it off whatever was carrying
-        // it — it is standing on its own rails now.
-        parentDeviceId: input.uStart != null ? null : device.parentDeviceId,
+        parentDeviceId,
         updatedAt: new Date(),
       })
       .where(eq(devices.id, input.id));
@@ -581,17 +690,24 @@ export const deleteDevice = adminAction(
     // list. Losing somebody's documented hardware quietly is the worse
     // failure, so they are set loose and the count is reported.
     const carried = await db
-      .select({ id: devices.id, typeSlug: devices.typeSlug })
+      .select({ id: devices.id, typeSlug: devices.typeSlug, rackId: devices.rackId })
       .from(devices)
       .where(eq(devices.parentDeviceId, input.id))
       .all();
 
     for (const child of carried) {
+      const container = child.rackId
+        ? await db.select().from(racks).where(eq(racks.id, child.rackId)).get()
+        : null;
+
       await db
         .update(devices)
         .set({
           parentDeviceId: null,
-          mountStyle: deviceType(child.typeSlug).defaultMountStyle,
+          // Nothing is holding it up any more, so it has no position: in a
+          // rack that is the unplaced state the editor lists, and in a
+          // location there was never a position to lose.
+          mountStyle: mountForContainer(container ?? null) ?? "rackmount",
           uStart: null,
           updatedAt: new Date(),
         })
@@ -855,6 +971,26 @@ export const setDeviceParent = adminAction(
 
     const attachment = await resolveAttachment({ id: input.id }, input.parentDeviceId);
 
+    // Putting it on a host makes the host taller, so the host is what has to
+    // still fit. Nothing to check when detaching: the rack only ever gets
+    // emptier.
+    if (attachment?.rackId) {
+      await assertPlacementAfter(attachment.rackId, {
+        id: input.id,
+        typeSlug: device.typeSlug,
+        mountStyle: attachment.mountStyle,
+        parentDeviceId: attachment.parentDeviceId,
+        uStart: null,
+        uHeight: device.uHeight,
+        widthFraction: device.widthFraction,
+        face: device.face,
+      });
+    }
+
+    const container = device.rackId
+      ? await db.select().from(racks).where(eq(racks.id, device.rackId)).get()
+      : null;
+
     await db
       .update(devices)
       .set(
@@ -862,10 +998,10 @@ export const setDeviceParent = adminAction(
           ? { ...attachment, updatedAt: new Date() }
           : {
               parentDeviceId: null,
-              // Detaching leaves the device where its type would normally
-              // live, with no unit yet. It shows up in the unplaced list until
-              // it is given one.
-              mountStyle: deviceType(device.typeSlug).defaultMountStyle,
+              // Detaching leaves it in the same container with nothing holding
+              // it up, so it has no position. In a rack that is the unplaced
+              // state the editor lists until it is given a unit.
+              mountStyle: mountForContainer(container ?? null) ?? "rackmount",
               uStart: null,
               updatedAt: new Date(),
             },

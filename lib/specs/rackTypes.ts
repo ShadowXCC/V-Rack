@@ -5,10 +5,24 @@
  *  - "u"       a rail-and-rack-unit frame, devices placed by U position
  *  - "surface" a flat area, devices placed by free 2D position
  *  - "list"    no physical geometry at all (cloud), devices shown as cards
+ *
+ * `kind` is what the *model* switches on. A rack has rails, so a device in one
+ * has to say how it is fixed to them and which unit it occupies. A location has
+ * none of that — a desk, a wall, the cloud — so a device in one simply lives
+ * there. Keeping this explicit rather than deriving it from `layout` means a
+ * container can say what it is without the renderer being asked.
  */
 
 export const RACK_LAYOUTS = ["u", "surface", "list"] as const;
 export type RackLayout = (typeof RACK_LAYOUTS)[number];
+
+export const RACK_KINDS = ["rack", "location"] as const;
+export type RackKind = (typeof RACK_KINDS)[number];
+
+export const RACK_KIND_LABELS: Record<RackKind, string> = {
+  rack: "Racks",
+  location: "Locations",
+};
 
 export const MOUNTING_HOLE_TYPES = ["square", "round", "threaded"] as const;
 export type MountingHoleType = (typeof MOUNTING_HOLE_TYPES)[number];
@@ -40,6 +54,8 @@ export interface RackFormFactorDef {
   slug: string;
   label: string;
   standard: boolean;
+  /** Whether devices in this container are mounted, or merely in it. */
+  kind: RackKind;
   layout: RackLayout;
   /** Rail-to-rail mounting width; the real EIA figure where one exists. */
   mountingWidthMm: number | null;
@@ -56,6 +72,7 @@ export const RACK_FORM_FACTORS = {
     slug: "19in",
     label: '19" rack',
     standard: true,
+    kind: "rack",
     layout: "u",
     mountingWidthMm: 450.85,
     outerWidthMm: 600,
@@ -68,6 +85,7 @@ export const RACK_FORM_FACTORS = {
     slug: "10in",
     label: '10" rack',
     standard: true,
+    kind: "rack",
     layout: "u",
     mountingWidthMm: 254,
     outerWidthMm: 300,
@@ -80,6 +98,7 @@ export const RACK_FORM_FACTORS = {
     slug: "5in",
     label: '5" mini rack',
     standard: true,
+    kind: "rack",
     layout: "u",
     mountingWidthMm: 127,
     outerWidthMm: 160,
@@ -92,6 +111,7 @@ export const RACK_FORM_FACTORS = {
     slug: "lack",
     label: "LackRack",
     standard: false,
+    kind: "rack",
     layout: "u",
     // An IKEA Lack side table's inner width is just over 19", which is the
     // whole joke: rack gear bolts straight to the legs.
@@ -107,6 +127,7 @@ export const RACK_FORM_FACTORS = {
     slug: "table",
     label: "Table / surface",
     standard: false,
+    kind: "location",
     layout: "surface",
     mountingWidthMm: null,
     outerWidthMm: 1200,
@@ -119,6 +140,7 @@ export const RACK_FORM_FACTORS = {
     slug: "freestanding",
     label: "Freestanding / floor",
     standard: false,
+    kind: "location",
     layout: "surface",
     mountingWidthMm: null,
     outerWidthMm: 900,
@@ -127,10 +149,66 @@ export const RACK_FORM_FACTORS = {
     supportsHoleTypes: [],
     description: "Towers and gear standing on the floor with no surface under them.",
   },
+  wall: {
+    slug: "wall",
+    label: "Wall-mounted",
+    standard: false,
+    kind: "location",
+    layout: "surface",
+    mountingWidthMm: null,
+    outerWidthMm: 900,
+    defaultUHeight: 0,
+    defaultDepthMm: 150,
+    supportsHoleTypes: [],
+    description: "Gear screwed to a wall — access points, wall boxes, small switches.",
+  },
+  desk: {
+    slug: "desk",
+    label: "Desk / under-desk",
+    standard: false,
+    kind: "location",
+    layout: "surface",
+    mountingWidthMm: null,
+    outerWidthMm: 1400,
+    defaultUHeight: 0,
+    defaultDepthMm: 700,
+    supportsHoleTypes: [],
+    description: "A desk, or the gear tucked away underneath one.",
+  },
+  cabinet: {
+    slug: "cabinet",
+    label: "Cabinet / enclosure",
+    standard: false,
+    kind: "location",
+    layout: "surface",
+    mountingWidthMm: null,
+    outerWidthMm: 800,
+    defaultUHeight: 0,
+    defaultDepthMm: 450,
+    supportsHoleTypes: [],
+    description: "A closed cupboard or enclosure with no rails — a comms cupboard, a media cabinet.",
+  },
+  "rack-top": {
+    slug: "rack-top",
+    label: "Top of rack",
+    standard: false,
+    kind: "location",
+    layout: "surface",
+    mountingWidthMm: null,
+    // Drawn to the width of whatever rack it sits on, so this is only the
+    // fallback for a top that has lost its rack.
+    outerWidthMm: 600,
+    defaultUHeight: 0,
+    defaultDepthMm: 600,
+    supportsHoleTypes: [],
+    description:
+      "The flat top of a rack. Things stood on it are beside the rack's contents, not in them, so they claim no units.",
+  },
   cloud: {
     slug: "cloud",
     label: "Cloud",
     standard: false,
+    kind: "location",
     layout: "list",
     mountingWidthMm: null,
     outerWidthMm: 420,
@@ -143,6 +221,7 @@ export const RACK_FORM_FACTORS = {
     slug: "custom",
     label: "Custom rack",
     standard: false,
+    kind: "rack",
     layout: "u",
     mountingWidthMm: 450.85,
     outerWidthMm: 600,
@@ -168,6 +247,27 @@ export function rackFormFactor(slug: string): RackFormFactorDef {
     ? RACK_FORM_FACTORS[slug]
     : RACK_FORM_FACTORS.custom;
 }
+
+/** Whether a container has rails, and so whether its contents are mounted. */
+export function isRackKind(slug: string): boolean {
+  return rackFormFactor(slug).kind === "rack";
+}
+
+/**
+ * The form factor for a rack's top surface.
+ *
+ * Named once because the migration, the editor and the renderer all have to
+ * agree on which location is a rack's lid rather than a container in its own
+ * right.
+ */
+export const RACK_TOP_FORM_FACTOR = "rack-top";
+
+export const RACK_FORM_FACTORS_BY_KIND: Record<RackKind, RackFormFactorDef[]> = {
+  rack: RACK_FORM_FACTOR_SLUGS.map(rackFormFactor).filter((f) => f.kind === "rack"),
+  location: RACK_FORM_FACTOR_SLUGS.map(rackFormFactor).filter(
+    (f) => f.kind === "location",
+  ),
+};
 
 /** A rack unit is 44.45mm by definition — every layout figure derives from it. */
 export const MM_PER_U = 44.45;

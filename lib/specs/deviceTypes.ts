@@ -1,3 +1,4 @@
+import { rackFormFactor } from "./rackTypes";
 import type { SpecKind } from "./schemas";
 
 /**
@@ -9,28 +10,95 @@ import type { SpecKind } from "./schemas";
  * plus a faceplate case in the renderer.
  */
 
+/**
+ * How a device is physically attached.
+ *
+ * All three real values describe an attachment someone could point at: bolted
+ * to the rails, resting on a shelf, or bolted to another board. Where a device
+ * *lives* is a different question, answered by its container — a rack, or one
+ * of the locations in `rackTypes.ts`. Mount styles that were really places
+ * (floor, wall, freestanding, cloud, on top of the rack) are locations now.
+ *
+ * `none` is what a device in a location carries. It is never offered in the
+ * editor and exists only because the column is NOT NULL.
+ */
 export const MOUNT_STYLES = [
   "rackmount",
   "shelf",
-  "ontop",
-  "floor",
-  "wall",
-  "freestanding",
-  "cloud",
   "attached",
+  "none",
 ] as const;
 export type MountStyle = (typeof MOUNT_STYLES)[number];
 
 export const MOUNT_STYLE_LABELS: Record<MountStyle, string> = {
   rackmount: "Rack-mounted",
   shelf: "On a shelf",
-  ontop: "On top of rack",
-  floor: "On the floor",
-  wall: "Wall-mounted",
-  freestanding: "Freestanding",
-  cloud: "In the cloud",
   attached: "Attached to another device",
+  none: "Not rack-mounted",
 };
+
+/**
+ * What the editor offers. `none` follows from the container rather than being
+ * chosen, and `attached` only becomes selectable once a host is picked.
+ */
+export const SELECTABLE_MOUNT_STYLES = [
+  "rackmount",
+  "shelf",
+  "attached",
+] as const satisfies readonly MountStyle[];
+
+export function isMountStyle(value: string): value is MountStyle {
+  return (MOUNT_STYLES as readonly string[]).includes(value);
+}
+
+/**
+ * Forces the three placement columns into agreement.
+ *
+ * `mountStyle`, `parentDeviceId` and `uStart` only mean anything together, and
+ * a value read back from an old export or an older version of this app can
+ * disagree with the other two. Unlike `asWidthFraction` this cannot narrow a
+ * value on its own — "floor" is only resolvable once you know whether the
+ * device has a host or a unit — so every read boundary runs the whole triple
+ * through here.
+ *
+ * `rackmount` with a null `uStart` is deliberate, not a failure: it is the
+ * unplaced state, which the rack editor lists so the device stays reachable.
+ */
+export function normalizeMount(
+  device: {
+    mountStyle: string;
+    uStart: number | null;
+    parentDeviceId: string | null;
+  },
+  hostStyle?: MountStyle,
+): { mountStyle: MountStyle; uStart: number | null } {
+  if (device.parentDeviceId) {
+    return { mountStyle: hostStyle ?? "shelf", uStart: null };
+  }
+  if (device.uStart != null) {
+    return { mountStyle: "rackmount", uStart: device.uStart };
+  }
+  // Nothing carries it and it has no unit: either it is not in a rack at all,
+  // or it is in one and waiting to be given a position.
+  return {
+    mountStyle: device.mountStyle === "none" ? "none" : "rackmount",
+    uStart: null,
+  };
+}
+
+/**
+ * The mount style a container forces on whatever it holds, or null when the
+ * container is a real rack and the device is free to say how it is fixed.
+ *
+ * A table, a wall and the cloud have no rails, so nothing in them is mounted
+ * in any sense the rack model can describe.
+ */
+export function mountForContainer(
+  rack: { formFactor: string } | null,
+): MountStyle | null {
+  if (!rack) return "none";
+  return rackFormFactor(rack.formFactor).kind === "rack" ? null : "none";
+}
 
 export const DEVICE_FACES = ["front", "rear", "both"] as const;
 export type DeviceFace = (typeof DEVICE_FACES)[number];
@@ -127,10 +195,22 @@ export interface DeviceTypeDef {
   group: "compute" | "network" | "storage" | "power" | "passive" | "peripheral" | "other";
   specKind: SpecKind;
   faceplate: FaceplateStyle;
+  /**
+   * How tall this is, in rack units.
+   *
+   * For something that bolts to the rails this is the size of the chassis. For
+   * everything else it is the clearance it needs above whatever it stands on,
+   * which is what makes a loaded shelf claim more than its own plate. Never 0:
+   * a device with no height reserves nothing and can be mounted straight
+   * through.
+   */
   defaultUHeight: number;
-  defaultMountStyle: MountStyle;
-  /** False for things that sit on a surface or exist only in the cloud. */
+  /** Whether this can be bolted to rails and claim the units it covers. */
   consumesU: boolean;
+  /** False for passive hardware with nothing to plug a cable into. */
+  hasPorts: boolean;
+  /** False for anything that cannot run software — panels, shelves, power. */
+  hasSoftware: boolean;
   /**
    * How this type carries other devices, or null if it carries none. Children
    * never claim rack units of their own, whichever style it is.
@@ -153,8 +233,9 @@ export const DEVICE_TYPES = {
     specKind: "compute",
     faceplate: "server",
     defaultUHeight: 1,
-    defaultMountStyle: "rackmount",
     consumesU: true,
+    hasPorts: true,
+    hasSoftware: true,
     hosting: null,
     hue: 250,
     description: "Rack-mounted server — Dell, HP, Supermicro, Xserve or a custom chassis.",
@@ -168,8 +249,9 @@ export const DEVICE_TYPES = {
     // Most tower servers ship a rack-conversion kit, so they have a real U
     // height even though they usually stand on the floor and claim none.
     defaultUHeight: 5,
-    defaultMountStyle: "floor",
     consumesU: false,
+    hasPorts: true,
+    hasSoftware: true,
     hosting: null,
     hue: 258,
     description:
@@ -181,9 +263,10 @@ export const DEVICE_TYPES = {
     group: "compute",
     specKind: "compute",
     faceplate: "tower",
-    defaultUHeight: 0,
-    defaultMountStyle: "floor",
+    defaultUHeight: 4,
     consumesU: false,
+    hasPorts: true,
+    hasSoftware: true,
     hosting: null,
     hue: 265,
     description: "A full tower, custom-built or from an OEM, standing beside or on the rack.",
@@ -194,9 +277,10 @@ export const DEVICE_TYPES = {
     group: "compute",
     specKind: "compute",
     faceplate: "box",
-    defaultUHeight: 0,
-    defaultMountStyle: "shelf",
+    defaultUHeight: 1,
     consumesU: false,
+    hasPorts: true,
+    hasSoftware: true,
     hosting: null,
     hue: 285,
     description: "Small form factor machine — Dell Micro, HP Mini, Lenovo Tiny, Mac Mini, NUC.",
@@ -207,9 +291,10 @@ export const DEVICE_TYPES = {
     group: "compute",
     specKind: "compute",
     faceplate: "board",
-    defaultUHeight: 0,
-    defaultMountStyle: "shelf",
+    defaultUHeight: 1,
     consumesU: false,
+    hasPorts: true,
+    hasSoftware: true,
     hosting: "attached",
     hue: 150,
     description: "Raspberry Pi and clone boards. Takes HATs and other expansion boards.",
@@ -220,9 +305,10 @@ export const DEVICE_TYPES = {
     group: "compute",
     specKind: "compute",
     faceplate: "board",
-    defaultUHeight: 0,
-    defaultMountStyle: "shelf",
+    defaultUHeight: 1,
     consumesU: false,
+    hasPorts: true,
+    hasSoftware: true,
     hosting: "attached",
     hue: 135,
     description:
@@ -234,9 +320,10 @@ export const DEVICE_TYPES = {
     group: "compute",
     specKind: "compute",
     faceplate: "board",
-    defaultUHeight: 0,
-    defaultMountStyle: "attached",
+    defaultUHeight: 1,
     consumesU: false,
+    hasPorts: false,
+    hasSoftware: true,
     hosting: null,
     hue: 160,
     description:
@@ -248,9 +335,10 @@ export const DEVICE_TYPES = {
     group: "compute",
     specKind: "compute",
     faceplate: "board",
-    defaultUHeight: 0,
-    defaultMountStyle: "attached",
+    defaultUHeight: 1,
     consumesU: false,
+    hasPorts: true,
+    hasSoftware: false,
     // HATs stack, so a board can itself carry another.
     hosting: "attached",
     hue: 120,
@@ -263,9 +351,10 @@ export const DEVICE_TYPES = {
     group: "storage",
     specKind: "compute",
     faceplate: "disk-shelf",
-    defaultUHeight: 0,
-    defaultMountStyle: "shelf",
+    defaultUHeight: 2,
     consumesU: false,
+    hasPorts: true,
+    hasSoftware: true,
     hosting: null,
     hue: 200,
     description: "Turnkey network storage appliance — Synology, QNAP, TrueNAS Mini.",
@@ -277,8 +366,9 @@ export const DEVICE_TYPES = {
     specKind: "network",
     faceplate: "switch",
     defaultUHeight: 1,
-    defaultMountStyle: "rackmount",
     consumesU: true,
+    hasPorts: true,
+    hasSoftware: true,
     hosting: null,
     hue: 196,
     description: "Managed or unmanaged ethernet switch.",
@@ -290,8 +380,9 @@ export const DEVICE_TYPES = {
     specKind: "network",
     faceplate: "switch",
     defaultUHeight: 1,
-    defaultMountStyle: "rackmount",
     consumesU: true,
+    hasPorts: true,
+    hasSoftware: true,
     hosting: null,
     hue: 210,
     description: "ISP-supplied, consumer, or rack-mount router / gateway.",
@@ -303,8 +394,9 @@ export const DEVICE_TYPES = {
     specKind: "network",
     faceplate: "switch",
     defaultUHeight: 1,
-    defaultMountStyle: "rackmount",
     consumesU: true,
+    hasPorts: true,
+    hasSoftware: true,
     hosting: null,
     hue: 25,
     description: "Dedicated firewall appliance — pfSense, OPNsense, Fortigate, UniFi Gateway.",
@@ -315,9 +407,10 @@ export const DEVICE_TYPES = {
     group: "network",
     specKind: "network",
     faceplate: "box",
-    defaultUHeight: 0,
-    defaultMountStyle: "wall",
+    defaultUHeight: 1,
     consumesU: false,
+    hasPorts: true,
+    hasSoftware: true,
     hosting: null,
     hue: 170,
     description: "Wireless access point, usually mounted away from the rack.",
@@ -329,8 +422,9 @@ export const DEVICE_TYPES = {
     specKind: "network",
     faceplate: "switch",
     defaultUHeight: 1,
-    defaultMountStyle: "rackmount",
     consumesU: true,
+    hasPorts: true,
+    hasSoftware: true,
     hosting: null,
     hue: 185,
     description: "Media converters, modems, controllers and anything else on the wire.",
@@ -342,8 +436,9 @@ export const DEVICE_TYPES = {
     specKind: "patch-panel",
     faceplate: "patch",
     defaultUHeight: 1,
-    defaultMountStyle: "rackmount",
     consumesU: true,
+    hasPorts: true,
+    hasSoftware: false,
     hosting: null,
     hue: 80,
     description: "Fixed or keystone patch panel terminating structured cabling.",
@@ -355,8 +450,9 @@ export const DEVICE_TYPES = {
     specKind: "generic",
     faceplate: "brush",
     defaultUHeight: 1,
-    defaultMountStyle: "rackmount",
     consumesU: true,
+    hasPorts: false,
+    hasSoftware: false,
     hosting: null,
     hue: 60,
     description: "Cable pass-through or brush panel for routing cables between faces.",
@@ -368,8 +464,9 @@ export const DEVICE_TYPES = {
     specKind: "generic",
     faceplate: "blank",
     defaultUHeight: 1,
-    defaultMountStyle: "rackmount",
     consumesU: true,
+    hasPorts: false,
+    hasSoftware: false,
     hosting: null,
     hue: 250,
     description: "Filler panel for airflow management.",
@@ -381,8 +478,9 @@ export const DEVICE_TYPES = {
     specKind: "shelf",
     faceplate: "shelf",
     defaultUHeight: 1,
-    defaultMountStyle: "rackmount",
     consumesU: true,
+    hasPorts: false,
+    hasSoftware: false,
     hosting: "shelf",
     hue: 70,
     description:
@@ -395,8 +493,9 @@ export const DEVICE_TYPES = {
     specKind: "pdu",
     faceplate: "pdu",
     defaultUHeight: 1,
-    defaultMountStyle: "rackmount",
     consumesU: true,
+    hasPorts: true,
+    hasSoftware: false,
     hosting: null,
     hue: 30,
     description: "Power distribution unit or strip. Devices draw from its outlets.",
@@ -408,8 +507,9 @@ export const DEVICE_TYPES = {
     specKind: "ups",
     faceplate: "ups",
     defaultUHeight: 2,
-    defaultMountStyle: "rackmount",
     consumesU: true,
+    hasPorts: true,
+    hasSoftware: false,
     hosting: null,
     hue: 45,
     description: "Battery backup feeding the rack.",
@@ -421,8 +521,9 @@ export const DEVICE_TYPES = {
     specKind: "disk-shelf",
     faceplate: "disk-shelf",
     defaultUHeight: 2,
-    defaultMountStyle: "rackmount",
     consumesU: true,
+    hasPorts: true,
+    hasSoftware: false,
     hosting: null,
     hue: 205,
     description: "JBOD / SAS expansion shelf full of drive bays.",
@@ -433,9 +534,10 @@ export const DEVICE_TYPES = {
     group: "peripheral",
     specKind: "monitor",
     faceplate: "screen",
-    defaultUHeight: 0,
-    defaultMountStyle: "ontop",
+    defaultUHeight: 3,
     consumesU: false,
+    hasPorts: true,
+    hasSoftware: false,
     hosting: null,
     hue: 240,
     description: "Display mounted in the rack, on top of it, or on the wall.",
@@ -447,8 +549,9 @@ export const DEVICE_TYPES = {
     specKind: "kvm",
     faceplate: "screen",
     defaultUHeight: 1,
-    defaultMountStyle: "rackmount",
     consumesU: true,
+    hasPorts: true,
+    hasSoftware: true,
     hosting: null,
     hue: 300,
     description: "Rack console, KVM switch, or networked KVM such as a PiKVM.",
@@ -459,9 +562,10 @@ export const DEVICE_TYPES = {
     group: "other",
     specKind: "cloud",
     faceplate: "cloud",
-    defaultUHeight: 0,
-    defaultMountStyle: "cloud",
+    defaultUHeight: 1,
     consumesU: false,
+    hasPorts: false,
+    hasSoftware: true,
     hosting: null,
     hue: 220,
     description: "A VPS, managed service or SaaS that is part of the stack but not in the room.",
@@ -473,8 +577,9 @@ export const DEVICE_TYPES = {
     specKind: "generic",
     faceplate: "blank",
     defaultUHeight: 1,
-    defaultMountStyle: "rackmount",
     consumesU: true,
+    hasPorts: true,
+    hasSoftware: true,
     hosting: null,
     hue: 250,
     description: "Anything else — set the rack units and define your own fields.",

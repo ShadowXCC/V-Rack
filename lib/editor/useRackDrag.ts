@@ -93,7 +93,7 @@ export function useRackDrag({
         Math.min(rack.uHeight - device.uHeight, topOffset),
       );
       const uStart = topOffsetToUStart(rack, clamped, device.uHeight);
-      const occupancy = buildOccupancy(devices, device.id);
+      const occupancy = buildOccupancy(rack, devices, device.id);
       const result = checkPlacement(rack, occupancy, {
         uStart,
         uHeight: device.uHeight,

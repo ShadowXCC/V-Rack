@@ -49,7 +49,7 @@ export default async function RacksPage() {
         <ul className="grid sm:grid-cols-2 gap-3">
           {lab.racks.map((rack) => {
             const form = rackFormFactor(rack.formFactor);
-            const used = usedUnits(rack.devices);
+            const used = usedUnits(rack, rack.devices);
 
             return (
               <li key={rack.id}>

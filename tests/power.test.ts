@@ -22,6 +22,47 @@ const settings: LabSettings = {
   demoSeeded: false,
 };
 
+/**
+ * A bare device row, for the fixtures that need a host to hang things off.
+ *
+ * A HAT bolts to a board, not to a rack server — and which mount style a host
+ * implies is now the host's business, so naming a host that cannot carry
+ * anything no longer produces an attached device at all.
+ */
+function board(
+  id: string,
+  typeSlug: string,
+  over: Partial<LabContent["devices"][number]> = {},
+): LabContent["devices"][number] {
+  return {
+    id,
+    rackId: "r1",
+    typeSlug,
+    name: id,
+    vendor: "",
+    model: "",
+    mountStyle: "rackmount",
+    uStart: null,
+    uHeight: 1,
+    face: "both",
+    widthFraction: "full",
+    sortOrder: 50,
+    hostname: "",
+    primaryIp: "",
+    macAddress: "",
+    managementUrl: "",
+    serialNumber: "",
+    assetTag: "",
+    firmwareVersion: "",
+    status: "active",
+    notesMarkdown: "",
+    privateNotes: "",
+    isPublic: true,
+    specs: { kind: "compute" },
+    ...over,
+  };
+}
+
 /** A PDU with one 15A bank, feeding whatever servers are passed in. */
 function labWith(serverWatts: number[]): LabContent {
   const devices: LabContent["devices"] = [
@@ -132,6 +173,7 @@ function labWith(serverWatts: number[]): LabContent {
         id: "r1",
         name: "Rack",
         formFactor: "19in",
+        sitsOnRackId: null,
         uHeight: 12,
         uNumbering: "bottom-up",
         holeType: "square",
@@ -205,10 +247,11 @@ describe("power budget", () => {
     // A HAT draws real watts. It has no unit and no power cable of its own,
     // so it has to arrive in the total through its host.
     const content = labWith([200]);
+    content.devices.push(board("pi", "sbc", { uStart: 9 }));
     content.devices.push({
       id: "hat",
       rackId: "r1",
-      parentDeviceId: "s0",
+      parentDeviceId: "pi",
       typeSlug: "expansion-board",
       name: "PoE HAT",
       vendor: "",
@@ -248,10 +291,11 @@ describe("power budget", () => {
     // A HAT draws through the board it is bolted to. It can never have a cable
     // of its own, so flagging it would be a warning nobody could ever clear.
     const content = labWith([200]);
+    content.devices.push(board("pi", "sbc", { uStart: 9 }));
     content.devices.push({
       id: "hat",
       rackId: "r1",
-      parentDeviceId: "s0",
+      parentDeviceId: "pi",
       typeSlug: "expansion-board",
       name: "PoE HAT",
       vendor: "",
@@ -282,9 +326,25 @@ describe("power budget", () => {
     expect(report.unpoweredDeviceIds).not.toContain("hat");
 
     // A device merely sitting on a shelf does have its own brick, so it keeps
-    // being flagged until that brick is documented.
+    // being flagged until that brick is documented. Expressed by moving it
+    // onto a shelf rather than by rewriting its mount style: which style a
+    // host implies is the host's business, so a board can only ever carry
+    // something "attached" and the style alone is not a thing a fixture can
+    // set. That is the rule this test now leans on.
     const shelved = structuredClone(content);
-    shelved.devices.find((d) => d.id === "hat")!.mountStyle = "shelf";
+    shelved.devices.push({
+      ...shelved.devices.find((d) => d.id === "s0")!,
+      id: "shelf",
+      typeSlug: "shelf",
+      name: "Shelf",
+      parentDeviceId: null,
+      uStart: 9,
+      uHeight: 1,
+      powerIdleW: null,
+      powerMaxW: null,
+    });
+    shelved.devices.find((d) => d.id === "hat")!.parentDeviceId = "shelf";
+
     const shelfReport = computePower(labFromContent(shelved, settings));
     expect(shelfReport.unpoweredDeviceIds).toContain("hat");
   });

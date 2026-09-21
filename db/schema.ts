@@ -6,6 +6,7 @@ import {
   sqliteTable,
   text,
   uniqueIndex,
+  type AnySQLiteColumn,
 } from "drizzle-orm/sqlite-core";
 import type { PublicPolicy } from "@/lib/lab/policy";
 import type { DeviceSpecs } from "@/lib/specs/schemas";
@@ -201,6 +202,17 @@ export const racks = sqliteTable(
     name: text("name").notNull(),
     /** Slug from lib/specs/rackTypes.ts — drives geometry and the renderer. */
     formFactor: text("form_factor").notNull().default("19in"),
+    /**
+     * The rack this one rests on, for a "rack-top" location.
+     *
+     * A rack's lid is a place things live, but it is not a container in its own
+     * right — it has no meaning away from the rack it belongs to, and it is
+     * drawn as a band on that rack rather than as its own box on the floor. So
+     * it cascades: delete the rack and its top goes with it.
+     */
+    sitsOnRackId: text("sits_on_rack_id").references((): AnySQLiteColumn => racks.id, {
+      onDelete: "cascade",
+    }),
     uHeight: integer("u_height").notNull().default(42),
     /** Most racks number upward from the bottom; some number down from the top. */
     uNumbering: text("u_numbering", { enum: ["bottom-up", "top-down"] })

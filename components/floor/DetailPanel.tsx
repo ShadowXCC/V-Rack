@@ -789,7 +789,7 @@ function RackDetails({
   onSelectDevice: (id: string) => void;
 }) {
   const form = rackFormFactor(rack.formFactor);
-  const used = usedUnits(rack.devices);
+  const used = usedUnits(rack, rack.devices);
 
   return (
     <>

@@ -12,13 +12,14 @@ import {
   zones,
 } from "@/db/schema";
 import {
-  buildOccupancy,
   checkPlacement,
-  consumesUnits,
+  claimFor,
+  placementCells,
+  shelfClearance,
   type OccupancyMap,
 } from "@/lib/editor/occupancy";
 import { updateSettings } from "@/lib/settings";
-import { asWidthFraction } from "@/lib/specs/deviceTypes";
+import { asWidthFraction, hostingOf, normalizeMount } from "@/lib/specs/deviceTypes";
 import { orderByHost } from "./labFile";
 import type { LabContent, LabFile } from "./labFile";
 
@@ -76,35 +77,43 @@ function unplaceableDevices(content: LabContent): Set<string> {
     const rack = content.racks.find((r) => r.id === rackId);
     if (!rack) continue;
 
+    const placements = list.map((device) => ({
+      id: device.id,
+      typeSlug: device.typeSlug,
+      mountStyle: device.mountStyle,
+      parentDeviceId: device.parentDeviceId ?? null,
+      uStart: device.uStart ?? null,
+      uHeight: device.uHeight,
+      widthFraction: asWidthFraction(device.widthFraction),
+      face: device.face,
+    }));
+
+    // Worked out across the whole rack before the replay starts. A file lists
+    // devices in whatever order it likes, so a shelf is routinely read before
+    // the Pi standing on it — and a shelf whose clearance was still unknown
+    // would claim one unit here and two once loaded, letting a collision
+    // through the very check that exists to catch it.
+    const clearance = shelfClearance(placements);
+
     // Built up one device at a time so the first device to claim a unit keeps
     // it and only the later arrival is unmounted.
     const occupancy: OccupancyMap = new Map();
-    for (const device of list) {
-      const placement = {
-        id: device.id,
-        typeSlug: device.typeSlug,
-        mountStyle: device.mountStyle,
-        parentDeviceId: device.parentDeviceId ?? null,
-        uStart: device.uStart ?? null,
-        uHeight: device.uHeight,
-        widthFraction: asWidthFraction(device.widthFraction),
-        face: device.face,
-      };
-      if (!consumesUnits(placement) || placement.uStart == null) continue;
+    for (const placement of placements) {
+      const claim = claimFor(rack, placement, clearance.get(placement.id) ?? 0);
+      if (!claim) continue;
 
       const result = checkPlacement(rack, occupancy, {
-        uStart: placement.uStart,
-        uHeight: placement.uHeight,
-        widthFraction: placement.widthFraction,
-        face: placement.face,
+        ...claim,
         deviceId: placement.id,
       });
       if (!result.ok) {
-        unplaceable.add(device.id);
+        unplaceable.add(placement.id);
         continue;
       }
-      for (const [cell, id] of buildOccupancy([placement])) {
-        occupancy.set(cell, id);
+      // The claim, not the plate: whatever this device is holding open stays
+      // held open against the devices read after it.
+      for (const cell of placementCells(claim)) {
+        occupancy.set(cell, placement.id);
       }
     }
   }
@@ -153,6 +162,7 @@ export async function applyLabFile(
             zoneId: r.zoneId ?? null,
             name: r.name,
             formFactor: r.formFactor,
+            sitsOnRackId: r.sitsOnRackId ?? null,
             uHeight: r.uHeight,
             uNumbering: r.uNumbering,
             holeType: r.holeType,
@@ -171,6 +181,9 @@ export async function applyLabFile(
     if (content.devices.length) {
       // A host must exist before anything it carries, at any depth.
       const ordered = orderByHost(content.devices);
+      // A shelf holds, a board carries: which one a child is mounted as comes
+      // from the host's type, not from whatever the file happened to say.
+      const typeById = new Map(content.devices.map((d) => [d.id, d.typeSlug]));
       tx.insert(devices)
         .values(
           ordered.map((d) => ({
@@ -182,8 +195,20 @@ export async function applyLabFile(
             name: d.name,
             vendor: d.vendor,
             model: d.model,
-            mountStyle: d.mountStyle,
-            uStart: unplaceable.has(d.id) ? null : d.uStart ?? null,
+            // A file can carry a mount style this version no longer has, or
+            // one that disagrees with the other two columns. Anything that
+            // lost its position comes back unplaced rather than vanishing —
+            // it is listed in the editor, so it can actually be fixed.
+            ...normalizeMount(
+              {
+                mountStyle: d.mountStyle,
+                uStart: unplaceable.has(d.id) ? null : d.uStart ?? null,
+                parentDeviceId: d.parentDeviceId ?? null,
+              },
+              d.parentDeviceId
+                ? hostingOf(typeById.get(d.parentDeviceId) ?? "")?.childMountStyle
+                : undefined,
+            ),
             uHeight: d.uHeight,
             face: d.face,
             widthFraction: d.widthFraction,

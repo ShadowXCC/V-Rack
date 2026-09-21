@@ -5,6 +5,7 @@ import {
   buildOccupancy,
   checkAttachment,
   checkPlacement,
+  claimFor,
   consumesUnits,
   descendantIds,
   describeBlockers,
@@ -14,13 +15,14 @@ import {
   MAX_ATTACH_DEPTH,
   occupantsAt,
   railLabel,
+  shelfClearance,
   topOffsetToUStart,
   uStartToTopOffset,
   usedUnits,
 } from "@/lib/editor/occupancy";
 
 /** Minimal shape the occupancy helpers actually read. */
-function device(over: Partial<Parameters<typeof buildOccupancy>[0][number]> = {}) {
+function device(over: Partial<Parameters<typeof buildOccupancy>[1][number]> = {}) {
   return {
     id: "d1",
     typeSlug: "server",
@@ -38,7 +40,7 @@ const rack = { uHeight: 12, formFactor: "19in", uNumbering: "bottom-up" as const
 
 describe("rack unit occupancy", () => {
   it("blocks a device that overlaps another", () => {
-    const occupancy = buildOccupancy([device({ id: "a", uStart: 4, uHeight: 2 })]);
+    const occupancy = buildOccupancy(rack, [device({ id: "a", uStart: 4, uHeight: 2 })]);
     const result = checkPlacement(rack, occupancy, {
       uStart: 5,
       uHeight: 1,
@@ -51,7 +53,7 @@ describe("rack unit occupancy", () => {
   });
 
   it("lets two half-width devices share one unit", () => {
-    const occupancy = buildOccupancy([
+    const occupancy = buildOccupancy(rack, [
       device({ id: "a", uStart: 3, widthFraction: "half-left" }),
     ]);
     const result = checkPlacement(rack, occupancy, {
@@ -64,7 +66,7 @@ describe("rack unit occupancy", () => {
   });
 
   it("still blocks two half-width devices on the same side", () => {
-    const occupancy = buildOccupancy([
+    const occupancy = buildOccupancy(rack, [
       device({ id: "a", uStart: 3, widthFraction: "half-left" }),
     ]);
     const result = checkPlacement(rack, occupancy, {
@@ -77,7 +79,7 @@ describe("rack unit occupancy", () => {
   });
 
   it("lets a front-only and a rear-only device share a unit", () => {
-    const occupancy = buildOccupancy([
+    const occupancy = buildOccupancy(rack, [
       device({ id: "a", uStart: 6, face: "front" }),
     ]);
     expect(
@@ -101,7 +103,7 @@ describe("rack unit occupancy", () => {
   });
 
   it("refuses a device that would hang off the rack", () => {
-    const occupancy = buildOccupancy([]);
+    const occupancy = buildOccupancy(rack, []);
     expect(
       checkPlacement(rack, occupancy, {
         uStart: 11,
@@ -121,7 +123,7 @@ describe("rack unit occupancy", () => {
   });
 
   it("ignores the device being moved when checking its own new spot", () => {
-    const occupancy = buildOccupancy(
+    const occupancy = buildOccupancy(rack, 
       [device({ id: "a", uStart: 4, uHeight: 2 })],
       "a",
     );
@@ -137,7 +139,7 @@ describe("rack unit occupancy", () => {
   });
 
   it("finds the lowest free run tall enough", () => {
-    const occupancy = buildOccupancy([
+    const occupancy = buildOccupancy(rack, [
       device({ id: "a", uStart: 1, uHeight: 2 }),
       device({ id: "b", uStart: 3, uHeight: 1 }),
     ]);
@@ -151,7 +153,7 @@ describe("rack unit occupancy", () => {
   });
 
   it("returns null when nothing fits", () => {
-    const occupancy = buildOccupancy([
+    const occupancy = buildOccupancy(rack, [
       device({ id: "a", uStart: 1, uHeight: 12 }),
     ]);
     expect(
@@ -170,7 +172,7 @@ describe("how much room a unit has", () => {
   // The reported bug: a 1U gap under a 2U server accepted a second 2U server,
   // because nothing asked how tall the gap actually was.
   it("stops at the device above it", () => {
-    const occupancy = buildOccupancy([
+    const occupancy = buildOccupancy(rack, [
       device({ id: "console", uStart: 8, uHeight: 1 }),
       device({ id: "r730xd", uStart: 10, uHeight: 2 }),
     ]);
@@ -178,12 +180,12 @@ describe("how much room a unit has", () => {
   });
 
   it("runs to the top of the rack when nothing is above", () => {
-    expect(freeRunAt(rack, buildOccupancy([]), 9, full)).toBe(4);
-    expect(freeRunAt(rack, buildOccupancy([]), 1, full)).toBe(12);
+    expect(freeRunAt(rack, buildOccupancy(rack, []), 9, full)).toBe(4);
+    expect(freeRunAt(rack, buildOccupancy(rack, []), 1, full)).toBe(12);
   });
 
   it("is zero on an occupied unit", () => {
-    const occupancy = buildOccupancy([
+    const occupancy = buildOccupancy(rack, [
       device({ id: "a", uStart: 4, uHeight: 2 }),
     ]);
     expect(freeRunAt(rack, occupancy, 4, full)).toBe(0);
@@ -191,18 +193,18 @@ describe("how much room a unit has", () => {
   });
 
   it("is zero outside the rack", () => {
-    expect(freeRunAt(rack, buildOccupancy([]), 13, full)).toBe(0);
-    expect(freeRunAt(rack, buildOccupancy([]), 0, full)).toBe(0);
+    expect(freeRunAt(rack, buildOccupancy(rack, []), 13, full)).toBe(0);
+    expect(freeRunAt(rack, buildOccupancy(rack, []), 0, full)).toBe(0);
   });
 
   it("ignores a neighbour that shares the unit without blocking it", () => {
     // Half-width beside half-width, and rear-only under a front-only
     // candidate: neither takes room the candidate needs, so neither shortens
     // the run compared with an empty rack.
-    const empty = buildOccupancy([]);
+    const empty = buildOccupancy(rack, []);
 
     const halfRight = { widthFraction: "half-right" as const, face: "both" as const };
-    const halves = buildOccupancy([
+    const halves = buildOccupancy(rack, [
       device({ id: "a", uStart: 3, widthFraction: "half-left" }),
     ]);
     expect(freeRunAt(rack, halves, 3, halfRight)).toBe(
@@ -210,7 +212,7 @@ describe("how much room a unit has", () => {
     );
 
     const front = { widthFraction: "full" as const, face: "front" as const };
-    const rear = buildOccupancy([device({ id: "b", uStart: 6, face: "rear" })]);
+    const rear = buildOccupancy(rack, [device({ id: "b", uStart: 6, face: "rear" })]);
     expect(freeRunAt(rack, rear, 6, front)).toBe(freeRunAt(rack, empty, 6, front));
 
     // ...but it does block a device that wants both faces.
@@ -226,7 +228,7 @@ describe("what a unit still has room for", () => {
   // both-faces device, called it occupied, and then said so without naming
   // anything the user could see.
   it("keeps offering a unit that is taken on one face only", () => {
-    const occupancy = buildOccupancy([
+    const occupancy = buildOccupancy(rack, [
       device({ id: "pdu", uStart: 3, face: "rear" }),
     ]);
     expect(hasRoomAt(occupancy, 3)).toBe(true);
@@ -234,26 +236,26 @@ describe("what a unit still has room for", () => {
   });
 
   it("keeps offering a unit that is taken on one side only", () => {
-    const occupancy = buildOccupancy([
+    const occupancy = buildOccupancy(rack, [
       device({ id: "a", uStart: 3, widthFraction: "half-left" }),
     ]);
     expect(hasRoomAt(occupancy, 3)).toBe(true);
   });
 
   it("stops offering a unit with nothing left", () => {
-    const occupancy = buildOccupancy([device({ id: "a", uStart: 3 })]);
+    const occupancy = buildOccupancy(rack, [device({ id: "a", uStart: 3 })]);
     expect(hasRoomAt(occupancy, 3)).toBe(false);
     expect(addFaceAt(rack, occupancy, 3, oneU, "front")).toBeNull();
   });
 
   it("prefers a full-depth mount whenever the whole unit is free", () => {
-    const empty = buildOccupancy([]);
+    const empty = buildOccupancy(rack, []);
     expect(addFaceAt(rack, empty, 3, oneU, "front")).toBe("both");
     expect(addFaceAt(rack, empty, 3, oneU, "rear")).toBe("both");
   });
 
   it("falls back to the far face when the near one is taken", () => {
-    const occupancy = buildOccupancy([
+    const occupancy = buildOccupancy(rack, [
       device({ id: "patch", uStart: 3, face: "front" }),
     ]);
     // Asked from the front, but the front is spoken for.
@@ -261,7 +263,7 @@ describe("what a unit still has room for", () => {
   });
 
   it("will not squeeze a tall device into a one-unit gap on a free face", () => {
-    const occupancy = buildOccupancy([
+    const occupancy = buildOccupancy(rack, [
       device({ id: "pdu", uStart: 3, face: "rear" }),
       device({ id: "server", uStart: 4, uHeight: 2 }),
     ]);
@@ -272,7 +274,7 @@ describe("what a unit still has room for", () => {
   });
 
   it("lists every occupant of a unit, on both faces", () => {
-    const occupancy = buildOccupancy([
+    const occupancy = buildOccupancy(rack, [
       device({ id: "pdu", uStart: 3, face: "rear" }),
       device({ id: "patch", uStart: 3, face: "front" }),
     ]);
@@ -308,43 +310,118 @@ describe("naming what is in the way", () => {
 });
 
 describe("shelf children", () => {
-  it("do not claim rack units of their own", () => {
-    // The requirement: a shelf enables expansion without the things on it
-    // eating the rack.
-    const shelf = device({ id: "shelf", typeSlug: "shelf", uStart: 5 });
-    const pi = device({
+  const shelf = device({ id: "shelf", typeSlug: "shelf", uStart: 5 });
+  const pi = (over = {}) =>
+    device({
       id: "pi",
       typeSlug: "sbc",
       parentDeviceId: "shelf",
       mountStyle: "shelf",
       uStart: null,
+      uHeight: 1,
+      ...over,
     });
 
+  it("claim nothing themselves — the shelf claims it for them", () => {
+    // The thing on the shelf has no position of its own, but the space it
+    // stands in is still gone, and it is the shelf that gives it up.
     expect(consumesUnits(shelf)).toBe(true);
-    expect(consumesUnits(pi)).toBe(false);
-    expect(usedUnits([shelf, pi])).toBe(1);
+    expect(consumesUnits(pi())).toBe(false);
+
+    expect(usedUnits(rack, [shelf])).toBe(1);
+    expect(usedUnits(rack, [shelf, pi()])).toBe(2);
   });
 
-  it("do not claim units when they are bolted on rather than sat on", () => {
-    // A HAT on a Pi on a shelf. The whole stack rides on the shelf's one unit.
-    const shelf = device({ id: "shelf", typeSlug: "shelf", uStart: 5 });
-    const pi = device({
-      id: "pi",
-      typeSlug: "sbc",
-      parentDeviceId: "shelf",
-      mountStyle: "shelf",
-      uStart: null,
+  it("make the shelf as tall as the tallest thing on it", () => {
+    const nas = pi({ id: "nas", typeSlug: "nas", uHeight: 3 });
+    // Three devices side by side, one of them 3U: the shelf gives up its own
+    // unit plus three, not nine.
+    expect(usedUnits(rack, [shelf, pi(), nas, pi({ id: "pi2" })])).toBe(4);
+    expect(shelfClearance([shelf, pi(), nas])).toEqual(new Map([["shelf", 3]]));
+  });
+
+  it("reserve the units above the shelf, whichever way the rack counts", () => {
+    // The direction is the whole risk here: `cellsFor` claims a numeric range,
+    // and only in a bottom-up rack does a higher number mean higher up. Get it
+    // wrong and a top-down rack holds the units *under* the shelf instead.
+    const loaded = [shelf, pi({ uHeight: 2 })];
+
+    const up = claimFor(rack, shelf, 2);
+    expect(up).toMatchObject({ uStart: 5, uHeight: 3 });
+
+    const down = { ...rack, uNumbering: "top-down" as const };
+    expect(claimFor(down, shelf, 2)).toMatchObject({ uStart: 3, uHeight: 3 });
+
+    // U5 is the plate either way; the clearance is U6-U7 counting up and
+    // U3-U4 counting down, and both are "above the shelf" in the room.
+    expect([...new Set(
+      [...buildOccupancy(rack, loaded).keys()].map((c) => Number(c.split(":")[0])),
+    )].sort((a, b) => a - b)).toEqual([5, 6, 7]);
+    expect([...new Set(
+      [...buildOccupancy(down, loaded).keys()].map((c) => Number(c.split(":")[0])),
+    )].sort((a, b) => a - b)).toEqual([3, 4, 5]);
+  });
+
+  it("attributes the reserved space to the shelf, not to what is on it", () => {
+    // A refusal has to name something you can see in the rack. The Pi is drawn
+    // on the shelf, so "the shelf is in the way" is the answerable message.
+    const occupancy = buildOccupancy(rack, [shelf, pi({ uHeight: 2 })]);
+    const result = checkPlacement(rack, occupancy, {
+      uStart: 6,
+      uHeight: 1,
+      widthFraction: "full",
+      face: "both",
     });
+    expect(result.ok).toBe(false);
+    expect(result.collidesWith).toEqual(["shelf"]);
+  });
+
+  it("excludes a shelf's whole subtree when the shelf itself is excluded", () => {
+    // Dragging a loaded shelf must not collide with the space it is currently
+    // holding open for its own contents.
+    const occupancy = buildOccupancy(rack, [shelf, pi({ uHeight: 2 })], "shelf");
+    expect(occupancy.size).toBe(0);
+  });
+
+  it("adds no clearance for a board bolted on rather than sat on", () => {
+    // A HAT shares the Pi's footprint — that is what makes it a badge rather
+    // than a box — so stacking them does not make the shelf any taller.
     const hat = device({
       id: "hat",
       typeSlug: "expansion-board",
       parentDeviceId: "pi",
       mountStyle: "attached",
       uStart: null,
+      uHeight: 1,
     });
 
     expect(consumesUnits(hat)).toBe(false);
-    expect(usedUnits([shelf, pi, hat])).toBe(1);
+    expect(usedUnits(rack, [shelf, pi(), hat])).toBe(2);
+    expect(shelfClearance([shelf, pi(), hat])).toEqual(new Map([["shelf", 1]]));
+  });
+
+  it("counts a nested list and a flat one the same", () => {
+    // A rack hands over roots with children nested; the editor hands over an
+    // already-flat list whose entries still carry those children. Both have to
+    // mean the same thing or one of them silently under-reports.
+    const nested = [{ ...shelf, children: [pi({ uHeight: 2 })] }];
+    const flat = [{ ...shelf, children: [pi({ uHeight: 2 })] }, pi({ uHeight: 2 })];
+
+    expect(usedUnits(rack, nested)).toBe(3);
+    expect(usedUnits(rack, flat)).toBe(3);
+  });
+});
+
+describe("containers without rails", () => {
+  it("refuses a position in a location", () => {
+    // A desk has no units, so there is no such thing as being at one.
+    const result = checkPlacement(
+      { uHeight: 0, formFactor: "desk" },
+      new Map(),
+      { uStart: 1, uHeight: 1, widthFraction: "full", face: "both" },
+    );
+    expect(result.ok).toBe(false);
+    expect(result.problem).toBe("not-rackable");
   });
 });
 
@@ -439,7 +516,7 @@ describe("attachment rules", () => {
       uHeight: 3,
     });
     expect(consumesUnits(tower)).toBe(true);
-    expect(usedUnits([tower])).toBe(3);
+    expect(usedUnits(rack, [tower])).toBe(3);
 
     const onTheFloor = device({
       id: "t2",

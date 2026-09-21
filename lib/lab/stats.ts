@@ -170,7 +170,7 @@ export function computeStats(lab: Lab): LabStats {
   const rackCapacity: RackCapacity[] = lab.racks
     .filter((rack) => rack.uHeight > 0)
     .map((rack) => {
-      const used = usedUnits(rack.devices);
+      const used = usedUnits(rack, rack.devices);
       return {
         rackId: rack.id,
         name: rack.name,

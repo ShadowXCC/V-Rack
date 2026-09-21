@@ -87,7 +87,7 @@ export function EditableRack({
   // offering itself. What actually fits there is decided per device, once a
   // catalogue entry has been picked.
   const occupancy = React.useMemo(
-    () => buildOccupancy(rack.devices),
+    () => buildOccupancy(rack, rack.devices),
     [rack.devices],
   );
   const isFree = (uStart: number) => hasRoomAt(occupancy, uStart);
