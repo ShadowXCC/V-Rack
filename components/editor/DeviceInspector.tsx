@@ -112,6 +112,8 @@ export interface DeviceInspectorProps {
   onClose: () => void;
   onSelectDevice: (deviceId: string) => void;
   onAddTo: (deviceId: string) => void;
+  /** Takes this device off whatever is carrying it, without saving the draft. */
+  onDetach: (deviceId: string) => void;
   onEditPorts: () => void;
   onEditSoftware: () => void;
 }
@@ -128,6 +130,7 @@ export function DeviceInspector({
   onClose,
   onSelectDevice,
   onAddTo,
+  onDetach,
   onEditPorts,
   onEditSoftware,
 }: DeviceInspectorProps) {
@@ -170,6 +173,10 @@ export function DeviceInspector({
       hint: "A device on a shelf, or a board bolted to another board, is documented without claiming a rack unit of its own.",
     };
   }, [offerableHosts]);
+
+  const hostName = device.parentDeviceId
+    ? (allDevices.find((d) => d.id === device.parentDeviceId)?.name ?? null)
+    : null;
 
   const dirty = React.useMemo(
     () => JSON.stringify(draft) !== JSON.stringify(draftFromDevice(device)),
@@ -442,6 +449,21 @@ export function DeviceInspector({
                     })}
                   </Select>
                 </Field>
+              )}
+
+              {/* One click, and it does not wait on the rest of the draft —
+                  taking a board off its host is not an edit you want to have
+                  to remember to save. */}
+              {device.parentDeviceId && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={saving}
+                  onClick={() => onDetach(device.id)}
+                >
+                  Take it off {hostName ?? "its host"}
+                </Button>
               )}
             </FieldGroup>
 

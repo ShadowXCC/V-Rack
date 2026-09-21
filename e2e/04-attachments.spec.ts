@@ -75,6 +75,29 @@ test("a board can be mounted on a Pi and found again afterwards", async ({
   ).toBeVisible();
 });
 
+test("taking a board off its host leaves it findable, not lost", async ({
+  page,
+}) => {
+  await page.goto("/admin/racks/r-main");
+  await selectPi(page);
+  await page.getByRole("button", { name: "M.2 HAT+", exact: true }).click();
+
+  await page.getByRole("button", { name: /take it off pi-dns/i }).click();
+
+  // Detached, so it has no host and no unit — the unplaced list is the only
+  // thing that can still show it.
+  await expect(page.getByText(/not placed/i)).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page.getByRole("button", { name: "M.2 HAT+", exact: true }).first(),
+  ).toBeVisible();
+
+  // Put it back, so the delete test below still has something to orphan.
+  await page.getByRole("button", { name: "M.2 HAT+", exact: true }).first().click();
+  await page.locator("#d-parent").selectOption({ label: "pi-dns" });
+  await page.getByRole("button", { name: /^save$/i }).click();
+  await expect(page.getByText(/not placed/i)).toBeHidden({ timeout: 15_000 });
+});
+
 test("a board survives its host being deleted, rather than vanishing", async ({
   page,
 }) => {

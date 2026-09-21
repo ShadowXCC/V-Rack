@@ -7,6 +7,7 @@ import {
   deleteDevice,
   moveDevice,
   saveDevice,
+  setDeviceParent,
 } from "@/lib/actions/lab";
 import type { CatalogModel } from "@/lib/catalog/schema";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
@@ -193,6 +194,10 @@ export function RackEditor({ rack, models }: RackEditorProps) {
         rackId: draft.rackId ?? rack.id,
       }),
     );
+  }
+
+  function handleDetach(deviceId: string) {
+    run(() => setDeviceParent({ id: deviceId, parentDeviceId: null }));
   }
 
   function handleDelete() {
@@ -392,6 +397,7 @@ export function RackEditor({ rack, models }: RackEditorProps) {
               onClose={() => setSelectedId(null)}
               onSelectDevice={setSelectedId}
               onAddTo={(deviceId) => setAddTarget({ kind: "host", deviceId })}
+              onDetach={handleDetach}
               onEditPorts={() => router.push(`/admin/network?device=${selected.id}`)}
               onEditSoftware={() =>
                 router.push(`/admin/network?device=${selected.id}&tab=software`)
