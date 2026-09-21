@@ -4,6 +4,12 @@ import * as React from "react";
 import { canHostChildren, deviceType, hostingOf } from "@/lib/specs/deviceTypes";
 import { asWidthFraction } from "@/lib/specs/deviceTypes";
 import {
+  asMountWidth,
+  fitsRackWidth,
+  rackMountWidth,
+  tooWideMessage,
+} from "@/lib/specs/mountWidth";
+import {
   buildOccupancy,
   describeBlockers,
   hasRoomAt,
@@ -64,6 +70,8 @@ export function EditableRack({
     onCommit: onMove,
     disabled: pending,
   });
+
+  const rackWidth = rackMountWidth(rack.formFactor);
 
   const mounted = rack.devices.filter(
     (device) => device.uStart != null && device.mountStyle === "rackmount",
@@ -258,6 +266,13 @@ export function EditableRack({
                 const type = deviceType(device.typeSlug);
                 const isDragging = drag?.deviceId === device.id;
                 const isColliding = drag?.collidesWith.includes(device.id);
+                // Bolted to rails it is too wide for. Only a lab documented
+                // before widths existed can hold one, but it has to read as
+                // wrong rather than draw as though it were fine.
+                const tooWide = !fitsRackWidth(
+                  asMountWidth(device.mountWidth),
+                  rackWidth,
+                );
                 const bounds = widthBounds(asWidthFraction(device.widthFraction));
                 const top = uStartToTopOffset(rack, device.uStart!, device.uHeight);
                 const handlers = dragHandlers(device);
@@ -290,6 +305,7 @@ export function EditableRack({
                     }}
                     aria-label={
                       `${device.name}, ${type.label}, ${device.uHeight}U at U${device.uStart}. ` +
+                      (tooWide ? `Too wide for this rack. ` : "") +
                       `Arrow keys move it, Enter places it.` +
                       (canHostChildren(device.typeSlug)
                         ? ` A mounts something on it.`
@@ -301,12 +317,21 @@ export function EditableRack({
                         : "")
                     }
                     aria-pressed={selectedId === device.id}
+                    title={
+                      tooWide
+                        ? tooWideMessage(
+                            asMountWidth(device.mountWidth),
+                            rack.formFactor,
+                          )
+                        : undefined
+                    }
                     className={cn(
                       "vr-chassis absolute rounded-[3px] overflow-hidden text-left touch-none z-10",
                       "border border-chassis-edge/25 transition-shadow",
                       "hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1",
                       selectedId === device.id && "border-accent ring-2 ring-accent/40 z-20",
                       isColliding && "ring-2 ring-danger/60 z-20",
+                      tooWide && "ring-2 ring-warning/70 z-20",
                       isDragging && "opacity-40",
                       pending && "pointer-events-none opacity-60",
                       "cursor-grab active:cursor-grabbing",

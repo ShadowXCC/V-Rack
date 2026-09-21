@@ -113,6 +113,21 @@ export const WIDTH_FRACTIONS = [
 ] as const;
 export type WidthFraction = (typeof WIDTH_FRACTIONS)[number];
 
+/**
+ * Read as a position, not a size — which is the whole difference between this
+ * and a device's mounting width. "Left half" says where on the rails it sits
+ * so something else can have the other half; how wide the rails themselves are
+ * is `mountWidth`'s business.
+ */
+export const WIDTH_FRACTION_LABELS: Record<WidthFraction, string> = {
+  full: "Full width",
+  "half-left": "Left half",
+  "half-right": "Right half",
+  "third-left": "Left third",
+  "third-center": "Centre third",
+  "third-right": "Right third",
+};
+
 /** Narrows a width fraction read back from the database. */
 export function asWidthFraction(value: string): WidthFraction {
   return (WIDTH_FRACTIONS as readonly string[]).includes(value)

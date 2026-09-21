@@ -1,5 +1,12 @@
 import { deviceType, hostingOf } from "@/lib/specs/deviceTypes";
 import type { DeviceFace, WidthFraction } from "@/lib/specs/deviceTypes";
+import {
+  asMountWidth,
+  fitsRackWidth,
+  rackMountWidth,
+  tooWideMessage,
+  type MountWidth,
+} from "@/lib/specs/mountWidth";
 import { isRackKind, rackFormFactor } from "@/lib/specs/rackTypes";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
 
@@ -25,11 +32,25 @@ const WIDTH_COLUMNS: Record<WidthFraction, [number, number]> = {
   "third-right": [4, 6],
 };
 
-export interface Placement {
+/**
+ * Which cells a device covers. Nothing here depends on how wide the hardware
+ * is — a 19" server and a 10" switch bolted to the same rails cover the same
+ * cells — so occupancy is built from this alone.
+ */
+export interface Footprint {
   uStart: number;
   uHeight: number;
   widthFraction: WidthFraction;
   face: DeviceFace;
+}
+
+export interface Placement extends Footprint {
+  /**
+   * Which width of rails the hardware is built for. Required rather than
+   * optional on purpose: every helper below takes an `Omit<Placement, …>`, so
+   * the compiler makes each call site say, and none can quietly skip the check.
+   */
+  mountWidth: MountWidth;
 }
 
 export interface PlacementCandidate extends Placement {
@@ -215,11 +236,11 @@ function facesOf(face: DeviceFace): readonly ("front" | "rear")[] {
 }
 
 /** The cells a placement covers, for callers replaying occupancy by hand. */
-export function placementCells(placement: Placement): string[] {
+export function placementCells(placement: Footprint): string[] {
   return cellsFor(placement);
 }
 
-function cellsFor(placement: Placement): string[] {
+function cellsFor(placement: Footprint): string[] {
   const [from, to] = WIDTH_COLUMNS[placement.widthFraction] ?? WIDTH_COLUMNS.full;
   const cells: string[] = [];
   for (let u = placement.uStart; u < placement.uStart + placement.uHeight; u++) {
@@ -244,6 +265,7 @@ export type PlacementNode = Pick<
   | "uStart"
   | "uHeight"
   | "widthFraction"
+  | "mountWidth"
   | "face"
 > & { children?: PlacementNode[] };
 
@@ -309,7 +331,16 @@ export function shelfClearance(devices: PlacementNode[]): Map<string, number> {
  */
 export function claimFor(
   rack: Pick<LabRack, "uHeight" | "uNumbering">,
-  device: Pick<PlacementNode, "mountStyle" | "parentDeviceId" | "uStart" | "uHeight" | "widthFraction" | "face">,
+  device: Pick<
+    PlacementNode,
+    | "mountStyle"
+    | "parentDeviceId"
+    | "uStart"
+    | "uHeight"
+    | "widthFraction"
+    | "mountWidth"
+    | "face"
+  >,
   clearance = 0,
 ): Placement | null {
   if (!consumesUnits(device) || device.uStart == null) return null;
@@ -322,6 +353,7 @@ export function claimFor(
     uStart,
     uHeight: height,
     widthFraction: device.widthFraction as WidthFraction,
+    mountWidth: asMountWidth(device.mountWidth),
     face: device.face,
   };
 }
@@ -365,6 +397,7 @@ export type PlacementProblem =
   | "out-of-bounds"
   | "occupied"
   | "invalid-height"
+  | "too-wide"
   | "not-rackable";
 
 export interface PlacementResult {
@@ -398,6 +431,19 @@ export function checkPlacement(
       problem: "invalid-height",
       collidesWith: [],
       message: "A rack-mounted device has to be at least 1U tall.",
+    };
+  }
+
+  // Asked before anything about position, because a device that is too wide
+  // is too wide at every unit. "That would hang off the rack" is true of a
+  // 19" server aimed at the top of a short 10" rack, but it sends the user
+  // hunting for a taller gap that was never going to help.
+  if (!fitsRackWidth(candidate.mountWidth, rackMountWidth(rack.formFactor))) {
+    return {
+      ok: false,
+      problem: "too-wide",
+      collidesWith: [],
+      message: tooWideMessage(candidate.mountWidth, rack.formFactor),
     };
   }
 

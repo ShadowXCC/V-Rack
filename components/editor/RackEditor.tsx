@@ -13,10 +13,19 @@ import {
 import type { CatalogModel } from "@/lib/catalog/schema";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
 import { asWidthFraction, canHostChildren } from "@/lib/specs/deviceTypes";
+import {
+  MOUNT_WIDTH_LABELS,
+  asMountWidth,
+  fitsRackWidth,
+  rackMountWidth,
+  tooWideMessage,
+  type MountWidth,
+} from "@/lib/specs/mountWidth";
 import { RACK_TOP_FORM_FACTOR } from "@/lib/specs/rackTypes";
 import {
   addFaceAt,
   buildOccupancy,
+  consumesUnits,
   describeBlockers,
   freeRunAt,
   occupantsAt,
@@ -141,7 +150,7 @@ export function RackEditor({ rack, topLocation, models }: RackEditorProps) {
           rack,
           occupancy,
           addAtUnit,
-          { uHeight: 1, widthFraction: "full" },
+          { uHeight: 1, widthFraction: "full", mountWidth: "any" },
           face,
         );
 
@@ -150,24 +159,66 @@ export function RackEditor({ rack, topLocation, models }: RackEditorProps) {
       ? null
       : freeRunAt(rack, occupancy, addAtUnit, {
           widthFraction: "full",
+          mountWidth: "any",
           face: addFace ?? "both",
         });
 
-  const fitsAt = React.useCallback(
-    (uHeight: number, widthFraction: string) => {
-      if (addAtUnit == null || uHeight < 1) return true;
-      return (
+  /** The widest gear this rack's rails can take, or null if it has none. */
+  const rackWidth = React.useMemo(
+    () => rackMountWidth(rack.formFactor),
+    [rack.formFactor],
+  );
+
+  /**
+   * Why a catalogue entry cannot be added here, or null when it can.
+   *
+   * Width is asked first and without a target unit, because it does not depend
+   * on one: a 19" server is too wide for a 10" rack whether or not somebody has
+   * clicked a unit yet, and saying so up front beats greying nothing out and
+   * letting the server refuse the click.
+   */
+  const blocks = React.useCallback(
+    (item: { uHeight: number; widthFraction: string; mountWidth: MountWidth }) => {
+      if (!fitsRackWidth(item.mountWidth, rackWidth)) {
+        return tooWideMessage(item.mountWidth, rack.formFactor);
+      }
+      if (addAtUnit == null || item.uHeight < 1) return null;
+      const fits =
         addFaceAt(
           rack,
           occupancy,
           addAtUnit,
-          { uHeight, widthFraction: asWidthFraction(widthFraction) },
+          {
+            uHeight: item.uHeight,
+            widthFraction: asWidthFraction(item.widthFraction),
+            mountWidth: item.mountWidth,
+          },
           face,
-        ) !== null
-      );
+        ) !== null;
+      return fits ? null : `${item.uHeight}U does not fit at U${addAtUnit}`;
     },
-    [addAtUnit, rack, occupancy, face],
+    [addAtUnit, rack, rackWidth, occupancy, face],
   );
+
+  /**
+   * Devices already on the rails that the rails are too narrow for.
+   *
+   * Nothing in the app can create one of these any more, but a lab documented
+   * before widths existed can hold them, and a silent wrong drawing is worse
+   * than an awkward truth. Named rather than moved: which end of the mistake
+   * is wrong — the device or the rack it was put in — is the user's call.
+   */
+  const tooWide = React.useMemo(
+    () =>
+      devices.filter(
+        (d) =>
+          consumesUnits(d) &&
+          d.uStart != null &&
+          !fitsRackWidth(asMountWidth(d.mountWidth), rackWidth),
+      ),
+    [devices, rackWidth],
+  );
+  const firstTooWide = tooWide[0] ?? null;
 
   /** What already holds the other side of the targeted unit, if anything. */
   const otherFaceBlocker =
@@ -342,6 +393,20 @@ export function RackEditor({ rack, topLocation, models }: RackEditorProps) {
         </Notice>
       )}
 
+      {firstTooWide && (
+        <Notice tone="warning">
+          {tooWide.length === 1
+            ? `${firstTooWide.name} is too wide for this rack — it needs ${
+                MOUNT_WIDTH_LABELS[asMountWidth(firstTooWide.mountWidth)]
+              }.`
+            : `${firstTooWide.name} and ${tooWide.length - 1} other${
+                tooWide.length > 2 ? "s are" : " is"
+              } too wide for this rack.`}{" "}
+          Correct the width in the inspector, or move{" "}
+          {tooWide.length === 1 ? "it" : "them"} to a wider rack.
+        </Notice>
+      )}
+
       {addTarget?.kind === "rack-top" && topLocation && (
         <Notice tone="info">
           Choose something from the catalogue to stand on {topLocation.name}. It
@@ -402,8 +467,7 @@ export function RackEditor({ rack, topLocation, models }: RackEditorProps) {
             disabled={pending}
             // Nothing mounted on a host needs a free run, so the U-height
             // greying is off for a host target.
-            fitsAt={addAtUnit != null ? fitsAt : undefined}
-            targetUnit={addAtUnit}
+            blocks={blocks}
             targetLabel={
               addHost != null
                 ? addHost.name

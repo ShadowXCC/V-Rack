@@ -1,5 +1,6 @@
 import { catalogModel, expandPorts } from "@/lib/catalog";
 import { deviceType, hostingOf } from "@/lib/specs/deviceTypes";
+import type { MountWidth } from "@/lib/specs/mountWidth";
 import { DEFAULT_PUBLIC_POLICY } from "@/lib/lab/policy";
 import type { LabFile } from "@/lib/lab/labFile";
 import { LAB_FILE_VERSION } from "@/lib/lab/labFile";
@@ -33,6 +34,7 @@ interface DeviceSeed {
   uHeight?: number;
   face?: "front" | "rear" | "both";
   widthFraction?: string;
+  mountWidth?: MountWidth;
   powerIdleW?: number | null;
   powerMaxW?: number | null;
   hostname?: string;
@@ -97,6 +99,10 @@ function device(seed: DeviceSeed): string {
         : deviceType(seed.typeSlug).defaultUHeight),
     face: seed.face ?? "both",
     widthFraction: seed.widthFraction ?? model?.widthFraction ?? "full",
+    // Straight from the catalogue, so the demo doubles as a live test of
+    // the widths it derives — a model that turned out to be too wide for
+    // the rack it is seeded into would fail to place on a fresh install.
+    mountWidth: seed.mountWidth ?? model?.mountWidth ?? "any",
     surfaceX: null,
     surfaceY: null,
     sortOrder: sortCounter++,

@@ -112,6 +112,42 @@ describe("lab file", () => {
     expect(parsed.file!.lab.workloads).toHaveLength(original.workloads.length);
   });
 
+  it("keeps a device's rack width through a serialise / parse round trip", () => {
+    // The one field the compiler cannot protect: an export that forgot to
+    // write it would still typecheck, and every device would come back
+    // earless with nothing to show for it.
+    const original = labContentSchema.parse(buildDemoLab().lab);
+    const lab = labFromContent(original, settings);
+    const parsed = parseLabFile(serializeLab(lab));
+
+    const desk = parsed.file!.lab.devices.find((d) => d.id === "d-crs309")!;
+    expect(desk.mountWidth).toBe("10in");
+    expect(
+      parsed.file!.lab.devices.every((d) => d.mountWidth != null),
+    ).toBe(true);
+  });
+
+  it("works out the width of a file written before the field existed", () => {
+    const file = buildDemoLab();
+    for (const device of file.lab.devices) {
+      delete (device as { mountWidth?: unknown }).mountWidth;
+    }
+
+    const parsed = parseLabFile(file);
+    expect(parsed.ok).toBe(true);
+
+    const lab = labFromContent(labContentSchema.parse(parsed.file!.lab), settings);
+    const all = [...lab.racks.flatMap((r) => r.devices), ...lab.looseDevices];
+
+    // A full-width server on rails is 19" gear; a Pi is not, whatever height
+    // the row happens to give it.
+    const server = all.find((d) => d.typeSlug === "server" && d.uStart != null)!;
+    expect(server.mountWidth).toBe("19in");
+    expect(all.filter((d) => d.typeSlug === "sbc").every((d) => d.mountWidth === "any")).toBe(
+      true,
+    );
+  });
+
   it("rejects a file whose cable points at a port that is not in it", () => {
     const file = buildDemoLab();
     file.lab.cables.push({

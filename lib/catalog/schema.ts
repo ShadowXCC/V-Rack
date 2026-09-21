@@ -3,6 +3,7 @@ import { deviceSpecsSchema } from "@/lib/specs/schemas";
 import { PORT_KINDS, POE_MODES } from "@/lib/specs/common";
 import { DEVICE_TYPE_SLUGS } from "@/lib/specs/deviceTypes";
 import { WIDTH_FRACTIONS } from "@/lib/specs/deviceTypes";
+import { MOUNT_WIDTHS, defaultMountWidth } from "@/lib/specs/mountWidth";
 
 /**
  * The bundled hardware catalogue.
@@ -33,29 +34,43 @@ export const portTemplateSchema = z.object({
 
 export type PortTemplate = z.infer<typeof portTemplateSchema>;
 
-export const catalogModelSchema = z.object({
-  slug: z
-    .string()
-    .regex(/^[a-z0-9][a-z0-9-]*$/, "Use lower-case letters, digits and hyphens."),
-  vendor: z.string().min(1).max(60),
-  model: z.string().min(1).max(120),
-  /** Alternative names people search by, e.g. "R730xd", "USW-Pro-24-PoE". */
-  aliases: z.array(z.string().max(60)).max(12).default([]),
-  typeSlug: z.enum(DEVICE_TYPE_SLUGS as [string, ...string[]]),
-  uHeight: z.number().int().min(0).max(60),
-  widthFraction: z.enum(WIDTH_FRACTIONS).default("full"),
-  depthMm: z.number().positive().max(1500).optional(),
-  /** Which face the device's own artwork represents. */
-  faces: z.enum(["front", "rear", "both"]).default("both"),
-  powerIdleW: z.number().nonnegative().max(20000).optional(),
-  powerMaxW: z.number().nonnegative().max(20000).optional(),
-  releaseYear: z.number().int().min(1980).max(2100).optional(),
-  /** Where the figures came from, so a reviewer can check a contribution. */
-  sourceUrl: z.string().url().optional(),
-  notes: z.string().max(400).optional(),
-  ports: z.array(portTemplateSchema).max(32).default([]),
-  defaultSpecs: deviceSpecsSchema.optional(),
-});
+export const catalogModelSchema = z
+  .object({
+    slug: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9-]*$/, "Use lower-case letters, digits and hyphens."),
+    vendor: z.string().min(1).max(60),
+    model: z.string().min(1).max(120),
+    /** Alternative names people search by, e.g. "R730xd", "USW-Pro-24-PoE". */
+    aliases: z.array(z.string().max(60)).max(12).default([]),
+    typeSlug: z.enum(DEVICE_TYPE_SLUGS as [string, ...string[]]),
+    uHeight: z.number().int().min(0).max(60),
+    widthFraction: z.enum(WIDTH_FRACTIONS).default("full"),
+    /**
+     * Which width of rails it needs. Omit it and the U height and width
+     * fraction decide — see `defaultMountWidth`. Worth setting by hand when a
+     * full-width 1U entry is really a desktop box with optional ears.
+     */
+    mountWidth: z.enum(MOUNT_WIDTHS).optional(),
+    depthMm: z.number().positive().max(1500).optional(),
+    /** Which face the device's own artwork represents. */
+    faces: z.enum(["front", "rear", "both"]).default("both"),
+    powerIdleW: z.number().nonnegative().max(20000).optional(),
+    powerMaxW: z.number().nonnegative().max(20000).optional(),
+    releaseYear: z.number().int().min(1980).max(2100).optional(),
+    /** Where the figures came from, so a reviewer can check a contribution. */
+    sourceUrl: z.string().url().optional(),
+    notes: z.string().max(400).optional(),
+    ports: z.array(portTemplateSchema).max(32).default([]),
+    defaultSpecs: deviceSpecsSchema.optional(),
+  })
+  // Resolved here rather than at the call sites so every consumer — the
+  // palette, the add action, the demo seed — gets a concrete width and none of
+  // them can forget to apply the default.
+  .transform((model) => ({
+    ...model,
+    mountWidth: model.mountWidth ?? defaultMountWidth(model.uHeight, model.widthFraction),
+  }));
 
 export type CatalogModel = z.infer<typeof catalogModelSchema>;
 

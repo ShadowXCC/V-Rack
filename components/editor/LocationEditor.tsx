@@ -129,11 +129,12 @@ export function LocationEditor({
 
       <div className="grid lg:grid-cols-[16rem_1fr_22rem] gap-4 min-h-0">
         <aside className="rounded-lg border border-hairline bg-surface-1 p-3 min-h-0 max-h-[36rem] flex flex-col order-2 lg:order-1">
+          {/* No `blocks`: a location has no rails, so nothing in the catalogue
+              can be the wrong size for it. */}
           <DevicePalette
             models={models}
             onPick={handleAdd}
             disabled={pending}
-            targetUnit={null}
             targetLabel={addHost?.name ?? location?.name ?? "Not in anything"}
           />
         </aside>

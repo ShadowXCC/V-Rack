@@ -3,6 +3,7 @@
 import * as React from "react";
 import type { WidthFraction } from "@/lib/specs/deviceTypes";
 import { asWidthFraction } from "@/lib/specs/deviceTypes";
+import { asMountWidth } from "@/lib/specs/mountWidth";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
 import {
   buildOccupancy,
@@ -98,6 +99,7 @@ export function useRackDrag({
         uStart,
         uHeight: device.uHeight,
         widthFraction: asWidthFraction(device.widthFraction),
+        mountWidth: asMountWidth(device.mountWidth),
         face: device.face,
         deviceId: device.id,
       });

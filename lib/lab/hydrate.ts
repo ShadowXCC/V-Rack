@@ -1,4 +1,5 @@
 import { hostingOf, normalizeMount } from "@/lib/specs/deviceTypes";
+import { inferredMountWidth } from "@/lib/specs/mountWidth";
 import type { LabContent } from "./labFile";
 import type {
   CableEndpoint,
@@ -108,6 +109,7 @@ export function labFromContent(
         uHeight: d.uHeight,
         face: d.face,
         widthFraction: d.widthFraction,
+        mountWidth: d.mountWidth ?? inferredMountWidth(d),
         surfaceX: d.surfaceX ?? null,
         surfaceY: d.surfaceY ?? null,
         sortOrder: d.sortOrder,

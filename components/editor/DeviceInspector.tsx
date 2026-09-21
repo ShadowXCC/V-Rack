@@ -7,12 +7,21 @@ import {
   MOUNT_STYLE_LABELS,
   SELECTABLE_MOUNT_STYLES,
   WIDTH_FRACTIONS,
+  WIDTH_FRACTION_LABELS,
   asWidthFraction,
   deviceType,
   hostingOf,
   type MountStyle,
   type WidthFraction,
 } from "@/lib/specs/deviceTypes";
+import {
+  MOUNT_WIDTHS,
+  MOUNT_WIDTH_LABELS,
+  asMountWidth,
+  fitsRackWidth,
+  rackMountWidth,
+  type MountWidth,
+} from "@/lib/specs/mountWidth";
 import { checkAttachment } from "@/lib/editor/occupancy";
 import { rackFormFactor } from "@/lib/specs/rackTypes";
 import { PORT_KINDS, POE_MODES } from "@/lib/specs/common";
@@ -47,6 +56,7 @@ export interface DeviceDraft {
   uHeight: number;
   face: "front" | "rear" | "both";
   widthFraction: WidthFraction;
+  mountWidth: MountWidth;
   powerIdleW: number | null;
   powerMaxW: number | null;
   hostname: string;
@@ -79,6 +89,7 @@ export function draftFromDevice(device: LabDevice): DeviceDraft {
     uHeight: device.uHeight,
     face: device.face,
     widthFraction: asWidthFraction(device.widthFraction),
+    mountWidth: asMountWidth(device.mountWidth),
     powerIdleW: device.powerIdleW,
     powerMaxW: device.powerMaxW,
     hostname: device.hostname,
@@ -146,6 +157,10 @@ export function DeviceInspector({
   const [confirmDelete, setConfirmDelete] = React.useState(false);
 
   const type = deviceType(draft.typeSlug);
+  // Null in a location, which has no rails and therefore no width to be
+  // wrong about — every option stays offered there.
+  const rackWidth = rack ? rackMountWidth(rack.formFactor) : null;
+
   const set = <K extends keyof DeviceDraft>(key: K, value: DeviceDraft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
 
@@ -402,7 +417,7 @@ export function DeviceInspector({
                 </div>
               )}
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <Field
                   label={carried ? "Clearance (U)" : "Height (U)"}
                   htmlFor="d-uheight"
@@ -422,7 +437,11 @@ export function DeviceInspector({
                     onChange={(e) => set("uHeight", Number(e.target.value))}
                   />
                 </Field>
-                <Field label="Width" htmlFor="d-width">
+                <Field
+                  label="Position across"
+                  htmlFor="d-width"
+                  hint="Two half-width devices share one unit."
+                >
                   <Select
                     id="d-width"
                     value={draft.widthFraction}
@@ -432,9 +451,42 @@ export function DeviceInspector({
                   >
                     {WIDTH_FRACTIONS.map((fraction) => (
                       <option key={fraction} value={fraction}>
-                        {fraction}
+                        {WIDTH_FRACTION_LABELS[fraction]}
                       </option>
                     ))}
+                  </Select>
+                </Field>
+                <Field
+                  label="Rack width"
+                  htmlFor="d-mountwidth"
+                  hint="What size rails it is built for. Narrower gear fits a wider rack."
+                >
+                  <Select
+                    id="d-mountwidth"
+                    value={draft.mountWidth}
+                    onChange={(e) =>
+                      set("mountWidth", e.target.value as MountWidth)
+                    }
+                  >
+                    {MOUNT_WIDTHS.map((width) => {
+                      // A width this rack could never take is shown rather than
+                      // hidden, so a device that arrived too wide still reads
+                      // honestly while it is being corrected.
+                      const wontFit = !fitsRackWidth(width, rackWidth);
+                      return (
+                        <option
+                          key={width}
+                          value={width}
+                          disabled={wontFit && draft.mountWidth !== width}
+                          title={
+                            wontFit ? `Too wide for ${rack?.name ?? "this rack"}` : undefined
+                          }
+                        >
+                          {MOUNT_WIDTH_LABELS[width]}
+                          {wontFit ? " — too wide for this rack" : ""}
+                        </option>
+                      );
+                    })}
                   </Select>
                 </Field>
                 <Field label="Face" htmlFor="d-face">

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { deviceSpecsSchema } from "@/lib/specs/schemas";
+import { MOUNT_WIDTHS, asMountWidth } from "@/lib/specs/mountWidth";
 import { publicPolicySchema } from "./policy";
 import type { Lab } from "./types";
 import { flattenDevices, flattenWorkloads } from "./types";
@@ -64,6 +65,13 @@ const deviceSchema = z.object({
   uHeight: z.number().int().min(0).max(100).default(1),
   face: z.enum(["front", "rear", "both"]).default("both"),
   widthFraction: z.string().default("full"),
+  /**
+   * Null in a file written before devices had a mounting width, which the
+   * import path resolves from the type and the width fraction. Nullable with a
+   * default rather than optional on purpose: `.default()` makes the key
+   * required in the output type, so the compiler makes `serializeLab` write it.
+   */
+  mountWidth: z.enum(MOUNT_WIDTHS).nullable().default(null),
   surfaceX: z.number().nullable().optional(),
   surfaceY: z.number().nullable().optional(),
   sortOrder: z.number().int().default(0),
@@ -269,6 +277,7 @@ export function serializeLab(
         uHeight: d.uHeight,
         face: d.face,
         widthFraction: d.widthFraction,
+        mountWidth: asMountWidth(d.mountWidth),
         surfaceX: d.surfaceX,
         surfaceY: d.surfaceY,
         sortOrder: d.sortOrder,

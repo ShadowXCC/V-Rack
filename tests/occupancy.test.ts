@@ -19,6 +19,7 @@ import {
   topOffsetToUStart,
   uStartToTopOffset,
   usedUnits,
+  type OccupancyMap,
 } from "@/lib/editor/occupancy";
 
 /** Minimal shape the occupancy helpers actually read. */
@@ -31,6 +32,7 @@ function device(over: Partial<Parameters<typeof buildOccupancy>[1][number]> = {}
     uStart: 1,
     uHeight: 1,
     widthFraction: "full",
+    mountWidth: "19in",
     face: "both" as const,
     ...over,
   };
@@ -45,6 +47,7 @@ describe("rack unit occupancy", () => {
       uStart: 5,
       uHeight: 1,
       widthFraction: "full",
+      mountWidth: "19in",
       face: "both",
     });
     expect(result.ok).toBe(false);
@@ -60,6 +63,7 @@ describe("rack unit occupancy", () => {
       uStart: 3,
       uHeight: 1,
       widthFraction: "half-right",
+      mountWidth: "19in",
       face: "both",
     });
     expect(result.ok).toBe(true);
@@ -73,6 +77,7 @@ describe("rack unit occupancy", () => {
       uStart: 3,
       uHeight: 1,
       widthFraction: "half-left",
+      mountWidth: "19in",
       face: "both",
     });
     expect(result.ok).toBe(false);
@@ -87,6 +92,7 @@ describe("rack unit occupancy", () => {
         uStart: 6,
         uHeight: 1,
         widthFraction: "full",
+        mountWidth: "19in",
         face: "rear",
       }).ok,
     ).toBe(true);
@@ -97,6 +103,7 @@ describe("rack unit occupancy", () => {
         uStart: 6,
         uHeight: 1,
         widthFraction: "full",
+        mountWidth: "19in",
         face: "both",
       }).ok,
     ).toBe(false);
@@ -109,6 +116,7 @@ describe("rack unit occupancy", () => {
         uStart: 11,
         uHeight: 4,
         widthFraction: "full",
+        mountWidth: "19in",
         face: "both",
       }).problem,
     ).toBe("out-of-bounds");
@@ -117,6 +125,7 @@ describe("rack unit occupancy", () => {
         uStart: 0,
         uHeight: 1,
         widthFraction: "full",
+        mountWidth: "19in",
         face: "both",
       }).problem,
     ).toBe("out-of-bounds");
@@ -132,6 +141,7 @@ describe("rack unit occupancy", () => {
         uStart: 4,
         uHeight: 2,
         widthFraction: "full",
+        mountWidth: "19in",
         face: "both",
         deviceId: "a",
       }).ok,
@@ -147,6 +157,7 @@ describe("rack unit occupancy", () => {
       findFreeRun(rack, occupancy, {
         uHeight: 2,
         widthFraction: "full",
+        mountWidth: "19in",
         face: "both",
       }),
     ).toBe(4);
@@ -160,6 +171,7 @@ describe("rack unit occupancy", () => {
       findFreeRun(rack, occupancy, {
         uHeight: 1,
         widthFraction: "full",
+        mountWidth: "19in",
         face: "both",
       }),
     ).toBeNull();
@@ -167,7 +179,11 @@ describe("rack unit occupancy", () => {
 });
 
 describe("how much room a unit has", () => {
-  const full = { widthFraction: "full" as const, face: "both" as const };
+  const full = {
+    widthFraction: "full" as const,
+    mountWidth: "19in" as const,
+    face: "both" as const,
+  };
 
   // The reported bug: a 1U gap under a 2U server accepted a second 2U server,
   // because nothing asked how tall the gap actually was.
@@ -203,7 +219,11 @@ describe("how much room a unit has", () => {
     // the run compared with an empty rack.
     const empty = buildOccupancy(rack, []);
 
-    const halfRight = { widthFraction: "half-right" as const, face: "both" as const };
+    const halfRight = {
+      widthFraction: "half-right" as const,
+      mountWidth: "19in" as const,
+      face: "both" as const,
+    };
     const halves = buildOccupancy(rack, [
       device({ id: "a", uStart: 3, widthFraction: "half-left" }),
     ]);
@@ -211,7 +231,11 @@ describe("how much room a unit has", () => {
       freeRunAt(rack, empty, 3, halfRight),
     );
 
-    const front = { widthFraction: "full" as const, face: "front" as const };
+    const front = {
+      widthFraction: "full" as const,
+      mountWidth: "19in" as const,
+      face: "front" as const,
+    };
     const rear = buildOccupancy(rack, [device({ id: "b", uStart: 6, face: "rear" })]);
     expect(freeRunAt(rack, rear, 6, front)).toBe(freeRunAt(rack, empty, 6, front));
 
@@ -221,7 +245,11 @@ describe("how much room a unit has", () => {
 });
 
 describe("what a unit still has room for", () => {
-  const oneU = { uHeight: 1, widthFraction: "full" as const };
+  const oneU = {
+    uHeight: 1,
+    widthFraction: "full" as const,
+    mountWidth: "19in" as const,
+  };
 
   // The reported bug: U3 of the demo rack holds a rear-mounted PDU. From the
   // front the unit looks empty, but the editor probed it with a full-width,
@@ -268,7 +296,13 @@ describe("what a unit still has room for", () => {
       device({ id: "server", uStart: 4, uHeight: 2 }),
     ]);
     expect(
-      addFaceAt(rack, occupancy, 3, { uHeight: 2, widthFraction: "full" }, "front"),
+      addFaceAt(
+        rack,
+        occupancy,
+        3,
+        { uHeight: 2, widthFraction: "full", mountWidth: "19in" },
+        "front",
+      ),
     ).toBeNull();
     expect(addFaceAt(rack, occupancy, 3, oneU, "front")).toBe("front");
   });
@@ -370,6 +404,7 @@ describe("shelf children", () => {
       uStart: 6,
       uHeight: 1,
       widthFraction: "full",
+      mountWidth: "19in",
       face: "both",
     });
     expect(result.ok).toBe(false);
@@ -418,7 +453,7 @@ describe("containers without rails", () => {
     const result = checkPlacement(
       { uHeight: 0, formFactor: "desk" },
       new Map(),
-      { uStart: 1, uHeight: 1, widthFraction: "full", face: "both" },
+      { uStart: 1, uHeight: 1, widthFraction: "full", mountWidth: "19in", face: "both" },
     );
     expect(result.ok).toBe(false);
     expect(result.problem).toBe("not-rackable");
@@ -546,5 +581,108 @@ describe("unit numbering", () => {
     expect(railLabel(rack, 0)).toBe(12);
     expect(railLabel(rack, 11)).toBe(1);
     expect(railLabel({ ...rack, uNumbering: "top-down" }, 0)).toBe(1);
+  });
+});
+
+describe("mounting width", () => {
+  const rack10 = { uHeight: 8, formFactor: "10in", uNumbering: "bottom-up" as const };
+  const rack5 = { uHeight: 6, formFactor: "5in", uNumbering: "bottom-up" as const };
+  const lack = { uHeight: 8, formFactor: "lack", uNumbering: "bottom-up" as const };
+  const empty: OccupancyMap = new Map();
+
+  function at(
+    target: Parameters<typeof checkPlacement>[0],
+    mountWidth: "19in" | "10in" | "5in" | "any",
+    over: Partial<Parameters<typeof checkPlacement>[2]> = {},
+  ) {
+    return checkPlacement(target, empty, {
+      uStart: 1,
+      uHeight: 1,
+      widthFraction: "full",
+      mountWidth,
+      face: "both",
+      ...over,
+    });
+  }
+
+  // The reported bug: a full-width 19" device could be mounted in a 10" or a
+  // 5" rack, because a device's only width was a fraction of whatever rack it
+  // was already in — so there was nothing to compare against the rails.
+  it("refuses 19-inch gear in a 10-inch rack", () => {
+    const result = at(rack10, "19in");
+    expect(result.ok).toBe(false);
+    expect(result.problem).toBe("too-wide");
+  });
+
+  it("refuses 19-inch gear in a 5-inch rack", () => {
+    expect(at(rack5, "19in").problem).toBe("too-wide");
+  });
+
+  it("refuses 10-inch gear in a 5-inch rack", () => {
+    expect(at(rack5, "10in").problem).toBe("too-wide");
+  });
+
+  // Narrower is deliberately allowed: small gear really does get bracketed
+  // into a big rack, and refusing it would be an argument with the user about
+  // their own hardware rather than a fact about physics.
+  it("takes a 10-inch switch in a 19-inch rack", () => {
+    expect(at(rack, "10in").ok).toBe(true);
+  });
+
+  it("never refuses gear that has no rack ears", () => {
+    expect(at(rack5, "any").ok).toBe(true);
+  });
+
+  it("treats a LackRack as the 19 inches it is inside", () => {
+    expect(at(lack, "19in").ok).toBe(true);
+  });
+
+  it("ignores the rack's own width override", () => {
+    // `widthMm` means the outer width in one place and the mounting width in
+    // another, so it is not something to refuse hardware over.
+    const wide = { ...rack10, widthMm: 600 };
+    expect(at(wide, "19in").problem).toBe("too-wide");
+  });
+
+  it("names both the gear and the rack in the refusal", () => {
+    const message = at(rack10, "19in").message ?? "";
+    expect(message).toContain('19"');
+    expect(message).toContain('10" rack');
+  });
+
+  // Order matters. A 19" server aimed at the top of a short 10" rack is both
+  // too wide and out of bounds, and "that would hang off the rack" sends the
+  // user hunting for a taller gap that was never going to help.
+  it("calls gear too wide before it calls it out of bounds", () => {
+    expect(at(rack10, "19in", { uStart: 20 }).problem).toBe("too-wide");
+  });
+
+  it("calls gear too wide before it calls the unit occupied", () => {
+    const occupancy = buildOccupancy(rack10, [
+      device({ id: "a", uStart: 1, mountWidth: "10in" }),
+    ]);
+    const result = checkPlacement(rack10, occupancy, {
+      uStart: 1,
+      uHeight: 1,
+      widthFraction: "full",
+      mountWidth: "19in",
+      face: "both",
+    });
+    expect(result.problem).toBe("too-wide");
+  });
+
+  it("still refuses a 0U device for its height, not its width", () => {
+    expect(at(rack10, "any", { uHeight: 0 }).problem).toBe("invalid-height");
+  });
+
+  // What makes the palette grey an entry out rather than letting the server
+  // refuse the click: all three have to agree that nowhere will do.
+  it("offers no unit at all to gear too wide for the rack", () => {
+    const placement = { widthFraction: "full" as const, mountWidth: "19in" as const };
+    expect(addFaceAt(rack10, empty, 3, { ...placement, uHeight: 1 }, "front")).toBeNull();
+    expect(freeRunAt(rack10, empty, 3, { ...placement, face: "both" })).toBe(0);
+    expect(
+      findFreeRun(rack10, empty, { ...placement, uHeight: 1, face: "both" }),
+    ).toBeNull();
   });
 });

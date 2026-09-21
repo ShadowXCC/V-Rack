@@ -21,6 +21,14 @@ import {
   type MountStyle,
 } from "@/lib/specs/deviceTypes";
 import {
+  MOUNT_WIDTHS,
+  asMountWidth,
+  fitsRackWidth,
+  rackMountWidth,
+  tooWideMessage,
+  type MountWidth,
+} from "@/lib/specs/mountWidth";
+import {
   isRackKind,
   RACK_FORM_FACTOR_SLUGS,
   RACK_TOP_FORM_FACTOR,
@@ -32,6 +40,7 @@ import {
   checkAttachment,
   checkPlacement,
   claimFor,
+  consumesUnits,
   describeBlockers,
   findFreeRun,
   shelfClearance,
@@ -135,13 +144,14 @@ export const saveRack = adminAction(
         .from(racks)
         .where(eq(racks.id, input.id))
         .get();
+      const contents =
+        existing &&
+        (input.uHeight < existing.uHeight || input.formFactor !== existing.formFactor)
+          ? await db.select().from(devices).where(eq(devices.rackId, input.id)).all()
+          : [];
+
       let hanging: (typeof devices.$inferSelect)[] = [];
       if (existing && input.uHeight < existing.uHeight) {
-        const contents = await db
-          .select()
-          .from(devices)
-          .where(eq(devices.rackId, input.id))
-          .all();
         // Asked of what each device actually claims, so a shelf near the top
         // is caught by the NAS standing on it rather than only by its plate.
         const clearance = shelfClearance(contents);
@@ -164,6 +174,33 @@ export const saveRack = adminAction(
         throw new Error(
           `${input.uHeight}U is not tall enough — ${who}. Move it down first.`,
         );
+      }
+
+      // Narrowing a rack past what is bolted into it, which is the height
+      // guard's argument again in the other dimension. Only devices that fit
+      // before and would not fit after are counted, so a rack that is somehow
+      // already wrong stays editable rather than locked shut by its contents.
+      if (existing && input.formFactor !== existing.formFactor) {
+        const before = rackMountWidth(existing.formFactor);
+        const after = rackMountWidth(input.formFactor);
+        const tooWide = contents.filter(
+          (device) =>
+            consumesUnits(device) &&
+            fitsRackWidth(asMountWidth(device.mountWidth), before) &&
+            !fitsRackWidth(asMountWidth(device.mountWidth), after),
+        );
+        const [first, ...rest] = tooWide;
+        if (first) {
+          const who =
+            rest.length === 0
+              ? `${first.name} is`
+              : `${first.name} and ${rest.length} other` +
+                `${rest.length > 1 ? "s are" : " is"}`;
+          throw new Error(
+            `${rackFormFactor(input.formFactor).label} rails are too narrow — ` +
+              `${who} too wide for them. Move ${rest.length === 0 ? "it" : "them"} out first.`,
+          );
+        }
       }
 
       await db.update(racks).set(values).where(eq(racks.id, input.id));
@@ -270,7 +307,15 @@ function assertPlacementIn(
 /** A device row as it will be once the write in hand has gone through. */
 type PendingDevice = Pick<
   typeof devices.$inferSelect,
-  "id" | "typeSlug" | "mountStyle" | "parentDeviceId" | "uStart" | "uHeight" | "widthFraction" | "face"
+  | "id"
+  | "typeSlug"
+  | "mountStyle"
+  | "parentDeviceId"
+  | "uStart"
+  | "uHeight"
+  | "widthFraction"
+  | "mountWidth"
+  | "face"
 >;
 
 /**
@@ -378,6 +423,7 @@ const deviceInput = z.object({
   uHeight: z.number().int().min(0).max(60),
   face: z.enum(["front", "rear", "both"]),
   widthFraction: z.enum(WIDTH_FRACTIONS),
+  mountWidth: z.enum(MOUNT_WIDTHS),
   powerIdleW: z.number().nonnegative().max(20000).nullable().optional(),
   powerMaxW: z.number().nonnegative().max(20000).nullable().optional(),
   hostname: z.string().trim().max(120).default(""),
@@ -432,6 +478,7 @@ export const saveDevice = adminAction(
         uStart: mount.uStart,
         uHeight: input.uHeight,
         widthFraction: input.widthFraction,
+        mountWidth: input.mountWidth,
         face: input.face,
       });
     }
@@ -449,6 +496,7 @@ export const saveDevice = adminAction(
       uHeight: input.uHeight,
       face: input.face,
       widthFraction: input.widthFraction,
+      mountWidth: input.mountWidth,
       powerIdleW: input.powerIdleW ?? null,
       powerMaxW: input.powerMaxW ?? null,
       hostname: input.hostname,
@@ -540,6 +588,13 @@ export const addDeviceFromCatalog = adminAction(
 
     const widthFraction = model?.widthFraction ?? "full";
 
+    // A catalogue model knows what it is. A bare type tile does not, so it
+    // becomes whatever the rack takes — adding a "Switch" to a 10" rack means
+    // a 10" switch, not a 19" one that cannot go in.
+    const mountWidth: MountWidth =
+      model?.mountWidth ??
+      (container ? rackMountWidth(container.formFactor) ?? "any" : "19in");
+
     // A hosted device never claims a unit, whatever the caller asked for: the
     // palette can have a unit and a host armed at the same time.
     let uStart = attachment || forced ? null : input.uStart ?? null;
@@ -550,6 +605,13 @@ export const addDeviceFromCatalog = adminAction(
       const { rack, siblings } = await rackContents(rackId);
       const occupancy = buildOccupancy(rack, siblings);
 
+      // Asked before looking for a unit. Every unit would refuse it anyway,
+      // but `findFreeRun` can only answer "nowhere", which the editor reports
+      // as "no free run tall enough" — the wrong diagnosis entirely.
+      if (!fitsRackWidth(mountWidth, rackMountWidth(rack.formFactor))) {
+        throw new Error(tooWideMessage(mountWidth, rack.formFactor));
+      }
+
       if (uStart == null) {
         // No unit asked for: drop it in the lowest run tall enough. Stays
         // full-depth, because an unasked-for unit should be one a normal
@@ -557,6 +619,7 @@ export const addDeviceFromCatalog = adminAction(
         uStart = findFreeRun(rack, occupancy, {
           uHeight,
           widthFraction,
+          mountWidth,
           face: "both",
         });
       } else {
@@ -572,7 +635,7 @@ export const addDeviceFromCatalog = adminAction(
             rack,
             occupancy,
             uStart,
-            { uHeight, widthFraction },
+            { uHeight, widthFraction, mountWidth },
             input.preferredFace ?? "front",
           ) ?? "both";
 
@@ -581,6 +644,7 @@ export const addDeviceFromCatalog = adminAction(
           uStart,
           uHeight,
           widthFraction,
+          mountWidth,
           face,
         });
       }
@@ -597,6 +661,7 @@ export const addDeviceFromCatalog = adminAction(
         uStart: null,
         uHeight,
         widthFraction,
+        mountWidth,
         face,
       });
     }
@@ -615,6 +680,7 @@ export const addDeviceFromCatalog = adminAction(
       uHeight,
       face,
       widthFraction,
+      mountWidth,
       powerIdleW: model?.powerIdleW ?? null,
       powerMaxW: model?.powerMaxW ?? null,
       specs: model?.defaultSpecs ?? emptySpecs(type.specKind),
@@ -667,6 +733,9 @@ export const moveDevice = adminAction(
 
     const widthFraction =
       input.widthFraction ?? asWidthFraction(device.widthFraction);
+    // Dragging something does not change what it is, so its width comes from
+    // the row rather than the request — and a rack that cannot take it says so.
+    const mountWidth = asMountWidth(device.mountWidth);
     const face = input.face ?? device.face;
 
     // Dropping something into a unit takes it off whatever was carrying it —
@@ -685,6 +754,7 @@ export const moveDevice = adminAction(
         uStart: input.uStart,
         uHeight: device.uHeight,
         widthFraction,
+        mountWidth,
         face,
       });
     }
@@ -1016,6 +1086,7 @@ export const setDeviceParent = adminAction(
         uStart: null,
         uHeight: device.uHeight,
         widthFraction: device.widthFraction,
+        mountWidth: device.mountWidth,
         face: device.face,
       });
     }

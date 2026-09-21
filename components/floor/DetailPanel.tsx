@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { deviceType, hostingOf } from "@/lib/specs/deviceTypes";
+import { MOUNT_WIDTH_LABELS, asMountWidth } from "@/lib/specs/mountWidth";
 import { rackFormFactor, MOUNTING_HARDWARE_LABELS, MOUNTING_HOLE_LABELS } from "@/lib/specs/rackTypes";
 import {
   formatSpeed,
@@ -157,6 +158,12 @@ function DeviceDetails({
           </Badge>
         )}
         {device.face !== "both" && <Badge>{device.face} face</Badge>}
+        {/* Only worth the space when it is a real constraint: "any width" is
+            the answer for most of what is not on rails, and saying so about
+            every Pi would drown the badges that mean something. */}
+        {asMountWidth(device.mountWidth) !== "any" && (
+          <Badge>{MOUNT_WIDTH_LABELS[asMountWidth(device.mountWidth)]}</Badge>
+        )}
       </div>
 
       {/* Which way round this sits. A child's panel used to say nothing at all

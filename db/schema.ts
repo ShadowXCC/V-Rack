@@ -275,6 +275,12 @@ export const devices = sqliteTable(
       .notNull()
       .default("both"),
     widthFraction: text("width_fraction").notNull().default("full"),
+    /**
+     * Which width of rails it is built for — a slug from lib/specs/mountWidth.
+     * `width_fraction` says where it sits across a rack; this says whether it
+     * belongs in that rack at all.
+     */
+    mountWidth: text("mount_width").notNull().default("any"),
     /** Free placement on surface-layout racks, as a percentage of the surface. */
     surfaceX: real("surface_x"),
     surfaceY: real("surface_y"),

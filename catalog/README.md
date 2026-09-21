@@ -71,6 +71,12 @@ somebody already documented. The corollary is that **slugs are permanent** —
 renaming one orphans it in every lab already built on it, so the validator
 checks that the demo lab's slugs still resolve.
 
+**Width is inferred, not typed out.** An entry's U height and width fraction
+say what rails it needs — 0U has no ears, a fraction-width 1U unit is a 10"
+desktop box, everything else on rails is 19". `mountWidth` is only written down
+for the exceptions, and it is what stops a PowerEdge being mounted in a 10"
+rack. See [CONTRIBUTING.md](../CONTRIBUTING.md).
+
 **Every entry is validated.** `npm run catalog:validate` runs in CI and checks
 the schema, the category and vendor a file's path claims, duplicate slugs,
 impossible power figures and mismatched specification kinds.

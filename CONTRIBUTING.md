@@ -34,6 +34,7 @@ If you put something in the wrong place, the validator tells you where it goes:
   "aliases": ["R640"],                 // what people actually search for
   "typeSlug": "server",                // see lib/specs/deviceTypes.ts
   "uHeight": 1,
+  "mountWidth": "19in",                // usually omitted — see below
   "depthMm": 733,
   "powerIdleW": 90,                    // measured or from the datasheet
   "powerMaxW": 750,
@@ -58,6 +59,13 @@ npm run catalog:validate
 
 - `sourceUrl` should point at something a reviewer can check. Power figures in
   particular are easy to get wrong.
+- **Leave `mountWidth` out unless it is wrong.** It is worked out from the
+  entry: 0U is earless, a fraction-width 1U unit is a 10" box, and anything
+  else on rails is 19" gear. Set it by hand for the exception — a full-width
+  1U model that is really a desktop unit with optional ears (`"10in"`), or a
+  blanking panel and shelf sold in every rack width (`"any"`). Getting it
+  wrong means a 19" server can be mounted in a 10" rack, or a 10" switch
+  cannot go in one.
 - Prefer a sensible *typical* configuration in `defaultSpecs` over a maxed-out
   one. Users edit from there, and most people's R730xd is not fully populated.
 - Different physical devices get different entries. A Raspberry Compute Module 5 with 4gb RAM and 16gb EMMC is a separate device from one with 8gb RAM and no EMMC, and as such deserves a separate entry.

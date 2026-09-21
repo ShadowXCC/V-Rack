@@ -9,6 +9,7 @@ import {
   deviceType,
   type DeviceTypeDef,
 } from "@/lib/specs/deviceTypes";
+import type { MountWidth } from "@/lib/specs/mountWidth";
 import { cn } from "@/lib/cn";
 import { Icon, iconForDeviceType } from "@/components/ui/Icon";
 import { Input } from "@/components/ui/Field";
@@ -29,12 +30,18 @@ export interface DevicePaletteProps {
   targetLabel?: string;
   disabled?: boolean;
   /**
-   * Whether a device of this size would fit at the unit being added to. Left
-   * out when nothing is targeted, in which case everything stays pickable.
+   * Why this entry cannot be added here, or null when it can.
+   *
+   * The reason is worded by the caller rather than here, because only it knows
+   * what is being added to: a unit that is too short and a rack that is too
+   * narrow are different refusals, and the second one holds whether or not a
+   * unit has been picked. Left out entirely where nothing can be refused.
    */
-  fitsAt?: (uHeight: number, widthFraction: string) => boolean;
-  /** The targeted unit, for explaining why an entry is greyed out. */
-  targetUnit?: number | null;
+  blocks?: (item: {
+    uHeight: number;
+    widthFraction: string;
+    mountWidth: MountWidth;
+  }) => string | null;
   /**
    * Changes whenever a new add-target is armed, which pulls focus into the
    * search box. That is the only confirmation a keyboard user gets that the
@@ -48,8 +55,7 @@ export function DevicePalette({
   onPick,
   targetLabel,
   disabled,
-  fitsAt,
-  targetUnit,
+  blocks,
   focusToken,
 }: DevicePaletteProps) {
   const [query, setQuery] = React.useState("");
@@ -59,12 +65,6 @@ export function DevicePalette({
   React.useEffect(() => {
     if (focusToken) searchRef.current?.focus();
   }, [focusToken]);
-
-  // A pick that cannot work is better greyed out than refused after the click.
-  function tooBig(uHeight: number, widthFraction: string): string | null {
-    if (!fitsAt || fitsAt(uHeight, widthFraction)) return null;
-    return `${uHeight}U does not fit at U${targetUnit}`;
-  }
 
   function toggleVendor(key: string) {
     setOpenVendors((current) => {
@@ -76,7 +76,13 @@ export function DevicePalette({
 
   /** One catalogue entry. Shared by the flat search list and the vendor folders. */
   function modelRow(model: CatalogModel) {
-    const blocked = tooBig(model.uHeight, model.widthFraction);
+    // A pick that cannot work is better greyed out than refused after the click.
+    const blocked =
+      blocks?.({
+        uHeight: model.uHeight,
+        widthFraction: model.widthFraction,
+        mountWidth: model.mountWidth,
+      }) ?? null;
     return (
       <button
         type="button"
@@ -266,8 +272,15 @@ export function DevicePalette({
             {Object.values(DEVICE_TYPES).map((type) => {
               // A generic device arrives at its type's default height, which is
               // what has to fit — the inspector can resize it afterwards.
+              // "any" because a generic tile has no declared width: the
+              // server gives it whatever the rack takes, so only height can
+              // stand in its way.
               const blocked = type.consumesU
-                ? tooBig(type.defaultUHeight, "full")
+                ? blocks?.({
+                    uHeight: type.defaultUHeight,
+                    widthFraction: "full",
+                    mountWidth: "any",
+                  }) ?? null
                 : null;
               return (
                 <li key={type.slug}>

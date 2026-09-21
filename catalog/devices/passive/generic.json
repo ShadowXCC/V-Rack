@@ -2,6 +2,7 @@
   "models": [
     {
       "slug": "blank-panel-1u",
+      "mountWidth": "any",
       "vendor": "Generic",
       "model": "1U blank panel",
       "aliases": ["Blanking plate"],
@@ -14,6 +15,7 @@
     },
     {
       "slug": "brush-panel-1u",
+      "mountWidth": "any",
       "vendor": "Generic",
       "model": "1U brush panel",
       "aliases": ["Brush panel", "Cable pass-through"],
@@ -26,6 +28,7 @@
     },
     {
       "slug": "shelf-cantilever-1u",
+      "mountWidth": "any",
       "vendor": "Generic",
       "model": "1U cantilever shelf",
       "aliases": ["Rack shelf", "Cantilever shelf"],
@@ -43,6 +46,7 @@
     },
     {
       "slug": "shelf-vented-1u",
+      "mountWidth": "any",
       "vendor": "Generic",
       "model": "1U vented shelf",
       "aliases": ["Vented shelf"],
@@ -97,6 +101,7 @@
     },
     {
       "slug": "blank-panel-2u",
+      "mountWidth": "any",
       "vendor": "Generic",
       "model": "2U blank panel",
       "typeSlug": "blank-panel",
@@ -107,6 +112,7 @@
     },
     {
       "slug": "shelf-sliding-2u",
+      "mountWidth": "any",
       "vendor": "Generic",
       "model": "2U sliding shelf",
       "typeSlug": "shelf",

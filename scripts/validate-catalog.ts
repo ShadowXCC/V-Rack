@@ -136,6 +136,17 @@ for (const rel of jsonFiles(DEVICES_DIR)) {
       fail(rel, `"${model.slug}" is a server with uHeight 0`);
     }
 
+    // The schema fills an omitted width from the U height, and a 0U model
+    // always resolves to "any" — so anything else here was written by hand and
+    // contradicts itself: something with no height has nothing to bolt ears to.
+    if (model.uHeight === 0 && model.mountWidth !== "any") {
+      fail(
+        rel,
+        `"${model.slug}" is 0U but claims ${model.mountWidth} rack ears — ` +
+          `give it a uHeight, or drop mountWidth`,
+      );
+    }
+
     // Ports on something with nothing to plug into are unreachable in the
     // editor, which hides the tab for these types.
     if (model.ports.length > 0 && !type.hasPorts) {
