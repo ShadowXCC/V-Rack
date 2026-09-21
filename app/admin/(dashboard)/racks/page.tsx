@@ -29,7 +29,7 @@ export default async function RacksPage() {
     <>
       <SectionHeading
         title="Racks"
-        description="Each rack is a place things are mounted. Add one for every physical rack, table or surface you want to show."
+        description="A rack has rails and rack units. A location is anywhere else things live — a desk, a wall, the top of a rack, the cloud."
         actions={
           <ButtonLink href="/admin/racks/new" variant="primary">
             <Icon name="plus" size={13} />
@@ -98,7 +98,10 @@ export default async function RacksPage() {
                   </div>
 
                   <div className="flex flex-wrap gap-1.5 mt-3">
-                    <Badge>{rack.devices.length} devices</Badge>
+                    <Badge>
+                      {rack.devices.length}{" "}
+                      {rack.devices.length === 1 ? "device" : "devices"}
+                    </Badge>
                     {form.kind === "rack" && rack.uHeight > 0 && (
                       <Badge
                         tone={used / rack.uHeight > 0.85 ? "warning" : "neutral"}
@@ -125,7 +128,7 @@ export default async function RacksPage() {
       {lab.looseDevices.length > 0 && (
         <Panel className="p-4 mt-5">
           <h2 className="text-sm font-medium text-ink mb-1">
-            Not in a rack ({lab.looseDevices.length})
+            Not in anything ({lab.looseDevices.length})
           </h2>
           <p className="text-xs text-ink-muted mb-3">
             Part of the lab, but in no rack and no location.{" "}

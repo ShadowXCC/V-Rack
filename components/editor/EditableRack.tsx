@@ -330,7 +330,12 @@ export function EditableRack({
                         {device.name}
                       </span>
                     )}
-                    <AttachedBadge device={device} compact={uPx < 16} />
+                    {/* Only for a host whose contents cannot be drawn on
+                        it. A shelf's are, in the band above, so a count
+                        badge there would say the same thing twice. */}
+                    {hosting?.render === "badge" && (
+                      <AttachedBadge device={device} compact={uPx < 16} />
+                    )}
                     <span className="absolute right-1 top-1 opacity-0 hover:opacity-100 transition-opacity">
                       <Icon name="drag" size={10} className="text-ink-muted" />
                     </span>
