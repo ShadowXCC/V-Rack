@@ -8,6 +8,7 @@ import { cables, devices, ports, racks, workloads } from "@/db/schema";
 import { adminAction } from "@/lib/auth/guard";
 import { catalogModel, expandPorts } from "@/lib/catalog";
 import { newId } from "@/lib/id";
+import { wouldCycle } from "@/lib/lab/workloadCycle";
 import { deviceSpecsSchema, emptySpecs } from "@/lib/specs/schemas";
 import {
   asWidthFraction,
@@ -980,6 +981,19 @@ export const saveWorkload = adminAction(
 
     if (input.parentWorkloadId === id) {
       throw new Error("A workload cannot be nested inside itself.");
+    }
+
+    // The same rule one level further out, which only editing can reach.
+    if (input.id && input.parentWorkloadId) {
+      const rows = await db
+        .select({ id: workloads.id, parentId: workloads.parentWorkloadId })
+        .from(workloads)
+        .where(eq(workloads.deviceId, input.deviceId))
+        .all();
+
+      if (wouldCycle(rows, input.id, input.parentWorkloadId)) {
+        throw new Error("That would nest this inside itself.");
+      }
     }
 
     const values = {
