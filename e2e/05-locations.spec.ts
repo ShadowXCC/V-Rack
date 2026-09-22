@@ -151,3 +151,54 @@ test("passive hardware is not asked about ports or software", async ({
   await expect(page.getByRole("tab", { name: "Ports" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Software" })).toHaveCount(0);
 });
+
+test("rack settings sit behind a tab rather than below the rack", async ({
+  page,
+}) => {
+  await page.goto("/admin/racks/r-main");
+
+  await expect(page.getByRole("tab", { name: "Front" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.locator("#r-name")).toBeHidden();
+
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await expect(page.locator("#r-name")).toBeVisible();
+  // The rack goes away with its tab, rather than both being on screen at once.
+  await expect(page.locator('[data-device-id="d-patch"]')).toBeHidden();
+
+  await page.getByRole("tab", { name: "Front" }).click();
+  await expect(page.locator("#r-name")).toBeHidden();
+  await expect(page.locator('[data-device-id="d-patch"]')).toBeVisible();
+});
+
+test("a settings draft survives a look at the rack", async ({ page }) => {
+  await page.goto("/admin/racks/r-main");
+
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await page.fill("#r-name", "Typed but not saved");
+
+  await page.getByRole("tab", { name: "Rear" }).click();
+  await page.getByRole("tab", { name: "Settings" }).click();
+
+  // The panel hides rather than unmounting. Remounting would reseed the draft
+  // from the server and throw the rename away without saying so.
+  await expect(page.locator("#r-name")).toHaveValue("Typed but not saved");
+});
+
+test("a location tabs its settings away too, but the loose bucket has none", async ({
+  page,
+}) => {
+  await page.goto("/admin/racks/r-cloud");
+
+  await expect(page.locator("#r-name")).toBeHidden();
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await expect(page.locator("#r-name")).toBeVisible();
+
+  // Nothing in anything is not a row, so there is nothing to configure and no
+  // second tab to offer.
+  await page.goto("/admin/racks/loose");
+  await expect(page.getByRole("tab", { name: "Settings" })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Contents" })).toHaveCount(0);
+});

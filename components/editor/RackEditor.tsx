@@ -37,6 +37,7 @@ import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
 import { Icon, iconForDeviceType } from "@/components/ui/Icon";
 import { Notice } from "@/components/ui/Primitives";
+import { TabBar } from "@/components/ui/Tabs";
 import { DevicePalette } from "./DevicePalette";
 import { DeviceInspector, type DeviceDraft } from "./DeviceInspector";
 import { EditableRack } from "./EditableRack";
@@ -89,13 +90,30 @@ export interface RackEditorProps {
    */
   topLocation?: LabRack | null;
   models: CatalogModel[];
+  /**
+   * The rack's settings form, shown on its own tab.
+   *
+   * Handed in already rendered rather than built here: the form belongs to the
+   * route that knows about zones, and this component has no business importing
+   * out of `app/`.
+   */
+  settings: React.ReactNode;
 }
 
-export function RackEditor({ rack, topLocation, models }: RackEditorProps) {
+export function RackEditor({
+  rack,
+  topLocation,
+  models,
+  settings,
+}: RackEditorProps) {
   const router = useRouter();
 
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [face, setFace] = React.useState<"front" | "rear">("front");
+  // Kept beside `face` rather than folded into it, so everything that asks
+  // which way the rack is turned still gets an answer while the settings are
+  // open — and so leaving them comes back to the face you left.
+  const [onSettings, setOnSettings] = React.useState(false);
   const [uPx, setUPx] = React.useState(30);
   const [pending, startTransition] = React.useTransition();
   const [error, setError] = React.useState<string | null>(null);
@@ -429,273 +447,278 @@ export function RackEditor({ rack, topLocation, models }: RackEditorProps) {
 
   return (
     <div className="flex flex-col gap-3 min-h-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <div
-          className="inline-flex rounded-md border border-hairline overflow-hidden"
-          role="group"
-          aria-label="Rack face"
-        >
-          {(["front", "rear"] as const).map((value) => (
+      <TabBar
+        tabs={[
+          ["front", "Front"],
+          ["rear", "Rear"],
+          ["settings", "Settings"],
+        ]}
+        value={onSettings ? "settings" : face}
+        onChange={(value) => {
+          if (value === "settings") {
+            setOnSettings(true);
+            return;
+          }
+          setOnSettings(false);
+          setFace(value);
+        }}
+        label="Rack view"
+      />
+
+      {/* Both panels stay mounted and hide with `display: none`, which also
+          takes the hidden one out of the tab order and the accessibility tree.
+          Unmounting would drop a half-typed settings draft on the floor, and
+          take the selection and zoom with it on the way back. */}
+      <div
+        className={cn("flex flex-col gap-3 min-h-0", onSettings && "hidden")}
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-md border border-hairline overflow-hidden">
             <button
-              key={value}
               type="button"
-              onClick={() => setFace(value)}
-              aria-pressed={face === value}
-              className={cn(
-                "px-3 h-8 text-xs capitalize transition-colors",
-                face === value
-                  ? "bg-accent text-accent-contrast font-medium"
-                  : "bg-surface-1 text-ink-secondary hover:bg-surface-2",
-              )}
+              onClick={() => setUPx((v) => Math.max(14, v - 4))}
+              aria-label="Zoom out"
+              className="h-8 w-8 flex items-center justify-center bg-surface-1 text-ink-secondary hover:bg-surface-2"
             >
-              {value}
+              <Icon name="zoomOut" size={14} />
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => setUPx((v) => Math.min(52, v + 4))}
+              aria-label="Zoom in"
+              className="h-8 w-8 flex items-center justify-center bg-surface-1 text-ink-secondary hover:bg-surface-2 border-l border-hairline"
+            >
+              <Icon name="zoomIn" size={14} />
+            </button>
+          </div>
+
+          {pending && (
+            <span className="text-xs text-ink-muted">Saving…</span>
+          )}
+
+          <p className="text-[11px] text-ink-muted ml-auto hidden md:block">
+            Drag a device to move it, or focus it and use the arrow keys.
+          </p>
         </div>
 
-        <div className="inline-flex rounded-md border border-hairline overflow-hidden">
-          <button
-            type="button"
-            onClick={() => setUPx((v) => Math.max(14, v - 4))}
-            aria-label="Zoom out"
-            className="h-8 w-8 flex items-center justify-center bg-surface-1 text-ink-secondary hover:bg-surface-2"
-          >
-            <Icon name="zoomOut" size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setUPx((v) => Math.min(52, v + 4))}
-            aria-label="Zoom in"
-            className="h-8 w-8 flex items-center justify-center bg-surface-1 text-ink-secondary hover:bg-surface-2 border-l border-hairline"
-          >
-            <Icon name="zoomIn" size={14} />
-          </button>
-        </div>
-
-        {pending && (
-          <span className="text-xs text-ink-muted">Saving…</span>
+        {error && (
+          <Notice tone="warning">
+            {error}
+            <button
+              type="button"
+              onClick={() => setError(null)}
+              className="ml-2 underline"
+            >
+              Dismiss
+            </button>
+          </Notice>
         )}
 
-        <p className="text-[11px] text-ink-muted ml-auto hidden md:block">
-          Drag a device to move it, or focus it and use the arrow keys.
-        </p>
-      </div>
+        {firstTooWide && (
+          <Notice tone="warning">
+            {tooWide.length === 1
+              ? `${firstTooWide.name} is too wide for this rack — it needs ${
+                  MOUNT_WIDTH_LABELS[asMountWidth(firstTooWide.mountWidth)]
+                }.`
+              : `${firstTooWide.name} and ${tooWide.length - 1} other${
+                  tooWide.length > 2 ? "s are" : " is"
+                } too wide for this rack.`}{" "}
+            Correct the width in the inspector, or move{" "}
+            {tooWide.length === 1 ? "it" : "them"} to a wider rack.
+          </Notice>
+        )}
 
-      {error && (
-        <Notice tone="warning">
-          {error}
-          <button
-            type="button"
-            onClick={() => setError(null)}
-            className="ml-2 underline"
-          >
-            Dismiss
-          </button>
-        </Notice>
-      )}
+        {addTarget?.kind === "rack-top" && topLocation && (
+          <Notice tone="info">
+            Choose something from the catalogue to stand on {topLocation.name}. It
+            claims no rack units.
+            <button
+              type="button"
+              onClick={() => setAddTarget(null)}
+              className="ml-2 underline"
+            >
+              Cancel
+            </button>
+          </Notice>
+        )}
 
-      {firstTooWide && (
-        <Notice tone="warning">
-          {tooWide.length === 1
-            ? `${firstTooWide.name} is too wide for this rack — it needs ${
-                MOUNT_WIDTH_LABELS[asMountWidth(firstTooWide.mountWidth)]
-              }.`
-            : `${firstTooWide.name} and ${tooWide.length - 1} other${
-                tooWide.length > 2 ? "s are" : " is"
-              } too wide for this rack.`}{" "}
-          Correct the width in the inspector, or move{" "}
-          {tooWide.length === 1 ? "it" : "them"} to a wider rack.
-        </Notice>
-      )}
+        {addHost != null && (
+          <Notice tone="info">
+            Choose something from the catalogue to mount on {addHost.name}.
+            <button
+              type="button"
+              onClick={() => setAddTarget(null)}
+              className="ml-2 underline"
+            >
+              Cancel
+            </button>
+          </Notice>
+        )}
 
-      {addTarget?.kind === "rack-top" && topLocation && (
-        <Notice tone="info">
-          Choose something from the catalogue to stand on {topLocation.name}. It
-          claims no rack units.
-          <button
-            type="button"
-            onClick={() => setAddTarget(null)}
-            className="ml-2 underline"
-          >
-            Cancel
-          </button>
-        </Notice>
-      )}
+        {addAtUnit != null && (
+          <Notice tone="info">
+            Choose something from the catalogue to put at U{addAtUnit}
+            {freeAtTarget != null &&
+              (freeAtTarget > 0
+                ? ` — ${freeAtTarget}U free here.`
+                : " — nothing fits here.")}
+            {/* Says why the unit looks empty but only half accepts a device. */}
+            {addFace != null && addFace !== "both" && (
+              <span className="block mt-0.5 text-[11px]">
+                U{addAtUnit} is free on the {addFace} only
+                {otherFaceBlocker ? ` — ${otherFaceBlocker}` : ""}. It will be
+                mounted {addFace}-facing.
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setAddTarget(null)}
+              className="ml-2 underline"
+            >
+              Cancel
+            </button>
+          </Notice>
+        )}
 
-      {addHost != null && (
-        <Notice tone="info">
-          Choose something from the catalogue to mount on {addHost.name}.
-          <button
-            type="button"
-            onClick={() => setAddTarget(null)}
-            className="ml-2 underline"
-          >
-            Cancel
-          </button>
-        </Notice>
-      )}
-
-      {addAtUnit != null && (
-        <Notice tone="info">
-          Choose something from the catalogue to put at U{addAtUnit}
-          {freeAtTarget != null &&
-            (freeAtTarget > 0
-              ? ` — ${freeAtTarget}U free here.`
-              : " — nothing fits here.")}
-          {/* Says why the unit looks empty but only half accepts a device. */}
-          {addFace != null && addFace !== "both" && (
-            <span className="block mt-0.5 text-[11px]">
-              U{addAtUnit} is free on the {addFace} only
-              {otherFaceBlocker ? ` — ${otherFaceBlocker}` : ""}. It will be
-              mounted {addFace}-facing.
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => setAddTarget(null)}
-            className="ml-2 underline"
-          >
-            Cancel
-          </button>
-        </Notice>
-      )}
-
-      <div className="grid lg:grid-cols-[16rem_1fr_22rem] gap-4 min-h-0">
-        <aside className="rounded-lg border border-hairline bg-surface-1 p-3 min-h-0 max-h-[36rem] flex flex-col order-2 lg:order-1">
-          <DevicePalette
-            models={models}
-            onPick={handleAdd}
-            onDragStart={(model, typeSlug, event) =>
-              beginDrag(subjectFromCatalog(model, typeSlug, rack), event)
-            }
-            disabled={pending}
-            // Nothing mounted on a host needs a free run, so the U-height
-            // greying is off for a host target.
-            blocks={blocks}
-            targetLabel={
-              addHost != null
-                ? addHost.name
-                : addAtUnit != null
-                  ? `${rack.name} at U${addAtUnit}`
-                  : rack.name
-            }
-            focusToken={addTarget == null ? null : JSON.stringify(addTarget)}
-          />
-        </aside>
-
-        <div className="rounded-lg border border-hairline bg-surface-0 p-4 overflow-auto order-1 lg:order-2 flex flex-col items-center gap-3">
-          <RackTopStrip
-            rackName={rack.name}
-            top={topLocation ?? null}
-            selectedId={selectedId}
-            disabled={pending}
-            onSelect={setSelectedId}
-            onAdd={armRackTop}
-            dropRef={lidRef}
-            armed={drag?.target?.kind === "lid"}
-          />
-
-          <EditableRack
-            rack={rack}
-            face={face}
-            uPx={uPx}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-            onAddAt={(uStart) => setAddTarget({ kind: "unit", uStart })}
-            onAddTo={(deviceId) => setAddTarget({ kind: "host", deviceId })}
-            drag={drag}
-            beginDrag={beginDrag}
-            keyHandler={keyHandler}
-            bodyRef={bodyRef}
-            pending={pending}
-          />
-
-          {/* Devices in this rack that are not on rails and not carried by
-              anything. Nothing else draws them, so this is the only way back
-              to one after it is detached or fails to find a free run. */}
-          {unplaced.length > 0 && (
-            <div className="w-full max-w-md">
-              <h3 className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted mb-1.5">
-                Not placed ({unplaced.length})
-              </h3>
-              <ul className="flex flex-wrap gap-1">
-                {unplaced.map((device) => (
-                  <li key={device.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedId(device.id)}
-                      // Draggable for the same reason the palette is: typing a
-                      // number into the inspector is a poor way to say "here".
-                      onPointerDown={(event) =>
-                        beginDrag(subjectFromDevice(device), event)
-                      }
-                      aria-pressed={selectedId === device.id}
-                      className={cn(
-                        "flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] transition-colors",
-                        "border-dashed border-hairline bg-surface-1 hover:border-accent/50",
-                        "focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1",
-                        "cursor-grab active:cursor-grabbing",
-                        selectedId === device.id && "border-accent ring-1 ring-accent/30",
-                        drag?.subject.id === device.id && "opacity-40",
-                      )}
-                    >
-                      <Icon
-                        name={iconForDeviceType(device.typeSlug)}
-                        size={11}
-                        className="text-ink-muted"
-                      />
-                      <span className="text-ink truncate max-w-[10rem]">
-                        {device.name}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-
-        <aside className="rounded-lg border border-hairline bg-surface-1 min-h-0 max-h-[36rem] order-3">
-          {selected ? (
-            <DeviceInspector
-              key={selected.id}
-              device={selected}
-              rack={selectedContainer}
-              hosts={hosts}
-              allDevices={[...devices, ...topDevices]}
-              saving={pending}
-              error={null}
-              onSave={handleSave}
-              onDelete={handleDelete}
-              onClose={() => setSelectedId(null)}
-              onSelectDevice={setSelectedId}
-              onAddTo={(deviceId) => setAddTarget({ kind: "host", deviceId })}
-              onDetach={handleDetach}
-              onEditPorts={() => router.push(`/admin/network?device=${selected.id}`)}
-              onEditSoftware={() =>
-                router.push(`/admin/software?device=${selected.id}`)
+        <div className="grid lg:grid-cols-[16rem_1fr_22rem] gap-4 min-h-0">
+          <aside className="rounded-lg border border-hairline bg-surface-1 p-3 min-h-0 max-h-[36rem] flex flex-col order-2 lg:order-1">
+            <DevicePalette
+              models={models}
+              onPick={handleAdd}
+              onDragStart={(model, typeSlug, event) =>
+                beginDrag(subjectFromCatalog(model, typeSlug, rack), event)
               }
+              disabled={pending}
+              // Nothing mounted on a host needs a free run, so the U-height
+              // greying is off for a host target.
+              blocks={blocks}
+              targetLabel={
+                addHost != null
+                  ? addHost.name
+                  : addAtUnit != null
+                    ? `${rack.name} at U${addAtUnit}`
+                    : rack.name
+              }
+              focusToken={addTarget == null ? null : JSON.stringify(addTarget)}
             />
-          ) : (
-            <div className="p-6 text-center flex flex-col items-center justify-center h-full gap-2">
-              <Icon name="server" size={24} className="text-ink-muted" />
-              <p className="text-xs text-ink-muted leading-relaxed">
-                Select something in the rack to edit it, or pick a unit number to
-                add hardware there.
-              </p>
-              {devices.length === 0 && (
-                <Button
-                  size="sm"
-                  className="mt-2"
-                  onClick={() => setAddTarget({ kind: "unit", uStart: rack.uHeight })}
-                >
-                  Add the first device
-                </Button>
-              )}
-            </div>
-          )}
-        </aside>
+          </aside>
+
+          <div className="rounded-lg border border-hairline bg-surface-0 p-4 overflow-auto order-1 lg:order-2 flex flex-col items-center gap-3">
+            <RackTopStrip
+              rackName={rack.name}
+              top={topLocation ?? null}
+              selectedId={selectedId}
+              disabled={pending}
+              onSelect={setSelectedId}
+              onAdd={armRackTop}
+              dropRef={lidRef}
+              armed={drag?.target?.kind === "lid"}
+            />
+
+            <EditableRack
+              rack={rack}
+              face={face}
+              uPx={uPx}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              onAddAt={(uStart) => setAddTarget({ kind: "unit", uStart })}
+              onAddTo={(deviceId) => setAddTarget({ kind: "host", deviceId })}
+              drag={drag}
+              beginDrag={beginDrag}
+              keyHandler={keyHandler}
+              bodyRef={bodyRef}
+              pending={pending}
+            />
+
+            {/* Devices in this rack that are not on rails and not carried by
+                anything. Nothing else draws them, so this is the only way back
+                to one after it is detached or fails to find a free run. */}
+            {unplaced.length > 0 && (
+              <div className="w-full max-w-md">
+                <h3 className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted mb-1.5">
+                  Not placed ({unplaced.length})
+                </h3>
+                <ul className="flex flex-wrap gap-1">
+                  {unplaced.map((device) => (
+                    <li key={device.id}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(device.id)}
+                        // Draggable for the same reason the palette is: typing a
+                        // number into the inspector is a poor way to say "here".
+                        onPointerDown={(event) =>
+                          beginDrag(subjectFromDevice(device), event)
+                        }
+                        aria-pressed={selectedId === device.id}
+                        className={cn(
+                          "flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] transition-colors",
+                          "border-dashed border-hairline bg-surface-1 hover:border-accent/50",
+                          "focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1",
+                          "cursor-grab active:cursor-grabbing",
+                          selectedId === device.id && "border-accent ring-1 ring-accent/30",
+                          drag?.subject.id === device.id && "opacity-40",
+                        )}
+                      >
+                        <Icon
+                          name={iconForDeviceType(device.typeSlug)}
+                          size={11}
+                          className="text-ink-muted"
+                        />
+                        <span className="text-ink truncate max-w-[10rem]">
+                          {device.name}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          <aside className="rounded-lg border border-hairline bg-surface-1 min-h-0 max-h-[36rem] order-3">
+            {selected ? (
+              <DeviceInspector
+                key={selected.id}
+                device={selected}
+                rack={selectedContainer}
+                hosts={hosts}
+                allDevices={[...devices, ...topDevices]}
+                saving={pending}
+                error={null}
+                onSave={handleSave}
+                onDelete={handleDelete}
+                onClose={() => setSelectedId(null)}
+                onSelectDevice={setSelectedId}
+                onAddTo={(deviceId) => setAddTarget({ kind: "host", deviceId })}
+                onDetach={handleDetach}
+                onEditPorts={() => router.push(`/admin/network?device=${selected.id}`)}
+                onEditSoftware={() =>
+                  router.push(`/admin/software?device=${selected.id}`)
+                }
+              />
+            ) : (
+              <div className="p-6 text-center flex flex-col items-center justify-center h-full gap-2">
+                <Icon name="server" size={24} className="text-ink-muted" />
+                <p className="text-xs text-ink-muted leading-relaxed">
+                  Select something in the rack to edit it, or pick a unit number to
+                  add hardware there.
+                </p>
+                {devices.length === 0 && (
+                  <Button
+                    size="sm"
+                    className="mt-2"
+                    onClick={() => setAddTarget({ kind: "unit", uStart: rack.uHeight })}
+                  >
+                    Add the first device
+                  </Button>
+                )}
+              </div>
+            )}
+          </aside>
+        </div>
       </div>
+
+      <div className={cn(!onSettings && "hidden")}>{settings}</div>
 
       <DragChip drag={drag} />
 

@@ -44,14 +44,11 @@ export default async function RackEditorPage({
     return (
       <>
         <Breadcrumb label="Not in anything" />
-        <p className="text-sm text-ink-muted mb-4">
-          Hardware that is part of the lab but not in a rack or a location.
-          Give it one, or leave it here.
-        </p>
         <LocationEditor
           location={null}
           devices={lab.looseDevices}
           models={catalogModels()}
+          note="Hardware that is part of the lab but not in a rack or a location. Give it one, or leave it here."
         />
       </>
     );
@@ -72,24 +69,17 @@ export default async function RackEditorPage({
           rack={rack}
           topLocation={topLocation}
           models={catalogModels()}
+          settings={<RackSettingsForm rack={rack} zones={lab.zones} />}
         />
       ) : (
-        <>
-          <p className="text-sm text-ink-muted mb-4">
-            {form.label} has no rack units, so what is here is a list rather
-            than a set of positions.
-          </p>
-          <LocationEditor
-            location={rack}
-            devices={rack.devices}
-            models={catalogModels()}
-          />
-        </>
+        <LocationEditor
+          location={rack}
+          devices={rack.devices}
+          models={catalogModels()}
+          note={`${form.label} has no rack units, so what is here is a list rather than a set of positions.`}
+          settings={<RackSettingsForm rack={rack} zones={lab.zones} />}
+        />
       )}
-
-      <div className="mt-8 pt-6 border-t border-hairline">
-        <RackSettingsForm rack={rack} zones={lab.zones} />
-      </div>
     </>
   );
 }
