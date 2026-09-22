@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { publicLab, sensitiveValues } from "@/lib/lab/serializePublic";
 import { labFromContent } from "@/lib/lab/hydrate";
-import { DEFAULT_PUBLIC_POLICY, publicPolicySchema } from "@/lib/lab/policy";
+import {
+  DEFAULT_PUBLIC_POLICY,
+  publicPolicySchema,
+  type PublicPolicy,
+} from "@/lib/lab/policy";
 import { buildDemoLab } from "@/lib/demo/demoLab";
 import { labContentSchema } from "@/lib/lab/labFile";
-import type { LabSettings } from "@/lib/lab/types";
+import {
+  flattenDevices,
+  flattenWorkloads,
+  type LabSettings,
+} from "@/lib/lab/types";
 
 function settingsWith(overrides: Partial<LabSettings> = {}): LabSettings {
   return {
@@ -104,6 +112,66 @@ describe("public masking", () => {
   it("keeps hostnames, which are shown by default", () => {
     const lab = labFromContent(demo, settingsWith());
     expect(JSON.stringify(publicLab(lab))).toContain("pve-01");
+  });
+
+  it("drops a private workload without taking its public parent", () => {
+    const content = structuredClone(demo);
+    // Docker, which has Jellyfin and friends nested under it.
+    content.workloads.find((w) => w.id === "w-docker")!.isPublic = false;
+
+    const payload = JSON.stringify(
+      publicLab(labFromContent(content, settingsWith())),
+    );
+
+    expect(payload).not.toContain("Docker");
+    // Everything under it goes too: a service is meaningless detached from
+    // the runtime it runs in.
+    expect(payload).not.toContain("Jellyfin");
+    // The VM carrying it is public and has to survive.
+    expect(payload).toContain("Ubuntu Server");
+  });
+
+  it("redacts a workload's management URL by default", () => {
+    const content = structuredClone(demo);
+    content.workloads.find((w) => w.id === "w-jellyfin")!.url =
+      "https://jellyfin.example.internal";
+
+    const masked = publicLab(labFromContent(content, settingsWith()));
+    expect(JSON.stringify(masked)).not.toContain("jellyfin.example.internal");
+  });
+
+  it("shows a workload's management URL once the toggle is off", () => {
+    const content = structuredClone(demo);
+    content.workloads.find((w) => w.id === "w-jellyfin")!.url =
+      "https://jellyfin.example.internal";
+
+    const masked = publicLab(
+      labFromContent(
+        content,
+        settingsWith({
+          publicPolicy: publicPolicySchema.parse({ hideManagementUrls: false }),
+        }),
+      ),
+    );
+    expect(JSON.stringify(masked)).toContain("jellyfin.example.internal");
+  });
+
+  it("redacts workload versions when firmware versions are hidden", () => {
+    const pve = (policy: Partial<PublicPolicy>) => {
+      const masked = publicLab(
+        labFromContent(
+          demo,
+          settingsWith({ publicPolicy: publicPolicySchema.parse(policy) }),
+        ),
+      );
+      return flattenDevices(masked)
+        .flatMap((d) => flattenWorkloads(d.workloads))
+        .find((w) => w.name === "Proxmox VE")!;
+    };
+
+    // Shown by default — the version is half the point of naming the thing.
+    expect(pve({}).version).toBe("8.3");
+    expect(pve({ hideFirmwareVersions: true }).version).toBe("");
   });
 
   it("strips a cloud service's monthly bill when costs are hidden", () => {
