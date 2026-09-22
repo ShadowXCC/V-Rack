@@ -5,10 +5,8 @@ import { useRouter } from "next/navigation";
 import {
   deleteCable,
   deletePort,
-  deleteWorkload,
   saveCable,
   savePort,
-  saveWorkload,
 } from "@/lib/actions/lab";
 import { deviceType } from "@/lib/specs/deviceTypes";
 import {
@@ -18,30 +16,29 @@ import {
   formatSpeed,
   isNetworkPortKind,
 } from "@/lib/specs/common";
-import type { LabCable, LabDevice, LabWorkload } from "@/lib/lab/types";
+import type { LabCable, LabDevice } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
 import { DevicePicker } from "@/components/admin/DevicePicker";
 import { Button } from "@/components/ui/Button";
-import { Field, Input, Select, Toggle } from "@/components/ui/Field";
+import { Field, Input, Select } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Badge, EmptyState, Notice } from "@/components/ui/Primitives";
 
 /**
- * Ports, cabling and the software stack, per device.
+ * Ports and cabling, per device.
  *
  * Cabling is done from one end: pick a port on this device, then pick the port
  * it reaches on another. That mirrors how you actually patch a rack, and it is
  * why the topology view needs no separate diagram.
  */
 
-type Tab = "ports" | "cables" | "software";
+type Tab = "ports" | "cables";
 
 export interface NetworkEditorProps {
   devices: LabDevice[];
   cables: LabCable[];
   racks: { id: string; name: string }[];
   initialDeviceId: string | null;
-  initialTab: "ports" | "software";
 }
 
 export function NetworkEditor({
@@ -49,7 +46,6 @@ export function NetworkEditor({
   cables,
   racks,
   initialDeviceId,
-  initialTab,
 }: NetworkEditorProps) {
   const router = useRouter();
   const [pending, startTransition] = React.useTransition();
@@ -58,21 +54,15 @@ export function NetworkEditor({
   /**
    * Devices this page has anything to say about.
    *
-   * A blanking panel has no ports and runs nothing, so it is not something you
-   * wire up or install software on. Anything that already has rows stays,
-   * though — hiding it would strand data the cable layer still draws.
+   * A blanking panel has nothing to plug in, so it is not something you wire
+   * up. Anything that already has ports stays, though — hiding it would
+   * strand cables the cable layer still draws.
    */
   const wirable = React.useMemo(
     () =>
-      devices.filter((d) => {
-        const type = deviceType(d.typeSlug);
-        return (
-          type.hasPorts ||
-          type.hasSoftware ||
-          d.ports.length > 0 ||
-          d.workloads.length > 0
-        );
-      }),
+      devices.filter(
+        (d) => deviceType(d.typeSlug).hasPorts || d.ports.length > 0,
+      ),
     [devices],
   );
 
@@ -85,23 +75,10 @@ export function NetworkEditor({
       wirable[0]?.id ??
       null,
   );
-  const [tab, setTab] = React.useState<Tab>(initialTab);
+  const [tab, setTab] = React.useState<Tab>("ports");
 
   const device = wirable.find((d) => d.id === deviceId) ?? null;
 
-  // Likewise for `?tab=software` on something that does not run any.
-  const tabs = React.useMemo(() => {
-    if (!device) return [] as Tab[];
-    const type = deviceType(device.typeSlug);
-    const list: Tab[] = [];
-    if (type.hasPorts || device.ports.length > 0) list.push("ports", "cables");
-    if (type.hasSoftware || device.workloads.length > 0) list.push("software");
-    return list;
-  }, [device]);
-
-  // Derived, not corrected in an effect: a `?tab=software` link to something
-  // that runs none should never render that tab, not even once.
-  const activeTab = tabs.includes(tab) ? tab : (tabs[0] ?? tab);
   const rackName = (id: string | null) =>
     racks.find((r) => r.id === id)?.name ?? "Not racked";
 
@@ -130,11 +107,11 @@ export function NetworkEditor({
     });
   }
 
-  if (devices.length === 0) {
+  if (wirable.length === 0) {
     return (
       <EmptyState
-        title="No devices yet"
-        description="Add hardware to a rack first, then come back to wire it together."
+        title="Nothing to wire up yet"
+        description="Add hardware with ports on it — a switch, a server, a patch panel — then come back to cable it together."
       />
     );
   }
@@ -182,20 +159,17 @@ export function NetworkEditor({
                 [
                   ["ports", `Ports (${device.ports.length})`],
                   ["cables", "Cabling"],
-                  ["software", `Software (${countWorkloads(device.workloads)})`],
                 ] as const
-              )
-                .filter(([value]) => tabs.includes(value))
-                .map(([value, label]) => (
+              ).map(([value, label]) => (
                 <button
                   key={value}
                   type="button"
                   role="tab"
-                  aria-selected={activeTab === value}
+                  aria-selected={tab === value}
                   onClick={() => setTab(value)}
                   className={cn(
                     "px-3 h-9 text-xs border-b-2 -mb-px transition-colors",
-                    activeTab === value
+                    tab === value
                       ? "border-accent text-accent font-medium"
                       : "border-transparent text-ink-secondary hover:text-ink",
                   )}
@@ -205,7 +179,7 @@ export function NetworkEditor({
               ))}
             </nav>
 
-            {activeTab === "ports" && (
+            {tab === "ports" && (
               <PortsTab
                 device={device}
                 connectedPortIds={connectedPortIds}
@@ -215,7 +189,7 @@ export function NetworkEditor({
               />
             )}
 
-            {activeTab === "cables" && (
+            {tab === "cables" && (
               <CablesTab
                 device={device}
                 devices={devices}
@@ -225,15 +199,6 @@ export function NetworkEditor({
                 rackName={rackName}
                 onSave={(input) => run(() => saveCable(input))}
                 onDelete={(id) => run(() => deleteCable({ id }))}
-              />
-            )}
-
-            {activeTab === "software" && (
-              <SoftwareTab
-                device={device}
-                pending={pending}
-                onSave={(input) => run(() => saveWorkload(input))}
-                onDelete={(id) => run(() => deleteWorkload({ id }))}
               />
             )}
           </>
@@ -645,184 +610,4 @@ function CablesTab({
       </div>
     </div>
   );
-}
-
-/* -------------------------------------------------------------------------- */
-
-function SoftwareTab({
-  device,
-  pending,
-  onSave,
-  onDelete,
-}: {
-  device: LabDevice;
-  pending: boolean;
-  onSave: (input: Parameters<typeof saveWorkload>[0]) => void;
-  onDelete: (id: string) => void;
-}) {
-  const [adding, setAdding] = React.useState(false);
-  const [draft, setDraft] = React.useState({
-    kind: "service" as LabWorkload["kind"],
-    name: "",
-    vendor: "",
-    version: "",
-    role: "",
-    parentWorkloadId: null as string | null,
-    isPublic: true,
-  });
-
-  const flat = flattenTree(device.workloads);
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <p className="text-xs text-ink-muted flex-1 leading-relaxed">
-          Nest things the way they actually run: a hypervisor holds VMs, a VM
-          holds a container runtime, the runtime holds services.
-        </p>
-        <Button size="sm" onClick={() => setAdding((v) => !v)}>
-          <Icon name="plus" size={12} />
-          Add
-        </Button>
-      </div>
-
-      {adding && (
-        <div className="rounded-lg border border-hairline bg-surface-1 p-3 flex flex-col gap-3">
-          <div className="grid sm:grid-cols-2 gap-3">
-            <Field label="Name" htmlFor="w-name" required>
-              <Input
-                id="w-name"
-                value={draft.name}
-                placeholder="Proxmox VE"
-                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-              />
-            </Field>
-            <Field label="Kind" htmlFor="w-kind">
-              <Select
-                id="w-kind"
-                value={draft.kind}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    kind: e.target.value as LabWorkload["kind"],
-                  })
-                }
-              >
-                <option value="os">Operating system</option>
-                <option value="hypervisor">Hypervisor</option>
-                <option value="vm">Virtual machine</option>
-                <option value="container">Container runtime</option>
-                <option value="service">Service</option>
-              </Select>
-            </Field>
-          </div>
-          <div className="grid sm:grid-cols-3 gap-3">
-            <Field label="Version" htmlFor="w-ver">
-              <Input
-                id="w-ver"
-                mono
-                value={draft.version}
-                onChange={(e) => setDraft({ ...draft, version: e.target.value })}
-              />
-            </Field>
-            <Field label="Role" htmlFor="w-role">
-              <Input
-                id="w-role"
-                value={draft.role}
-                placeholder="Media server"
-                onChange={(e) => setDraft({ ...draft, role: e.target.value })}
-              />
-            </Field>
-            <Field label="Runs inside" htmlFor="w-parent">
-              <Select
-                id="w-parent"
-                value={draft.parentWorkloadId ?? ""}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    parentWorkloadId: e.target.value || null,
-                  })
-                }
-              >
-                <option value="">Directly on the hardware</option>
-                {flat.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {"— ".repeat(w.depth)}
-                    {w.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </div>
-          <Toggle
-            checked={draft.isPublic}
-            onChange={(value) => setDraft({ ...draft, isPublic: value })}
-            label="Show publicly"
-          />
-          <div className="flex justify-end gap-2">
-            <Button size="sm" onClick={() => setAdding(false)}>
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              variant="primary"
-              disabled={pending || !draft.name.trim()}
-              onClick={() => {
-                onSave({ deviceId: device.id, ...draft });
-                setDraft({ ...draft, name: "", version: "", role: "" });
-                setAdding(false);
-              }}
-            >
-              Add
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {flat.length === 0 ? (
-        <p className="text-xs text-ink-muted">Nothing recorded yet.</p>
-      ) : (
-        <ul className="flex flex-col gap-1">
-          {flat.map((w) => (
-            <li
-              key={w.id}
-              className="flex items-center gap-2 rounded border border-hairline bg-surface-1 px-2.5 py-1.5"
-              style={{ marginLeft: w.depth * 16 }}
-            >
-              <span className="text-xs text-ink truncate flex-1">{w.name}</span>
-              {w.version && (
-                <span className="text-[10px] font-mono text-ink-muted">
-                  {w.version}
-                </span>
-              )}
-              <Badge>{w.kind}</Badge>
-              {!w.isPublic && <Badge tone="warning">Hidden</Badge>}
-              <button
-                type="button"
-                onClick={() => onDelete(w.id)}
-                aria-label={`Delete ${w.name}`}
-                className="rounded p-1 text-ink-muted hover:text-danger transition-colors"
-              >
-                <Icon name="trash" size={12} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-function flattenTree(
-  workloads: LabWorkload[],
-  depth = 0,
-): (LabWorkload & { depth: number })[] {
-  return workloads.flatMap((w) => [
-    { ...w, depth },
-    ...flattenTree(w.children, depth + 1),
-  ]);
-}
-
-function countWorkloads(workloads: LabWorkload[]): number {
-  return flattenTree(workloads).length;
 }

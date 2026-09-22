@@ -193,7 +193,7 @@ export function LocationEditor({
                 router.push(`/admin/network?device=${selected.id}`)
               }
               onEditSoftware={() =>
-                router.push(`/admin/network?device=${selected.id}&tab=software`)
+                router.push(`/admin/software?device=${selected.id}`)
               }
             />
           ) : (

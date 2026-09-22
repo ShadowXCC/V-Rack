@@ -673,7 +673,7 @@ export function RackEditor({ rack, topLocation, models }: RackEditorProps) {
               onDetach={handleDetach}
               onEditPorts={() => router.push(`/admin/network?device=${selected.id}`)}
               onEditSoftware={() =>
-                router.push(`/admin/network?device=${selected.id}&tab=software`)
+                router.push(`/admin/software?device=${selected.id}`)
               }
             />
           ) : (
