@@ -79,6 +79,33 @@ test("a workload can be corrected without deleting it", async ({ page }) => {
   await expect(page.getByText("TrueNAS SCALE")).toBeVisible();
 });
 
+test("resources are optional, and saved when given", async ({ page }) => {
+  await page.goto("/admin/software?device=d-pi-1");
+
+  await page.getByRole("button", { name: "Add" }).click();
+  await page.fill("#w-name", "Unbound");
+  await page.getByRole("button", { name: /Resources and link/ }).click();
+  await page.fill("#w-vcpu", "2");
+  await page.fill("#w-ram", "2048");
+  // Left blank on purpose: the action rejects anything not strictly positive,
+  // so an empty box has to travel as null rather than 0 or NaN.
+  await page.getByRole("button", { name: "Add", exact: true }).last().click();
+
+  await page.goto("/admin/software?device=d-pi-1");
+  await expect(page.getByText("Unbound")).toBeVisible();
+
+  // A zero is the same as saying nothing, not a rejected save.
+  await page.getByRole("button", { name: "Edit Unbound" }).click();
+  await expect(page.locator("#w-vcpu")).toHaveValue("2");
+  await page.fill("#w-vcpu", "0");
+  await page.getByRole("button", { name: "Save changes" }).click();
+
+  await page.goto("/admin/software?device=d-pi-1");
+  await page.getByRole("button", { name: "Edit Unbound" }).click();
+  await expect(page.locator("#w-vcpu")).toHaveValue("");
+  await expect(page.locator("#w-ram")).toHaveValue("2048");
+});
+
 test("a stack cannot be nested inside itself", async ({ page }) => {
   await page.goto("/admin/software?device=d-r730");
 
