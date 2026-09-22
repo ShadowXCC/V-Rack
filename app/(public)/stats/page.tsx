@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { SiteShell } from "@/components/SiteShell";
 import { BarChart, CapacityBar, Meter } from "@/components/charts/Bars";
 import {
@@ -200,7 +201,15 @@ export default async function StatsPage() {
             </Panel>
 
             <Panel className="p-4">
-              <h2 className="text-sm font-medium text-ink mb-3">Software stack</h2>
+              <div className="flex items-baseline justify-between gap-3 mb-3">
+                <h2 className="text-sm font-medium text-ink">Software stack</h2>
+                <Link
+                  href="/software"
+                  className="text-xs text-ink-muted hover:text-accent transition-colors"
+                >
+                  See it all
+                </Link>
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 <StatTile label="Hosts / OSes" value={stats.workloadCounts.hosts} />
                 <StatTile label="Virtual machines" value={stats.workloadCounts.vms} />

@@ -88,6 +88,9 @@ function SiteHeader({
           <NavLink href="/topology" icon="network">
             Network
           </NavLink>
+          <NavLink href="/software" icon="layers">
+            Software
+          </NavLink>
           <NavLink href="/stats" icon="stats">
             Stats
           </NavLink>
