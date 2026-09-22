@@ -466,6 +466,31 @@ function devicesInCycle<T extends { id: string; name: string; parentDeviceId?: s
   });
 }
 
+/**
+ * Workloads whose chain of parents loops back on itself.
+ *
+ * The same walk as `devicesInCycle`, for the same reason: the stack nests
+ * through `parentWorkloadId`, which is not a foreign key, so nothing in the
+ * database stops a ring of them.
+ */
+function workloadsInCycle<
+  T extends { id: string; name: string; parentWorkloadId?: string | null },
+>(all: T[]): T[] {
+  const byId = new Map(all.map((workload) => [workload.id, workload]));
+
+  return all.filter((workload) => {
+    const seen = new Set<string>([workload.id]);
+    let current = workload.parentWorkloadId ?? null;
+
+    while (current) {
+      if (seen.has(current)) return true;
+      seen.add(current);
+      current = byId.get(current)?.parentWorkloadId ?? null;
+    }
+    return false;
+  });
+}
+
 function checkReferentialIntegrity(content: LabContent): string[] {
   const problems: string[] = [];
   const rackIds = new Set(content.racks.map((r) => r.id));
@@ -513,6 +538,14 @@ function checkReferentialIntegrity(content: LabContent): string[] {
     ) {
       problems.push(`Workload "${workload.name}" points at a missing parent.`);
     }
+  }
+  // Same trap as a ring of hosts: every parent resolves, so the check above is
+  // happy, but nothing in the ring is reachable from a root and the whole
+  // stack would vanish from the restored lab.
+  for (const workload of workloadsInCycle(content.workloads)) {
+    problems.push(
+      `Workload "${workload.name}" runs inside itself, directly or through another.`,
+    );
   }
   for (const link of content.wanLinks) {
     if (link.handoffPortId && !portIds.has(link.handoffPortId)) {

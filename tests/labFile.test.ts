@@ -99,6 +99,29 @@ describe("lab file", () => {
     expect(result.issues!.join(" ")).toMatch(/mounted on itself/);
   });
 
+  it("rejects an imported file whose software stack forms a ring", () => {
+    // The same trap one table over: every parent resolves, so the missing-
+    // parent check passes, but nothing in the ring is reachable from a root
+    // and the whole stack would import into invisibility.
+    const file = buildDemoLab();
+    const workloads = file.lab.workloads as {
+      id: string;
+      parentWorkloadId?: string | null;
+    }[];
+    // Proxmox under the Docker it ultimately hosts.
+    workloads.find((w) => w.id === "w-pve")!.parentWorkloadId = "w-docker";
+
+    const result = parseLabFile(file);
+    expect(result.ok).toBe(false);
+    expect(result.issues!.join(" ")).toMatch(/runs inside itself/);
+  });
+
+  it("accepts a stack that merely nests deeply", () => {
+    // The guard must not object to the demo's four-level stack, which is the
+    // shape it is meant to protect.
+    expect(parseLabFile(buildDemoLab()).ok).toBe(true);
+  });
+
   it("survives a serialise / parse round trip without losing devices", () => {
     const original = labContentSchema.parse(buildDemoLab().lab);
     const lab = labFromContent(original, settings);
