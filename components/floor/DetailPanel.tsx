@@ -11,10 +11,11 @@ import {
   totalStorageTb,
 } from "@/lib/specs/common";
 import { usedUnits } from "@/lib/editor/occupancy";
-import type { LabCable, LabDevice, LabRack, LabWorkload } from "@/lib/lab/types";
+import type { LabCable, LabDevice, LabRack } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
+import { WorkloadTree } from "@/components/software/WorkloadTree";
 import { Icon, iconForDeviceType } from "@/components/ui/Icon";
-import { Badge, Led, SpecList, SpecRow } from "@/components/ui/Primitives";
+import { Badge, SpecList, SpecRow } from "@/components/ui/Primitives";
 
 /**
  * The panel that opens when something in a rack is clicked.
@@ -709,79 +710,6 @@ function SpecsSection({ device }: { device: LabDevice }) {
   }
 
   return null;
-}
-
-/* -------------------------------------------------------------------------- */
-/* Workloads                                                                  */
-/* -------------------------------------------------------------------------- */
-
-const WORKLOAD_TONE: Record<LabWorkload["kind"], string> = {
-  os: "text-led-blue",
-  hypervisor: "text-accent",
-  vm: "text-led-green",
-  container: "text-led-amber",
-  service: "text-ink-secondary",
-};
-
-function WorkloadTree({
-  workloads,
-  depth = 0,
-}: {
-  workloads: LabWorkload[];
-  depth?: number;
-}) {
-  return (
-    <ul
-      className={cn(
-        "flex flex-col gap-1",
-        depth > 0 && "ml-3 pl-2 border-l border-hairline mt-1",
-      )}
-    >
-      {workloads.map((workload) => (
-        <li key={workload.id}>
-          <div className="flex items-baseline gap-2 min-w-0">
-            <Led
-              state={
-                workload.kind === "vm"
-                  ? "green"
-                  : workload.kind === "container"
-                    ? "amber"
-                    : "blue"
-              }
-            />
-            <span className="text-xs text-ink truncate">{workload.name}</span>
-            {workload.version && (
-              <span className="text-[10px] font-mono text-ink-muted shrink-0">
-                {workload.version}
-              </span>
-            )}
-            <span
-              className={cn(
-                "text-[9px] uppercase tracking-wide shrink-0 ml-auto",
-                WORKLOAD_TONE[workload.kind],
-              )}
-            >
-              {workload.kind}
-            </span>
-          </div>
-          {(workload.role || workload.vcpu || workload.ramMb) && (
-            <p className="text-[10px] text-ink-muted ml-4 mt-0.5 truncate">
-              {[
-                workload.role,
-                workload.vcpu ? `${workload.vcpu} vCPU` : null,
-                workload.ramMb ? `${(workload.ramMb / 1024).toFixed(0)} GB` : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-          )}
-          {workload.children.length > 0 && (
-            <WorkloadTree workloads={workload.children} depth={depth + 1} />
-          )}
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 /* -------------------------------------------------------------------------- */
