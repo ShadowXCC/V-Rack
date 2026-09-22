@@ -20,9 +20,10 @@ import {
 } from "@/lib/specs/common";
 import type { LabCable, LabDevice, LabWorkload } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
+import { DevicePicker } from "@/components/admin/DevicePicker";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Toggle } from "@/components/ui/Field";
-import { Icon, iconForDeviceType } from "@/components/ui/Icon";
+import { Icon } from "@/components/ui/Icon";
 import { Badge, EmptyState, Notice } from "@/components/ui/Primitives";
 
 /**
@@ -140,47 +141,29 @@ export function NetworkEditor({
 
   return (
     <div className="grid lg:grid-cols-[15rem_1fr] gap-4">
-      <aside className="rounded-lg border border-hairline bg-surface-1 p-2 max-h-[40rem] overflow-y-auto">
-        <ul className="flex flex-col gap-0.5">
-          {wirable.map((d) => {
-            const netPorts = d.ports.filter((p) => isNetworkPortKind(p.kind));
-            const free = netPorts.filter(
-              (p) => !connectedPortIds.has(p.id),
-            ).length;
-            return (
-              <li key={d.id}>
-                <button
-                  type="button"
-                  onClick={() => setDeviceId(d.id)}
-                  className={cn(
-                    "w-full flex items-center gap-2 rounded px-2 py-1.5 text-left transition-colors",
-                    deviceId === d.id
-                      ? "bg-accent/12 text-accent"
-                      : "text-ink-secondary hover:bg-surface-2",
-                  )}
-                >
-                  <Icon
-                    name={iconForDeviceType(d.typeSlug)}
-                    size={12}
-                    className="shrink-0"
-                  />
-                  <span className="text-xs truncate flex-1">{d.name}</span>
-                  {netPorts.length > 0 && (
-                    <span
-                      className={cn(
-                        "text-[10px] font-mono shrink-0",
-                        free === 0 ? "text-warning" : "text-ink-muted",
-                      )}
-                    >
-                      {free}/{netPorts.length}
-                    </span>
-                  )}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </aside>
+      <DevicePicker
+        devices={wirable}
+        selectedId={deviceId}
+        onSelect={setDeviceId}
+        label="Devices with ports"
+        meta={(d) => {
+          const netPorts = d.ports.filter((p) => isNetworkPortKind(p.kind));
+          if (netPorts.length === 0) return null;
+          const free = netPorts.filter(
+            (p) => !connectedPortIds.has(p.id),
+          ).length;
+          return (
+            <span
+              className={cn(
+                "text-[10px] font-mono shrink-0",
+                free === 0 ? "text-warning" : "text-ink-muted",
+              )}
+            >
+              {free}/{netPorts.length}
+            </span>
+          );
+        }}
+      />
 
       <div className="min-w-0">
         {error && <Notice tone="danger" className="mb-3">{error}</Notice>}
