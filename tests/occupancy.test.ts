@@ -9,6 +9,7 @@ import {
   consumesUnits,
   descendantIds,
   describeBlockers,
+  deviceBox,
   findFreeRun,
   freeRunAt,
   hasRoomAt,
@@ -581,6 +582,53 @@ describe("unit numbering", () => {
     expect(railLabel(rack, 0)).toBe(12);
     expect(railLabel(rack, 11)).toBe(1);
     expect(railLabel({ ...rack, uNumbering: "top-down" }, 0)).toBe(1);
+  });
+});
+
+/**
+ * The boxes the editor draws devices in, which a drag also hit-tests a pointer
+ * against to decide whether it is over something that could carry what is being
+ * dragged. One function for both, so the picture and the hit-test agree.
+ */
+describe("device boxes", () => {
+  it("measures from the top of the rack, whichever way it numbers", () => {
+    const subject = { uStart: 10, uHeight: 2, widthFraction: "full" };
+
+    // Bottom-up: U10-11 of a 12U rack is one unit down from the top.
+    expect(deviceBox(rack, subject, 20)).toEqual({
+      top: 20,
+      height: 40,
+      leftPct: 0,
+      widthPct: 100,
+    });
+
+    // Top-down: U10 counts from the other end, so the same device is far down.
+    expect(
+      deviceBox({ ...rack, uNumbering: "top-down" }, subject, 20),
+    ).toMatchObject({ top: 180, height: 40 });
+  });
+
+  it("splits the body for a device that does not span it", () => {
+    expect(
+      deviceBox(rack, { uStart: 1, uHeight: 1, widthFraction: "half-right" }, 20),
+    ).toMatchObject({ leftPct: 50, widthPct: 50 });
+    expect(
+      deviceBox(rack, { uStart: 1, uHeight: 1, widthFraction: "third-center" }, 20),
+    ).toMatchObject({ leftPct: (2 / 6) * 100, widthPct: (2 / 6) * 100 });
+  });
+
+  it("gives nothing a box when it is not on the rails", () => {
+    expect(
+      deviceBox(rack, { uStart: null, uHeight: 1, widthFraction: "full" }, 20),
+    ).toBeNull();
+  });
+
+  // A width nobody recognises has to draw as something rather than collapse to
+  // nothing, and `widthBounds` already falls back to full width.
+  it("falls back to full width for a fraction it does not know", () => {
+    expect(
+      deviceBox(rack, { uStart: 1, uHeight: 1, widthFraction: "sideways" }, 20),
+    ).toMatchObject({ leftPct: 0, widthPct: 100 });
   });
 });
 

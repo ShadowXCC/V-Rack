@@ -1,4 +1,4 @@
-import { deviceType, hostingOf } from "@/lib/specs/deviceTypes";
+import { asWidthFraction, deviceType, hostingOf } from "@/lib/specs/deviceTypes";
 import type { DeviceFace, WidthFraction } from "@/lib/specs/deviceTypes";
 import {
   asMountWidth,
@@ -671,6 +671,40 @@ export function widthBounds(fraction: WidthFraction): {
   return {
     left: (from / COLUMNS) * 100,
     width: ((to - from) / COLUMNS) * 100,
+  };
+}
+
+/** Where a mounted device is drawn inside the rack body. */
+export interface DeviceBox {
+  /** Pixels from the top of the rack body. */
+  top: number;
+  height: number;
+  /** Percentages of the body width, which is what the rails scale with. */
+  leftPct: number;
+  widthPct: number;
+}
+
+/**
+ * The box a device occupies in the rack body — `uStartToTopOffset` and
+ * `widthBounds` composed, with the unit height applied.
+ *
+ * Shared because two things need it and they must not disagree: the editor
+ * draws devices with it, and a drag hit-tests a pointer against it to decide
+ * whether it is over a device that could carry what is being dragged. Null for
+ * anything that is not on the rails, which has no box at all.
+ */
+export function deviceBox(
+  rack: Pick<LabRack, "uHeight" | "uNumbering">,
+  device: Pick<LabDevice, "uStart" | "uHeight" | "widthFraction">,
+  uPx: number,
+): DeviceBox | null {
+  if (device.uStart == null) return null;
+  const bounds = widthBounds(asWidthFraction(device.widthFraction));
+  return {
+    top: uStartToTopOffset(rack, device.uStart, device.uHeight) * uPx,
+    height: device.uHeight * uPx,
+    leftPct: bounds.left,
+    widthPct: bounds.width,
   };
 }
 

@@ -9,7 +9,6 @@ import {
   deviceType,
   type DeviceTypeDef,
 } from "@/lib/specs/deviceTypes";
-import type { MountWidth } from "@/lib/specs/mountWidth";
 import { cn } from "@/lib/cn";
 import { Icon, iconForDeviceType } from "@/components/ui/Icon";
 import { Input } from "@/components/ui/Field";
@@ -22,26 +21,41 @@ import { Badge } from "@/components/ui/Primitives";
  * "USW-Pro" rather than the full product name. Picking a catalogue entry
  * prefills the U height, power figures, ports and specs; the generic types at
  * the bottom exist for everything the catalogue does not know yet.
+ *
+ * An entry can be picked two ways, and both matter. Dragging it onto the rack
+ * is the direct one. Clicking it fills whatever the rack has armed — which is
+ * the path a keyboard takes, and the path touch takes, so the drag is layered
+ * over it rather than replacing it.
  */
 
 export interface DevicePaletteProps {
   models: CatalogModel[];
   onPick: (model: CatalogModel | null, typeSlug: string) => void;
+  /**
+   * Picks an entry up to be dropped on the rack. Left out where there is
+   * nothing to drop onto, which is what makes the rows stop offering it.
+   */
+  onDragStart?: (
+    model: CatalogModel | null,
+    typeSlug: string,
+    event: React.PointerEvent,
+  ) => void;
   targetLabel?: string;
   disabled?: boolean;
   /**
    * Why this entry cannot be added here, or null when it can.
    *
-   * The reason is worded by the caller rather than here, because only it knows
-   * what is being added to: a unit that is too short and a rack that is too
-   * narrow are different refusals, and the second one holds whether or not a
-   * unit has been picked. Left out entirely where nothing can be refused.
+   * Asked with the entry itself rather than with measurements taken from it,
+   * because what a model actually becomes in a rack is a rule the server owns
+   * — a 0U entry takes its type's default height, a bare tile inherits the
+   * rack's width — and the palette has no business restating it.
+   *
+   * The reason is worded by the caller, because only it knows what is being
+   * added to: a unit that is too short and a rack that is too narrow are
+   * different refusals, and the second one holds whether or not a unit has
+   * been picked. Left out entirely where nothing can be refused.
    */
-  blocks?: (item: {
-    uHeight: number;
-    widthFraction: string;
-    mountWidth: MountWidth;
-  }) => string | null;
+  blocks?: (model: CatalogModel | null, typeSlug: string) => string | null;
   /**
    * Changes whenever a new add-target is armed, which pulls focus into the
    * search box. That is the only confirmation a keyboard user gets that the
@@ -53,6 +67,7 @@ export interface DevicePaletteProps {
 export function DevicePalette({
   models,
   onPick,
+  onDragStart,
   targetLabel,
   disabled,
   blocks,
@@ -77,23 +92,22 @@ export function DevicePalette({
   /** One catalogue entry. Shared by the flat search list and the vendor folders. */
   function modelRow(model: CatalogModel) {
     // A pick that cannot work is better greyed out than refused after the click.
-    const blocked =
-      blocks?.({
-        uHeight: model.uHeight,
-        widthFraction: model.widthFraction,
-        mountWidth: model.mountWidth,
-      }) ?? null;
+    const blocked = blocks?.(model, model.typeSlug) ?? null;
     return (
       <button
         type="button"
         disabled={disabled || blocked != null}
         title={blocked ?? undefined}
         onClick={() => onPick(model, model.typeSlug)}
+        onPointerDown={(event) =>
+          onDragStart?.(model, model.typeSlug, event)
+        }
         className={cn(
           "w-full text-left rounded border border-hairline bg-surface-2/50 px-2 py-1.5",
           "hover:border-accent/50 hover:bg-surface-2 transition-colors",
           "focus-visible:outline-2 focus-visible:outline-accent",
           "disabled:opacity-50 disabled:pointer-events-none",
+          onDragStart && "cursor-grab active:cursor-grabbing",
         )}
       >
         <span className="flex items-center gap-1.5">
@@ -272,15 +286,9 @@ export function DevicePalette({
             {Object.values(DEVICE_TYPES).map((type) => {
               // A generic device arrives at its type's default height, which is
               // what has to fit — the inspector can resize it afterwards.
-              // "any" because a generic tile has no declared width: the
-              // server gives it whatever the rack takes, so only height can
-              // stand in its way.
+              // Nothing that never claims a unit can be refused by one.
               const blocked = type.consumesU
-                ? blocks?.({
-                    uHeight: type.defaultUHeight,
-                    widthFraction: "full",
-                    mountWidth: "any",
-                  }) ?? null
+                ? blocks?.(null, type.slug) ?? null
                 : null;
               return (
                 <li key={type.slug}>
@@ -289,10 +297,14 @@ export function DevicePalette({
                     disabled={disabled || blocked != null}
                     title={blocked ?? undefined}
                     onClick={() => onPick(null, type.slug)}
+                    onPointerDown={(event) =>
+                      onDragStart?.(null, type.slug, event)
+                    }
                     className={cn(
                       "w-full flex items-center gap-1.5 rounded border border-hairline px-1.5 py-1",
                       "text-[11px] text-ink-secondary hover:border-accent/50 hover:text-ink transition-colors",
                       "disabled:opacity-50 disabled:pointer-events-none",
+                      onDragStart && "cursor-grab active:cursor-grabbing",
                     )}
                   >
                     <Icon

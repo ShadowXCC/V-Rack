@@ -12,14 +12,13 @@ import {
 } from "@/lib/actions/lab";
 import type { CatalogModel } from "@/lib/catalog/schema";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
-import { asWidthFraction, canHostChildren } from "@/lib/specs/deviceTypes";
+import { canHostChildren } from "@/lib/specs/deviceTypes";
 import {
   MOUNT_WIDTH_LABELS,
   asMountWidth,
   fitsRackWidth,
   rackMountWidth,
   tooWideMessage,
-  type MountWidth,
 } from "@/lib/specs/mountWidth";
 import { RACK_TOP_FORM_FACTOR } from "@/lib/specs/rackTypes";
 import {
@@ -30,6 +29,10 @@ import {
   freeRunAt,
   occupantsAt,
 } from "@/lib/editor/occupancy";
+import type { DragSubject } from "@/lib/editor/dragSubject";
+import { subjectFromCatalog, subjectFromDevice } from "@/lib/editor/dragSubject";
+import type { DragState, DropTarget } from "@/lib/editor/useRackDrag";
+import { useRackDrag } from "@/lib/editor/useRackDrag";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
 import { Icon, iconForDeviceType } from "@/components/ui/Icon";
@@ -47,6 +50,32 @@ import { EditableRack } from "./EditableRack";
  * both sides, a local guess that disagreed with the server would be worse than
  * a round trip that takes a few milliseconds against a local SQLite file.
  */
+
+/**
+ * What the palette will fill next: a rack unit, a device that carries other
+ * devices, or the rack's lid. Adding a HAT has nothing to do with a unit
+ * number, so the target has to be able to be any of the three.
+ *
+ * It is both what a click arms and what a drop resolves to, so the two ways of
+ * adding something end up in the same place.
+ */
+type AddTarget =
+  | { kind: "unit"; uStart: number }
+  | { kind: "host"; deviceId: string }
+  | { kind: "rack-top" }
+  | null;
+
+/** A resolved drop, said in the vocabulary the add path already speaks. */
+function toAddTarget(target: DropTarget): AddTarget {
+  switch (target.kind) {
+    case "unit":
+      return { kind: "unit", uStart: target.uStart };
+    case "host":
+      return { kind: "host", deviceId: target.deviceId };
+    case "lid":
+      return { kind: "rack-top" };
+  }
+}
 
 export interface RackEditorProps {
   rack: LabRack;
@@ -70,18 +99,14 @@ export function RackEditor({ rack, topLocation, models }: RackEditorProps) {
   const [uPx, setUPx] = React.useState(30);
   const [pending, startTransition] = React.useTransition();
   const [error, setError] = React.useState<string | null>(null);
-  /**
-   * What the palette will add to next: a rack unit, or a device that carries
-   * other devices. Adding a HAT has nothing to do with a unit number, so the
-   * target has to be able to be either.
-   */
-  const [addTarget, setAddTarget] = React.useState<
-    | { kind: "unit"; uStart: number }
-    | { kind: "host"; deviceId: string }
-    | { kind: "rack-top" }
-    | null
-  >(null);
+  const [addTarget, setAddTarget] = React.useState<AddTarget>(null);
   const addAtUnit = addTarget?.kind === "unit" ? addTarget.uStart : null;
+
+  // Measured by the drag to turn a pointer position into a unit, a host or the
+  // lid. Held here because a gesture can start in the palette and end on either
+  // of the other two, and nothing lower down can see all three.
+  const bodyRef = React.useRef<HTMLDivElement | null>(null);
+  const lidRef = React.useRef<HTMLDivElement | null>(null);
 
   const flatten = React.useCallback((list: LabDevice[]) => {
     const flat: LabDevice[] = [];
@@ -178,7 +203,11 @@ export function RackEditor({ rack, topLocation, models }: RackEditorProps) {
    * letting the server refuse the click.
    */
   const blocks = React.useCallback(
-    (item: { uHeight: number; widthFraction: string; mountWidth: MountWidth }) => {
+    (model: CatalogModel | null, typeSlug: string) => {
+      // Measured through the same helper the drop preview and the server use,
+      // so a 0U catalogue entry is greyed against its type's real height
+      // rather than against nothing.
+      const item = subjectFromCatalog(model, typeSlug, rack);
       if (!fitsRackWidth(item.mountWidth, rackWidth)) {
         return tooWideMessage(item.mountWidth, rack.formFactor);
       }
@@ -190,7 +219,7 @@ export function RackEditor({ rack, topLocation, models }: RackEditorProps) {
           addAtUnit,
           {
             uHeight: item.uHeight,
-            widthFraction: asWidthFraction(item.widthFraction),
+            widthFraction: item.widthFraction,
             mountWidth: item.mountWidth,
           },
           face,
@@ -244,41 +273,128 @@ export function RackEditor({ rack, topLocation, models }: RackEditorProps) {
     });
   }
 
-  function handleMove(deviceId: string, uStart: number) {
-    run(() => moveDevice({ id: deviceId, rackId: rack.id, uStart }));
-  }
+  /**
+   * Adds a catalogue entry to a target.
+   *
+   * `to` is what a drop resolved to; without it the armed target is used, which
+   * is the click path. Taking it as an argument rather than reading state is
+   * what lets a drop go somewhere other than whatever happens to be armed.
+   */
+  function handleAdd(
+    model: CatalogModel | null,
+    typeSlug: string,
+    to?: AddTarget,
+  ) {
+    const target = to ?? addTarget;
+    const unit = target?.kind === "unit" ? target.uStart : null;
+    const host =
+      target?.kind === "host"
+        ? (devices.find((d) => d.id === target.deviceId) ?? null)
+        : null;
+    const onLid = target?.kind === "rack-top";
 
-  function handleAdd(model: CatalogModel | null, typeSlug: string) {
     run(
-      () =>
-        addDeviceFromCatalog({
-          // The lid is a container of its own, so something put on top is
-          // added to it rather than to the rack.
-          rackId:
-            addTarget?.kind === "rack-top" && topLocation
-              ? topLocation.id
-              : rack.id,
+      async () => {
+        // The lid is a container of its own, so something put on top is added
+        // to it rather than to the rack — and the first thing put up there is
+        // what brings it into existence.
+        let containerId = rack.id;
+        if (onLid) {
+          if (topLocation) {
+            containerId = topLocation.id;
+          } else {
+            const made = await saveRack(lidDraft());
+            if (!made.ok) return made;
+            containerId = made.data.id;
+          }
+        }
+
+        return addDeviceFromCatalog({
+          rackId: containerId,
           catalogModelId: model?.slug ?? null,
           typeSlug,
-          uStart: addAtUnit,
-          parentDeviceId: addHost?.id ?? null,
+          uStart: unit,
+          parentDeviceId: host?.id ?? null,
           // The server resolves the actual face; this only says which side of
           // the rack is on screen, so a device added from the front of a unit
           // whose rear is taken lands on the front.
           preferredFace: face,
-        }),
+        });
+      },
       (data) => {
         setSelectedId(data.id);
         setAddTarget(null);
         // Neither a device mounted on something nor one stood on the lid was
         // ever looking for a unit.
-        if (!data.placed && addHost == null && addTarget?.kind !== "rack-top") {
+        if (!data.placed && host == null && !onLid) {
           setError(
             "Added, but there was no free run tall enough — set its position in the inspector.",
           );
         }
       },
     );
+  }
+
+  /**
+   * Where a drag let go.
+   *
+   * The gesture does not know the difference between adding and moving — it
+   * carries a subject and reports a target — so the choice of server action is
+   * made here, from whether the subject came with a device row behind it.
+   */
+  function handleDrop(subject: DragSubject, target: DropTarget) {
+    const device = subject.device;
+
+    if (!device) {
+      handleAdd(subject.model, subject.typeSlug, toAddTarget(target));
+      return;
+    }
+
+    if (target.kind === "host") {
+      run(
+        () =>
+          setDeviceParent({ id: device.id, parentDeviceId: target.deviceId }),
+        () => setSelectedId(device.id),
+      );
+      return;
+    }
+
+    if (target.kind === "unit") {
+      run(
+        () =>
+          moveDevice({ id: device.id, rackId: rack.id, uStart: target.uStart }),
+        () => setSelectedId(device.id),
+      );
+    }
+    // The lid is never offered as a target for a device already in the rack:
+    // that is a move between containers, which this gesture cannot express.
+  }
+
+  const { drag, beginDrag, keyHandler, announcement } = useRackDrag({
+    rack,
+    devices,
+    uPx,
+    face,
+    bodyRef,
+    lidRef,
+    onDrop: handleDrop,
+    disabled: pending,
+  });
+
+  /** The lid this rack would have, described the one way both callers need it. */
+  function lidDraft() {
+    return {
+      name: `Top of ${rack.name}`,
+      formFactor: RACK_TOP_FORM_FACTOR,
+      sitsOnRackId: rack.id,
+      uHeight: 0,
+      uNumbering: rack.uNumbering,
+      holeType: "square" as const,
+      mountingHardware: "none" as const,
+      purposeMarkdown: "",
+      zoneId: rack.zoneId,
+      isPublic: rack.isPublic,
+    };
   }
 
   function handleSave(draft: DeviceDraft) {
@@ -299,22 +415,7 @@ export function RackEditor({ rack, topLocation, models }: RackEditorProps) {
       setAddTarget({ kind: "rack-top" });
       return;
     }
-    run(
-      () =>
-        saveRack({
-          name: `Top of ${rack.name}`,
-          formFactor: RACK_TOP_FORM_FACTOR,
-          sitsOnRackId: rack.id,
-          uHeight: 0,
-          uNumbering: rack.uNumbering,
-          holeType: "square",
-          mountingHardware: "none",
-          purposeMarkdown: "",
-          zoneId: rack.zoneId,
-          isPublic: rack.isPublic,
-        }),
-      () => setAddTarget({ kind: "rack-top" }),
-    );
+    run(() => saveRack(lidDraft()), () => setAddTarget({ kind: "rack-top" }));
   }
 
   function handleDetach(deviceId: string) {
@@ -464,6 +565,9 @@ export function RackEditor({ rack, topLocation, models }: RackEditorProps) {
           <DevicePalette
             models={models}
             onPick={handleAdd}
+            onDragStart={(model, typeSlug, event) =>
+              beginDrag(subjectFromCatalog(model, typeSlug, rack), event)
+            }
             disabled={pending}
             // Nothing mounted on a host needs a free run, so the U-height
             // greying is off for a host target.
@@ -487,6 +591,8 @@ export function RackEditor({ rack, topLocation, models }: RackEditorProps) {
             disabled={pending}
             onSelect={setSelectedId}
             onAdd={armRackTop}
+            dropRef={lidRef}
+            armed={drag?.target?.kind === "lid"}
           />
 
           <EditableRack
@@ -495,9 +601,12 @@ export function RackEditor({ rack, topLocation, models }: RackEditorProps) {
             uPx={uPx}
             selectedId={selectedId}
             onSelect={setSelectedId}
-            onMove={handleMove}
             onAddAt={(uStart) => setAddTarget({ kind: "unit", uStart })}
             onAddTo={(deviceId) => setAddTarget({ kind: "host", deviceId })}
+            drag={drag}
+            beginDrag={beginDrag}
+            keyHandler={keyHandler}
+            bodyRef={bodyRef}
             pending={pending}
           />
 
@@ -515,12 +624,19 @@ export function RackEditor({ rack, topLocation, models }: RackEditorProps) {
                     <button
                       type="button"
                       onClick={() => setSelectedId(device.id)}
+                      // Draggable for the same reason the palette is: typing a
+                      // number into the inspector is a poor way to say "here".
+                      onPointerDown={(event) =>
+                        beginDrag(subjectFromDevice(device), event)
+                      }
                       aria-pressed={selectedId === device.id}
                       className={cn(
                         "flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] transition-colors",
                         "border-dashed border-hairline bg-surface-1 hover:border-accent/50",
                         "focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1",
+                        "cursor-grab active:cursor-grabbing",
                         selectedId === device.id && "border-accent ring-1 ring-accent/30",
+                        drag?.subject.id === device.id && "opacity-40",
                       )}
                     >
                       <Icon
@@ -580,6 +696,53 @@ export function RackEditor({ rack, topLocation, models }: RackEditorProps) {
           )}
         </aside>
       </div>
+
+      <DragChip drag={drag} />
+
+      {/* A move that happened without a pointer is otherwise invisible, and a
+          refused drop leaves nothing on screen to read. */}
+      <p className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * What is being carried, drawn under the cursor.
+ *
+ * Click-through, so it never becomes the thing the pointer is over — the drag
+ * hit-tests geometrically and would not be fooled, but the hover states
+ * underneath it would be.
+ */
+function DragChip({ drag }: { drag: DragState | null }) {
+  if (!drag?.pointer) return null;
+
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "fixed z-50 pointer-events-none flex items-center gap-1.5 rounded",
+        "border px-2 py-1 text-[11px] shadow-panel transition-colors",
+        drag.target && drag.valid
+          ? "border-accent bg-surface-1 text-ink"
+          : drag.target
+            ? "border-danger bg-surface-1 text-danger"
+            : "border-hairline bg-surface-1/90 text-ink-muted",
+      )}
+      style={{ left: drag.pointer.x + 12, top: drag.pointer.y + 12 }}
+    >
+      <Icon
+        name={iconForDeviceType(drag.subject.typeSlug)}
+        size={11}
+        className="shrink-0"
+      />
+      <span className="truncate max-w-40">{drag.subject.name}</span>
+      {drag.subject.uHeight > 0 && (
+        <span className="font-mono text-ink-muted shrink-0">
+          {drag.subject.uHeight}U
+        </span>
+      )}
     </div>
   );
 }
@@ -599,6 +762,8 @@ function RackTopStrip({
   disabled,
   onSelect,
   onAdd,
+  dropRef,
+  armed,
 }: {
   rackName: string;
   /** Null until something is put up there, which is what creates it. */
@@ -607,6 +772,10 @@ function RackTopStrip({
   disabled?: boolean;
   onSelect: (id: string) => void;
   onAdd: () => void;
+  /** Measured by the drag, so the strip can be dropped onto. */
+  dropRef: React.RefObject<HTMLDivElement | null>;
+  /** True while a drag is hovering it. */
+  armed?: boolean;
 }) {
   return (
     <div className="w-full max-w-md">
@@ -625,7 +794,16 @@ function RackTopStrip({
         </button>
       </div>
 
-      <div className="flex flex-wrap items-end gap-1 rounded-t-md border border-b-0 border-dashed border-hairline bg-surface-1/40 p-1.5 min-h-10">
+      <div
+        ref={dropRef}
+        className={cn(
+          "flex flex-wrap items-end gap-1 rounded-t-md border border-b-0 border-dashed p-1.5 min-h-10",
+          "transition-colors",
+          armed
+            ? "border-accent bg-accent/10"
+            : "border-hairline bg-surface-1/40",
+        )}
+      >
         {!top || top.devices.length === 0 ? (
           <span className="text-[11px] text-ink-muted px-1">
             Nothing on top of the rack.

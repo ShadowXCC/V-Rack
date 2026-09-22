@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { canHostChildren, deviceType, hostingOf } from "@/lib/specs/deviceTypes";
-import { asWidthFraction } from "@/lib/specs/deviceTypes";
 import {
   asMountWidth,
   fitsRackWidth,
@@ -12,14 +11,15 @@ import {
 import {
   buildOccupancy,
   describeBlockers,
+  deviceBox,
   hasRoomAt,
   occupantsAt,
   railLabel,
-  uStartToTopOffset,
-  widthBounds,
 } from "@/lib/editor/occupancy";
-import { useRackDrag } from "@/lib/editor/useRackDrag";
-import type { LabRack } from "@/lib/lab/types";
+import type { DragState } from "@/lib/editor/useRackDrag";
+import type { DragSubject } from "@/lib/editor/dragSubject";
+import { subjectFromDevice } from "@/lib/editor/dragSubject";
+import type { LabDevice, LabRack } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
 import { AttachedBadge, ShelfContents } from "@/components/floor/DeviceSlot";
 import { Faceplate } from "@/components/floor/Faceplate";
@@ -33,6 +33,11 @@ import { Icon } from "@/components/ui/Icon";
  * keys; both paths run the same validation and the same commit, so neither is
  * a second-class fallback. Free units are drop targets in their own right, so
  * adding something from the palette is a click, not a drag, on touch.
+ *
+ * The gesture itself is owned by `RackEditor`, because a drag can start in the
+ * palette and end on the rack's lid — neither of which is in here. This draws
+ * the state it is handed and reports where its body is; it decides nothing
+ * about placement.
  */
 
 export interface EditableRackProps {
@@ -41,10 +46,15 @@ export interface EditableRackProps {
   uPx: number;
   selectedId: string | null;
   onSelect: (deviceId: string | null) => void;
-  onMove: (deviceId: string, uStart: number) => void;
   onAddAt: (uStart: number) => void;
   /** Arms the palette to mount something on this device. */
   onAddTo: (deviceId: string) => void;
+  /** The gesture in progress, owned above. Null when nothing is being dragged. */
+  drag: DragState | null;
+  beginDrag: (subject: DragSubject, event: React.PointerEvent) => void;
+  keyHandler: (device: LabDevice) => (event: React.KeyboardEvent) => void;
+  /** Measured by the drag to turn a pointer position into a rack unit. */
+  bodyRef: React.RefObject<HTMLDivElement | null>;
   pending?: boolean;
 }
 
@@ -54,24 +64,22 @@ export function EditableRack({
   uPx,
   selectedId,
   onSelect,
-  onMove,
   onAddAt,
   onAddTo,
+  drag,
+  beginDrag,
+  keyHandler,
+  bodyRef,
   pending = false,
 }: EditableRackProps) {
   const geo = rackGeometry(rack, uPx);
   const rows = Array.from({ length: rack.uHeight });
 
-  const { drag, dragHandlers, announcement } = useRackDrag({
-    rack,
-    devices: rack.devices,
-    uPx,
-    face,
-    onCommit: onMove,
-    disabled: pending,
-  });
-
   const rackWidth = rackMountWidth(rack.formFactor);
+
+  /** The unit the drag would land in, if it is over one at all. */
+  const unitTarget = drag?.target?.kind === "unit" ? drag.target : null;
+  const hostTargetId = drag?.target?.kind === "host" ? drag.target.deviceId : null;
 
   const mounted = rack.devices.filter(
     (device) => device.uStart != null && device.mountStyle === "rackmount",
@@ -178,7 +186,11 @@ export function EditableRack({
               aria-hidden="true"
             />
 
-            <div className="relative shrink-0" style={{ width: geo.bodyWidthPx }}>
+            <div
+              ref={bodyRef}
+              className="relative shrink-0"
+              style={{ width: geo.bodyWidthPx }}
+            >
               {rows.map((_, i) => {
                 const label = railLabel(rack, i);
                 const free = isFree(label);
@@ -202,8 +214,8 @@ export function EditableRack({
                   under everything and click-through, so the unit underneath is
                   still a drop target for the side that is free. */}
               {ghosts.map((device) => {
-                const bounds = widthBounds(asWidthFraction(device.widthFraction));
-                const top = uStartToTopOffset(rack, device.uStart!, device.uHeight);
+                const box = deviceBox(rack, device, uPx);
+                if (!box) return null;
 
                 return (
                   <div
@@ -220,10 +232,10 @@ export function EditableRack({
                       "border border-dashed border-ink-muted/30 bg-ink-muted/[0.06]",
                     )}
                     style={{
-                      top: top * uPx,
-                      height: device.uHeight * uPx,
-                      left: `${bounds.left}%`,
-                      width: `${bounds.width}%`,
+                      top: box.top,
+                      height: box.height,
+                      left: `${box.leftPct}%`,
+                      width: `${box.widthPct}%`,
                     }}
                   >
                     {uPx >= 18 && (
@@ -235,8 +247,10 @@ export function EditableRack({
                 );
               })}
 
-              {/* Where a dragged device would land. */}
-              {drag && (
+              {/* Where the drag would land. The height comes from what is being
+                  carried rather than from a lookup in the rack, so a catalogue
+                  entry that has no row yet still previews at its real size. */}
+              {drag && unitTarget && (
                 <div
                   className={cn(
                     "absolute inset-x-0 rounded-[3px] border-2 border-dashed pointer-events-none z-30",
@@ -245,10 +259,8 @@ export function EditableRack({
                       : "border-danger bg-danger/10",
                   )}
                   style={{
-                    top: drag.topOffset * uPx,
-                    height:
-                      (rack.devices.find((d) => d.id === drag.deviceId)?.uHeight ??
-                        1) * uPx,
+                    top: unitTarget.topOffset * uPx,
+                    height: drag.subject.uHeight * uPx,
                   }}
                 >
                   <span
@@ -257,15 +269,17 @@ export function EditableRack({
                       drag.valid ? "text-accent" : "text-danger",
                     )}
                   >
-                    U{drag.uStart}
+                    U{unitTarget.uStart}
                   </span>
                 </div>
               )}
 
               {visible.map((device) => {
                 const type = deviceType(device.typeSlug);
-                const isDragging = drag?.deviceId === device.id;
+                const isDragging = drag?.subject.id === device.id;
                 const isColliding = drag?.collidesWith.includes(device.id);
+                // Offered as the thing that would carry what is being dragged.
+                const isHostTarget = hostTargetId === device.id;
                 // Bolted to rails it is too wide for. Only a lab documented
                 // before widths existed can hold one, but it has to read as
                 // wrong rather than draw as though it were fine.
@@ -273,9 +287,9 @@ export function EditableRack({
                   asMountWidth(device.mountWidth),
                   rackWidth,
                 );
-                const bounds = widthBounds(asWidthFraction(device.widthFraction));
-                const top = uStartToTopOffset(rack, device.uStart!, device.uHeight);
-                const handlers = dragHandlers(device);
+                const box = deviceBox(rack, device, uPx);
+                if (!box) return null;
+                const onKeyDown = keyHandler(device);
 
                 const hosting = hostingOf(device.typeSlug);
 
@@ -285,7 +299,9 @@ export function EditableRack({
                     type="button"
                     data-device-id={device.id}
                     onClick={() => onSelect(device.id)}
-                    onPointerDown={handlers.onPointerDown}
+                    onPointerDown={(event) =>
+                      beginDrag(subjectFromDevice(device), event)
+                    }
                     onKeyDown={(event) => {
                       // Taken before the drag handler, which owns the rest of
                       // the key surface and early-returns for anything it does
@@ -301,7 +317,7 @@ export function EditableRack({
                         onAddTo(device.id);
                         return;
                       }
-                      handlers.onKeyDown(event);
+                      onKeyDown(event);
                     }}
                     aria-label={
                       `${device.name}, ${type.label}, ${device.uHeight}U at U${device.uStart}. ` +
@@ -331,16 +347,22 @@ export function EditableRack({
                       "hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1",
                       selectedId === device.id && "border-accent ring-2 ring-accent/40 z-20",
                       isColliding && "ring-2 ring-danger/60 z-20",
+                      // Offering to carry it reads the same way a valid unit
+                      // does, and the same way a refusal does when it cannot.
+                      isHostTarget &&
+                        (drag?.valid
+                          ? "ring-2 ring-accent bg-accent/10 z-20"
+                          : "ring-2 ring-danger/60 z-20"),
                       tooWide && "ring-2 ring-warning/70 z-20",
                       isDragging && "opacity-40",
                       pending && "pointer-events-none opacity-60",
                       "cursor-grab active:cursor-grabbing",
                     )}
                     style={{
-                      top: top * uPx,
-                      height: device.uHeight * uPx,
-                      left: `${bounds.left}%`,
-                      width: `${bounds.width}%`,
+                      top: box.top,
+                      height: box.height,
+                      left: `${box.leftPct}%`,
+                      width: `${box.widthPct}%`,
                     }}
                   >
                     <Faceplate
@@ -393,14 +415,9 @@ export function EditableRack({
         </div>
       </div>
 
-      {drag && !drag.valid && drag.message && (
+      {drag && drag.target && !drag.valid && drag.message && (
         <p className="text-[11px] text-danger">{drag.message}</p>
       )}
-
-      {/* Keyboard moves have to be spoken, or they are invisible. */}
-      <p className="sr-only" role="status" aria-live="polite">
-        {announcement}
-      </p>
     </div>
   );
 }
