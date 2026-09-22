@@ -32,6 +32,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, FieldGroup, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
 import { Icon, iconForDeviceType } from "@/components/ui/Icon";
 import { Notice } from "@/components/ui/Primitives";
+import { TabBar } from "@/components/ui/Tabs";
 import { SpecsForm } from "./SpecsForm";
 
 /**
@@ -249,28 +250,14 @@ export function DeviceInspector({
         </button>
       </header>
 
-      <nav
-        className="flex border-b border-hairline shrink-0 overflow-x-auto"
-        role="tablist"
-      >
-        {tabs.map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === value}
-            onClick={() => setTab(value)}
-            className={cn(
-              "px-3 h-9 text-xs whitespace-nowrap border-b-2 -mb-px transition-colors",
-              activeTab === value
-                ? "border-accent text-accent font-medium"
-                : "border-transparent text-ink-secondary hover:text-ink",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
+      {/* Selected is the derived tab, but the setter is the raw one: correcting
+          the state would fight the fallback above rather than ride on it. */}
+      <TabBar
+        tabs={tabs}
+        value={activeTab}
+        onChange={setTab}
+        className="shrink-0 overflow-x-auto"
+      />
 
       <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 flex flex-col gap-5">
         {error && <Notice tone="danger">{error}</Notice>}

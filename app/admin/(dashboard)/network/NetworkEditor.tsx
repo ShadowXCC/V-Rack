@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Badge, EmptyState, Notice } from "@/components/ui/Primitives";
+import { TabBar } from "@/components/ui/Tabs";
 
 /**
  * Ports and cabling, per device.
@@ -154,30 +155,15 @@ export function NetworkEditor({
               </span>
             </div>
 
-            <nav className="flex border-b border-hairline mb-4" role="tablist">
-              {(
-                [
-                  ["ports", `Ports (${device.ports.length})`],
-                  ["cables", "Cabling"],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === value}
-                  onClick={() => setTab(value)}
-                  className={cn(
-                    "px-3 h-9 text-xs border-b-2 -mb-px transition-colors",
-                    tab === value
-                      ? "border-accent text-accent font-medium"
-                      : "border-transparent text-ink-secondary hover:text-ink",
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </nav>
+            <TabBar
+              tabs={[
+                ["ports", `Ports (${device.ports.length})`],
+                ["cables", "Cabling"],
+              ]}
+              value={tab}
+              onChange={setTab}
+              className="mb-4"
+            />
 
             {tab === "ports" && (
               <PortsTab
