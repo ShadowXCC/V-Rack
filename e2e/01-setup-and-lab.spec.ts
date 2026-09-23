@@ -82,6 +82,72 @@ test("the topology view is built from the cabling", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Core switch/ })).toBeVisible();
 });
 
+test("the network map pans, zooms and opens a node's details", async ({ page }) => {
+  await page.goto("/topology");
+
+  const core = page.getByRole("button", { name: /Core switch/ });
+  await expect(core).toBeVisible();
+
+  // Selection lives in the URL, so a panel is a link someone can send on.
+  await core.click();
+  await expect(page).toHaveURL(/sel=device/);
+
+  const panel = page.locator('aside[aria-label*="Core switch"]');
+  await expect(panel).toBeVisible();
+  // The same panel the rack page uses, so it carries the whole device rather
+  // than only what the graph happened to know about it.
+  await expect(panel.getByText("Connections", { exact: false })).toBeVisible();
+
+  // Reloading that URL restores what was open.
+  await page.reload();
+  await expect(page.locator('aside[aria-label*="Core switch"]')).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(page).not.toHaveURL(/sel=device/);
+
+  const zoom = page.getByText("100%", { exact: true });
+  await expect(zoom).toBeVisible();
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await expect(zoom).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Fit to width" })).toBeVisible();
+});
+
+test("the network map export can be withdrawn from the admin", async ({ page }) => {
+  const exports = page.getByRole("group", { name: /Export the network map/ });
+
+  await page.goto("/topology");
+  await expect(exports).toBeVisible();
+
+  await page.goto("/admin/login");
+  await page.fill("#username", USERNAME);
+  await page.fill("#password", PASSWORD);
+  await page.getByRole("button", { name: /sign in/i }).click();
+  await expect(page).toHaveURL(/\/admin$/, { timeout: 30_000 });
+
+  const toggle = page.getByRole("switch", {
+    name: /download the network map/i,
+  });
+
+  await page.goto("/admin/settings");
+  await toggle.click();
+  await page.getByRole("button", { name: /save settings/i }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+
+  await page.goto("/topology");
+  // The map itself is untouched; only the way out of it is gone.
+  await expect(page.getByRole("button", { name: /Core switch/ })).toBeVisible();
+  await expect(exports).toHaveCount(0);
+
+  // Put it back, so the state this leaves behind is the state it found.
+  await page.goto("/admin/settings");
+  await toggle.click();
+  await page.getByRole("button", { name: /save settings/i }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+
+  await page.goto("/topology");
+  await expect(exports).toBeVisible();
+});
+
 test("serials are absent from what a visitor receives", async ({ page, request }) => {
   await page.goto("/");
   const html = await page.content();

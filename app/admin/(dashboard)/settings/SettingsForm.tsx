@@ -22,6 +22,7 @@ export function SettingsForm({ settings }: { settings: LabSettings }) {
     defaultTheme: settings.defaultTheme,
     kioskEnabled: settings.kioskEnabled,
     kioskDwellMs: settings.kioskDwellMs,
+    topologyExportEnabled: settings.topologyExportEnabled,
     energyCostPerKwh: settings.energyCostPerKwh,
     currency: settings.currency,
   });
@@ -127,6 +128,18 @@ export function SettingsForm({ settings }: { settings: LabSettings }) {
               />
             </Field>
           )}
+        </FieldGroup>
+
+        <FieldGroup
+          title="Network map"
+          description="The diagram on the Network page, drawn from your cabling."
+        >
+          <Toggle
+            checked={draft.topologyExportEnabled}
+            onChange={(value) => set("topologyExportEnabled", value)}
+            label="Let visitors download the network map"
+            hint="Adds SVG, PNG and print buttons to the Network page. The exported file contains only what the page already shows — anything hidden by your visibility settings is left out of it too."
+          />
         </FieldGroup>
 
         <FieldGroup

@@ -239,6 +239,7 @@ export const saveSettings = adminAction(
     defaultTheme: z.enum(["dark", "light"]),
     kioskEnabled: z.boolean(),
     kioskDwellMs: z.number().int().min(1000).max(120000),
+    topologyExportEnabled: z.boolean(),
     energyCostPerKwh: z.number().min(0).max(100),
     currency: z.string().trim().min(3).max(3),
   }),

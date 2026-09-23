@@ -203,6 +203,7 @@ export const labSettingsSchema = z.object({
   kioskEnabled: z.boolean().default(true),
   kioskDwellMs: z.number().int().default(6000),
   kioskIdleMs: z.number().int().default(60000),
+  topologyExportEnabled: z.boolean().default(true),
   publicPolicy: publicPolicySchema,
   energyCostPerKwh: z.number().default(0.15),
   currency: z.string().default("USD"),

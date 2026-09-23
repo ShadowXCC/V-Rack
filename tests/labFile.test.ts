@@ -21,6 +21,7 @@ const settings: LabSettings = {
   kioskEnabled: false,
   kioskDwellMs: 6000,
   kioskIdleMs: 60000,
+  topologyExportEnabled: true,
   publicPolicy: DEFAULT_PUBLIC_POLICY,
   energyCostPerKwh: 0.15,
   currency: "USD",

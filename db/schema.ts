@@ -60,6 +60,15 @@ export const settings = sqliteTable("settings", {
   kioskDwellMs: integer("kiosk_dwell_ms").notNull().default(6000),
   /** Idle time before the tour starts itself on an untouched display. */
   kioskIdleMs: integer("kiosk_idle_ms").notNull().default(60000),
+  /**
+   * Whether visitors may download the network map. On by default: the export
+   * is drawn from the same masked data the page already shows, so it reveals
+   * nothing new — but a hoster who would rather the diagram were not passed
+   * around can withdraw the buttons.
+   */
+  topologyExportEnabled: integer("topology_export_enabled", { mode: "boolean" })
+    .notNull()
+    .default(true),
   publicPolicy: text("public_policy", { mode: "json" })
     .$type<PublicPolicy>()
     .notNull(),

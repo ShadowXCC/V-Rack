@@ -1,0 +1,1 @@
+ALTER TABLE `settings` ADD `topology_export_enabled` integer DEFAULT true NOT NULL;
