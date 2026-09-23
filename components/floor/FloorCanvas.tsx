@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import type { Lab, LabDevice, LabRack } from "@/lib/lab/types";
 import { flattenDevices } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
-import { Icon } from "@/components/ui/Icon";
+import { ToolButton, ToolToggle } from "@/components/ui/Toolbar";
 import { CableLayer, CableLegend } from "./CableLayer";
 import { DetailPanel } from "./DetailPanel";
 import { LooseDeviceGroup, RackView } from "./RackView";
@@ -437,56 +437,3 @@ function FloorToolbar({
   );
 }
 
-function ToolButton({
-  label,
-  icon,
-  onClick,
-}: {
-  label: string;
-  icon: React.ComponentProps<typeof Icon>["name"];
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={label}
-      aria-label={label}
-      className="h-8 w-8 flex items-center justify-center bg-surface-1 text-ink-secondary hover:bg-surface-2 hover:text-ink transition-colors"
-    >
-      <Icon name={icon} size={14} />
-    </button>
-  );
-}
-
-function ToolToggle({
-  label,
-  icon,
-  active,
-  onClick,
-  title,
-}: {
-  label: string;
-  icon: React.ComponentProps<typeof Icon>["name"];
-  active: boolean;
-  onClick: () => void;
-  title?: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      title={title}
-      className={cn(
-        "h-8 px-2.5 inline-flex items-center gap-1.5 rounded-md border text-xs transition-colors",
-        active
-          ? "border-accent/50 bg-accent/12 text-accent"
-          : "border-hairline bg-surface-1 text-ink-secondary hover:bg-surface-2",
-      )}
-    >
-      <Icon name={icon} size={13} />
-      {label}
-    </button>
-  );
-}
