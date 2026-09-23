@@ -112,11 +112,14 @@ test("the network map pans, zooms and opens a node's details", async ({ page }) 
   await expect(page.getByRole("button", { name: "Fit to width" })).toBeVisible();
 });
 
-test("the network map export can be withdrawn from the admin", async ({ page }) => {
+test("the network map export is off until the hoster offers it", async ({ page }) => {
   const exports = page.getByRole("group", { name: /Export the network map/ });
 
+  // A fresh instance hands out no diagram: the map is there, the way out of
+  // it is not.
   await page.goto("/topology");
-  await expect(exports).toBeVisible();
+  await expect(page.getByRole("button", { name: /Core switch/ })).toBeVisible();
+  await expect(exports).toHaveCount(0);
 
   await page.goto("/admin/login");
   await page.fill("#username", USERNAME);
@@ -129,23 +132,22 @@ test("the network map export can be withdrawn from the admin", async ({ page }) 
   });
 
   await page.goto("/admin/settings");
-  await toggle.click();
-  await page.getByRole("button", { name: /save settings/i }).click();
-  await expect(page.getByText("Saved.")).toBeVisible();
-
-  await page.goto("/topology");
-  // The map itself is untouched; only the way out of it is gone.
-  await expect(page.getByRole("button", { name: /Core switch/ })).toBeVisible();
-  await expect(exports).toHaveCount(0);
-
-  // Put it back, so the state this leaves behind is the state it found.
-  await page.goto("/admin/settings");
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
   await toggle.click();
   await page.getByRole("button", { name: /save settings/i }).click();
   await expect(page.getByText("Saved.")).toBeVisible();
 
   await page.goto("/topology");
   await expect(exports).toBeVisible();
+
+  // And it can be taken away again.
+  await page.goto("/admin/settings");
+  await toggle.click();
+  await page.getByRole("button", { name: /save settings/i }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+
+  await page.goto("/topology");
+  await expect(exports).toHaveCount(0);
 });
 
 test("serials are absent from what a visitor receives", async ({ page, request }) => {
