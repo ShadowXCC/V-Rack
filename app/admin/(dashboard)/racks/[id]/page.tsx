@@ -48,7 +48,7 @@ export default async function RackEditorPage({
           location={null}
           devices={lab.looseDevices}
           models={catalogModels()}
-          note="Hardware that is part of the lab but not in a rack or a location. Give it one, or leave it here."
+          note="Hardware that is part of the lab but not in a rack or a location. Give it one, or leave it here. Drag a row to reorder it."
         />
       </>
     );
@@ -76,7 +76,11 @@ export default async function RackEditorPage({
           location={rack}
           devices={rack.devices}
           models={catalogModels()}
-          note={`${form.label} has no rack units, so what is here is a list rather than a set of positions.`}
+          note={
+            form.layout === "surface"
+              ? `${form.label} has no rack units. Drag something from the catalogue onto the surface, and drag what is on it to rearrange.`
+              : `${form.label} has no rack units, so what is here is a list rather than a set of positions. Drag a row to reorder it.`
+          }
           settings={<RackSettingsForm rack={rack} zones={lab.zones} />}
         />
       )}

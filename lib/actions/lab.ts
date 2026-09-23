@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { cables, devices, ports, racks, workloads } from "@/db/schema";
@@ -264,6 +264,104 @@ export const reorderRacks = adminAction(
  * renders.
  */
 
+/**
+ * Which container a device belongs to, as a pair of columns.
+ *
+ * Both are nullable and both mean something when they are null — no rack is
+ * the loose bucket, no parent is standing on its own — so they are compared
+ * with `isNull` rather than with `eq`, which against null is never true.
+ */
+function inContainer(rackId: string | null, parentDeviceId: string | null) {
+  return and(
+    rackId == null ? isNull(devices.rackId) : eq(devices.rackId, rackId),
+    parentDeviceId == null
+      ? isNull(devices.parentDeviceId)
+      : eq(devices.parentDeviceId, parentDeviceId),
+  );
+}
+
+/**
+ * The position a device arriving in a container should take: the end.
+ *
+ * `sort_order` used to be written by nothing, so every device sat at 0 and the
+ * order a location listed them in was whatever SQLite happened to scan. Now
+ * that it decides what a surface looks like, anything that arrives has to be
+ * given a place — and the end is the only one that does not push something
+ * else out of the way.
+ *
+ * Scoped to the container rather than counted across the table, because a
+ * device that arrived at 80 while its three siblings sat at 0, 1, 2 would be
+ * ordered correctly only until the first rearrange normalised them.
+ */
+async function nextSortOrder(
+  rackId: string | null,
+  parentDeviceId: string | null,
+): Promise<number> {
+  const row = await db
+    .select({ max: sql<number | null>`max(${devices.sortOrder})` })
+    .from(devices)
+    .where(inContainer(rackId, parentDeviceId))
+    .get();
+  return (row?.max ?? -1) + 1;
+}
+
+/**
+ * Rearranges what is in one container.
+ *
+ * Deliberately not routed through `moveDevice`: that asks `checkPlacement`,
+ * which refuses any placement in something without rails, and the whole point
+ * of a surface is that it has none. Order is a column of its own, and nothing
+ * about how a device is fixed changes when it moves along a desk.
+ *
+ * The whole container is sent in its new order rather than a single move, so
+ * the result is always a clean 0..n-1 and running it twice is the same as
+ * running it once. `lib/lab/diff.ts` does not track `sortOrder`, so this
+ * writes no history noise — which is intended, and worth leaving alone.
+ */
+export const reorderDevices = adminAction(
+  z.object({ ids: z.array(z.string()).min(1).max(500) }),
+  async (input) => {
+    const rows = await db
+      .select({
+        id: devices.id,
+        rackId: devices.rackId,
+        parentDeviceId: devices.parentDeviceId,
+      })
+      .from(devices)
+      .where(inArray(devices.id, input.ids))
+      .all();
+
+    if (rows.length !== input.ids.length) {
+      throw new Error("Some of those devices no longer exist.");
+    }
+
+    // One container at a time. Two interleaved lists would each come out
+    // ordered against the other's positions, which is nobody's intent and
+    // would show up on the public page rather than here.
+    const key = (row: (typeof rows)[number]) =>
+      `${row.rackId ?? ""} ${row.parentDeviceId ?? ""}`;
+    const first = rows[0]!;
+    if (rows.some((row) => key(row) !== key(first))) {
+      throw new Error("Those devices are not all in the same place.");
+    }
+
+    for (const [index, id] of input.ids.entries()) {
+      await db.update(devices).set({ sortOrder: index }).where(eq(devices.id, id));
+    }
+
+    touch();
+    return { count: input.ids.length, rackId: first.rackId };
+  },
+  {
+    name: "device.reorder",
+    targetType: "rack",
+    // Null for the loose bucket, which is not a row. `adminAction` records
+    // that as no target rather than refusing it.
+    targetId: (_i, out) => out.rackId,
+    summary: (_i, out) => `Rearranged ${out.count} devices`,
+  },
+);
+
 /** The rack and everything already mounted in it — what placement reads. */
 async function rackContents(rackId: string) {
   const rack = await db.select().from(racks).where(eq(racks.id, rackId)).get();
@@ -519,7 +617,11 @@ export const saveDevice = adminAction(
     if (input.id) {
       await db.update(devices).set(values).where(eq(devices.id, input.id));
     } else {
-      await db.insert(devices).values({ ...values, id });
+      await db.insert(devices).values({
+        ...values,
+        id,
+        sortOrder: await nextSortOrder(values.rackId, values.parentDeviceId),
+      });
     }
 
     touch();
@@ -671,6 +773,10 @@ export const addDeviceFromCatalog = adminAction(
       id,
       rackId,
       parentDeviceId: attachment?.parentDeviceId ?? null,
+      // Lands at the end of whatever it has been put in. On a surface that is
+      // the position the editor then rearranges; in a rack it is unused,
+      // because there the order is the unit number.
+      sortOrder: await nextSortOrder(rackId, attachment?.parentDeviceId ?? null),
       catalogModelId: model?.slug ?? null,
       typeSlug: model?.typeSlug ?? input.typeSlug,
       name: input.name?.trim() || model?.model || type.label,
@@ -1109,11 +1215,19 @@ export const setDeviceParent = adminAction(
       ? await db.select().from(racks).where(eq(racks.id, device.rackId)).get()
       : null;
 
+    // Attaching and detaching both move the device between containers, and its
+    // old position means nothing in the new one. Without this a HAT taken off
+    // a Pi and stood on the desk keeps the position it had among the Pi's
+    // children — almost always 0 — and jumps to the front of the surface.
+    const sortOrder = attachment
+      ? await nextSortOrder(attachment.rackId, attachment.parentDeviceId)
+      : await nextSortOrder(device.rackId, null);
+
     await db
       .update(devices)
       .set(
         attachment
-          ? { ...attachment, updatedAt: new Date() }
+          ? { ...attachment, sortOrder, updatedAt: new Date() }
           : {
               parentDeviceId: null,
               // Detaching leaves it in the same container with nothing holding
@@ -1121,6 +1235,7 @@ export const setDeviceParent = adminAction(
               // state the editor lists until it is given a unit.
               mountStyle: mountForContainer(container ?? null) ?? "rackmount",
               uStart: null,
+              sortOrder,
               updatedAt: new Date(),
             },
       )

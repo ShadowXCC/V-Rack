@@ -9,7 +9,13 @@ import { cn } from "@/lib/cn";
 import { Icon, iconForDeviceType } from "@/components/ui/Icon";
 import { AttachedBadge, DeviceSlot } from "./DeviceSlot";
 import { Faceplate } from "./Faceplate";
-import { isCompact, rackGeometry, surfaceWidthPx } from "./geometry";
+import { SurfaceBar } from "./SurfaceChrome";
+import {
+  isCompact,
+  rackGeometry,
+  surfaceTileSize,
+  surfaceWidthPx,
+} from "./geometry";
 
 export interface RackViewProps {
   rack: LabRack;
@@ -334,7 +340,6 @@ function SurfaceRack({
   onSelectDevice,
 }: RackViewProps) {
   const width = surfaceWidthPx(rack, uPx);
-  const isFloor = rack.formFactor === "freestanding";
 
   return (
     <div
@@ -363,15 +368,7 @@ function SurfaceRack({
         )}
       </div>
 
-      {/* The surface itself — a table top, or the floor line. */}
-      <div
-        className={cn(
-          "mt-3 h-1.5 rounded-full",
-          isFloor
-            ? "bg-transparent border-t-2 border-dashed border-hairline-strong"
-            : "bg-chassis border border-chassis-edge/30",
-        )}
-      />
+      <SurfaceBar formFactor={rack.formFactor} />
     </div>
   );
 }
@@ -394,11 +391,7 @@ function SurfaceDevice({
   onSelect: (id: string) => void;
 }) {
   const type = deviceType(device.typeSlug);
-  // Towers are drawn tall, small boxes wide and flat — enough of a silhouette
-  // difference to tell a Pi from a full tower at a glance.
-  const isTall = device.typeSlug === "tower-pc" || device.typeSlug === "tower-server";
-  const height = isTall ? uPx * 4 : uPx * 1.4;
-  const width = isTall ? uPx * 2 : uPx * 3.2;
+  const { width, height } = surfaceTileSize(device.typeSlug, uPx);
 
   return (
     <button

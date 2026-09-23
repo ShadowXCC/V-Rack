@@ -5,31 +5,55 @@ import { useRouter } from "next/navigation";
 import {
   addDeviceFromCatalog,
   deleteDevice,
+  reorderDevices,
   saveDevice,
   setDeviceParent,
 } from "@/lib/actions/lab";
 import type { CatalogModel } from "@/lib/catalog/schema";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
 import { canHostChildren, deviceType } from "@/lib/specs/deviceTypes";
+import { rackFormFactor } from "@/lib/specs/rackTypes";
+import type { DragSubject } from "@/lib/editor/dragSubject";
+import { subjectFromCatalog, subjectFromDevice } from "@/lib/editor/dragSubject";
+import { reorderIds } from "@/lib/editor/slotIndex";
+import type { SurfaceDropTarget } from "@/lib/editor/useSurfaceDrag";
+import { useSurfaceDrag } from "@/lib/editor/useSurfaceDrag";
+import { DEFAULT_U_PX } from "@/components/floor/geometry";
 import { cn } from "@/lib/cn";
 import { Icon, iconForDeviceType } from "@/components/ui/Icon";
 import { Notice } from "@/components/ui/Primitives";
 import { TabBar } from "@/components/ui/Tabs";
 import { DevicePalette } from "./DevicePalette";
 import { DeviceInspector, type DeviceDraft } from "./DeviceInspector";
+import { DragChip } from "./DragChip";
+import { EditableSurface } from "./EditableSurface";
 
 /**
  * The editor for somewhere that is not a rack.
  *
  * A desk, a wall, the top of a rack, the cloud — and the bucket of devices
  * that belong to no container at all. None of them have rails, so there is no
- * position to drag something to and no unit to argue about: the contents are
- * a list, and the only questions are what is here and what is carrying what.
+ * unit to argue about and nothing can be refused for not fitting. What is left
+ * is what is here, what is carrying what, and the order it stands in.
+ *
+ * That order used to be whatever the database happened to return, because
+ * nothing ever wrote `sort_order`. It is now the thing this editor is for:
+ * somewhere with a surface draws one and you rearrange the tiles on it, and
+ * everywhere else keeps the indented list and lets you drag the rows.
  *
  * It is deliberately the same palette and the same inspector as the rack
  * editor. A Pi on a desk is the same Pi, takes the same HATs, and should not
  * be documented through a different form.
  */
+
+/**
+ * What the palette will fill next.
+ *
+ * Both what a click arms — a host, chosen with the `+` on a row — and what a
+ * drop resolves to, so the two ways of adding something end in one place. The
+ * same shape `RackEditor` uses, minus the targets a surface has no notion of.
+ */
+type AddTarget = SurfaceDropTarget | null;
 
 export interface LocationEditorProps {
   /** Null for the "not in anything" bucket, which has no row of its own. */
@@ -80,6 +104,20 @@ export function LocationEditor({
     ? (devices.find((d) => d.id === addHostId) ?? null)
     : null;
 
+  /*
+   * Guarded on `location` rather than reading a slug off it, because
+   * `rackFormFactor` falls back to `custom` — which is a rack — for anything
+   * it does not recognise. The loose bucket is not a surface: it is a list of
+   * things that are nowhere, and drawing it as a desk would say otherwise.
+   */
+  const layout = location ? rackFormFactor(location.formFactor).layout : "list";
+  const onSurface = layout === "surface";
+
+  // One ref for both shapes the contents take: the surface's wrapping row of
+  // tiles, and the list's `<ul>`. The drag only ever asks it for a box and for
+  // the elements marked as tiles inside it.
+  const surfaceRef = React.useRef<HTMLElement>(null);
+
   function run<T>(
     action: () => Promise<{ ok: true; data: T } | { ok: false; error: string }>,
     after?: (data: T) => void,
@@ -96,21 +134,90 @@ export function LocationEditor({
     });
   }
 
-  function handleAdd(model: CatalogModel | null, typeSlug: string) {
+  function handleAdd(
+    model: CatalogModel | null,
+    typeSlug: string,
+    target: AddTarget = addHost ? { kind: "host", deviceId: addHost.id } : null,
+  ) {
+    const host = target?.kind === "host" ? target.deviceId : null;
+
     run(
-      () =>
-        addDeviceFromCatalog({
+      async () => {
+        const added = await addDeviceFromCatalog({
           rackId: location?.id ?? null,
           catalogModelId: model?.slug ?? null,
           typeSlug,
-          parentDeviceId: addHost?.id ?? null,
-        }),
+          parentDeviceId: host,
+        });
+        if (!added.ok) return added;
+
+        // The server appends, so anything dropped at the end is already in the
+        // right place and the second round trip is skipped. Only a drop
+        // between two things costs a rearrange.
+        if (target?.kind === "slot" && target.index < roots.length) {
+          const ids = [...roots.map((device) => device.id), added.data.id];
+          const moved = await reorderDevices({
+            ids: reorderIds(ids, added.data.id, target.index),
+          });
+          if (!moved.ok) return moved;
+        }
+
+        return added;
+      },
       (data) => {
         setSelectedId(data.id);
         setAddHostId(null);
       },
     );
   }
+
+  function handleReorder(deviceId: string, gap: number) {
+    run(() =>
+      reorderDevices({
+        ids: reorderIds(
+          roots.map((device) => device.id),
+          deviceId,
+          gap,
+        ),
+      }),
+    );
+  }
+
+  function handleDrop(subject: DragSubject, target: SurfaceDropTarget) {
+    const device = subject.device;
+
+    if (!device) {
+      handleAdd(subject.model, subject.typeSlug, target);
+      return;
+    }
+
+    if (target.kind === "host") {
+      run(
+        () =>
+          setDeviceParent({ id: device.id, parentDeviceId: target.deviceId }),
+        () => setSelectedId(device.id),
+      );
+      return;
+    }
+
+    handleReorder(device.id, target.index);
+  }
+
+  const { drag, beginDrag, keyHandler, announcement } = useSurfaceDrag({
+    roots,
+    devices,
+    surfaceRef,
+    onDrop: handleDrop,
+    disabled: pending,
+  });
+
+  /*
+   * A bare type tile has no model, so it becomes whatever its container takes.
+   * Nothing on a surface bolts to anything, so the fallback for the loose
+   * bucket only has to be something with no rails — which is what
+   * `freestanding` is.
+   */
+  const dragFrom = location ?? { formFactor: "freestanding" };
 
   return (
     <div className="flex flex-col gap-3 min-h-0">
@@ -166,13 +273,30 @@ export function LocationEditor({
             <DevicePalette
               models={models}
               onPick={handleAdd}
+              onDragStart={(model, typeSlug, event) =>
+                beginDrag(subjectFromCatalog(model, typeSlug, dragFrom), event)
+              }
               disabled={pending}
               targetLabel={addHost?.name ?? location?.name ?? "Not in anything"}
             />
           </aside>
 
           <div className="rounded-lg border border-hairline bg-surface-0 p-4 overflow-auto order-1 lg:order-2 min-h-0 max-h-[36rem]">
-            {roots.length === 0 ? (
+            {onSurface ? (
+              <EditableSurface
+                rack={location}
+                roots={roots}
+                uPx={DEFAULT_U_PX}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+                onAddTo={setAddHostId}
+                drag={drag}
+                beginDrag={beginDrag}
+                keyHandler={keyHandler}
+                surfaceRef={surfaceRef}
+                pending={pending}
+              />
+            ) : roots.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center gap-2 text-center p-6">
                 <Icon name="server" size={24} className="text-ink-muted" />
                 <p className="text-xs text-ink-muted leading-relaxed max-w-xs">
@@ -181,18 +305,46 @@ export function LocationEditor({
                 </p>
               </div>
             ) : (
-              <ul className="flex flex-col gap-1">
-                {roots.map((device) => (
+              <ul
+                ref={(element) => {
+                  surfaceRef.current = element;
+                }}
+                className="flex flex-col gap-1"
+              >
+                {roots.map((device, index) => (
                   <ContentRow
                     key={device.id}
                     device={device}
                     depth={0}
+                    position={index + 1}
+                    total={roots.length}
                     selectedId={selectedId}
+                    dragging={drag?.subject.id === device.id}
+                    hostTarget={
+                      drag?.target?.kind === "host" &&
+                      drag.target.deviceId === device.id
+                    }
+                    dragValid={drag?.valid ?? false}
                     onSelect={setSelectedId}
                     onAddTo={setAddHostId}
+                    onPointerDown={(event) =>
+                      beginDrag(subjectFromDevice(device), event)
+                    }
+                    onKeyDown={keyHandler(device)}
                   />
                 ))}
               </ul>
+            )}
+
+            {/* The list has no surface to draw the insertion bar over, so it
+                gets its own. The hook lays the bar down for a single column,
+                so this is the same element the surface draws. */}
+            {!onSurface && drag?.caret && (
+              <div
+                aria-hidden="true"
+                className="fixed rounded-full bg-accent pointer-events-none z-40"
+                style={drag.caret}
+              />
             )}
           </div>
 
@@ -243,6 +395,24 @@ export function LocationEditor({
       {settings != null && (
         <div className={cn(!onSettings && "hidden")}>{settings}</div>
       )}
+
+      {drag && (
+        <DragChip
+          pointer={drag.pointer}
+          subject={drag.subject}
+          hasTarget={drag.target != null}
+          valid={drag.valid}
+          // Nothing standing on a desk claims a unit, so a height badge here
+          // would be a measurement of something that is not being measured.
+          showHeight={false}
+        />
+      )}
+
+      {/* A move that happened without a pointer is otherwise invisible, and a
+          refused drop leaves nothing on screen to read. */}
+      <p className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </p>
     </div>
   );
 }
@@ -252,39 +422,98 @@ export function LocationEditor({
  *
  * A flat list would lose the only structure a location has — a Pi on a desk
  * with three HATs on it reads as four unrelated things otherwise.
+ *
+ * The rows are siblings in the DOM even where they are nested in meaning, so
+ * only the roots carry `data-tile-id` and only the roots can be picked up. The
+ * drag looks for that attribute rather than for the container's children,
+ * which is what keeps a HAT from being offered as somewhere to drop and saves
+ * restructuring a list several tests already know the shape of.
+ *
+ * Reordering what a device carries is deliberately not offered: nothing draws
+ * that order, so there would be nothing to see for it.
  */
 function ContentRow({
   device,
   depth,
+  position,
+  total,
   selectedId,
+  dragging,
+  hostTarget,
+  dragValid,
   onSelect,
   onAddTo,
+  onPointerDown,
+  onKeyDown,
 }: {
   device: LabDevice;
   depth: number;
+  position?: number;
+  total?: number;
   selectedId: string | null;
+  dragging?: boolean;
+  hostTarget?: boolean;
+  dragValid?: boolean;
   onSelect: (id: string) => void;
   onAddTo: (id: string) => void;
+  onPointerDown?: (event: React.PointerEvent) => void;
+  onKeyDown?: (event: React.KeyboardEvent) => void;
 }) {
   const type = deviceType(device.typeSlug);
+  const root = depth === 0;
+  const hosts = canHostChildren(device.typeSlug);
 
   return (
     <>
-      <li style={{ marginLeft: depth * 16 }}>
+      <li
+        style={{ marginLeft: depth * 16 }}
+        data-tile-id={root ? device.id : undefined}
+      >
         <div
           className={cn(
             "flex items-center gap-2 rounded border px-2 py-1.5 transition-colors",
             selectedId === device.id
               ? "border-accent bg-accent/5"
               : "border-hairline bg-surface-2/40 hover:border-accent/50",
+            hostTarget &&
+              (dragValid ? "ring-2 ring-accent" : "ring-2 ring-danger/60"),
+            dragging && "opacity-40",
           )}
         >
           <button
             type="button"
             data-device-id={device.id}
             onClick={() => onSelect(device.id)}
-            className="flex items-center gap-2 min-w-0 flex-1 text-left"
+            onPointerDown={onPointerDown}
+            onKeyDown={(event) => {
+              if (event.key === "a" && !event.metaKey && !event.ctrlKey && hosts) {
+                event.preventDefault();
+                onSelect(device.id);
+                onAddTo(device.id);
+                return;
+              }
+              onKeyDown?.(event);
+            }}
+            aria-label={
+              root && total
+                ? `${device.name}, ${type.label}, position ${position} of ${total}. ` +
+                  `Arrow keys move it, Enter places it.` +
+                  (hosts ? ` A mounts something on it.` : "")
+                : undefined
+            }
+            className={cn(
+              "flex items-center gap-2 min-w-0 flex-1 text-left touch-none",
+              root && "cursor-grab active:cursor-grabbing",
+            )}
           >
+            {root && (
+              <Icon
+                name="drag"
+                size={12}
+                className="text-ink-muted/60 shrink-0"
+                aria-hidden="true"
+              />
+            )}
             <Icon
               name={iconForDeviceType(device.typeSlug)}
               size={14}
@@ -296,7 +525,7 @@ function ContentRow({
             </span>
           </button>
 
-          {canHostChildren(device.typeSlug) && (
+          {hosts && (
             <button
               type="button"
               onClick={() => onAddTo(device.id)}

@@ -31,7 +31,7 @@ import {
 } from "@/lib/editor/occupancy";
 import type { DragSubject } from "@/lib/editor/dragSubject";
 import { subjectFromCatalog, subjectFromDevice } from "@/lib/editor/dragSubject";
-import type { DragState, DropTarget } from "@/lib/editor/useRackDrag";
+import type { DropTarget } from "@/lib/editor/useRackDrag";
 import { useRackDrag } from "@/lib/editor/useRackDrag";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
@@ -40,6 +40,7 @@ import { Notice } from "@/components/ui/Primitives";
 import { TabBar } from "@/components/ui/Tabs";
 import { DevicePalette } from "./DevicePalette";
 import { DeviceInspector, type DeviceDraft } from "./DeviceInspector";
+import { DragChip } from "./DragChip";
 import { EditableRack } from "./EditableRack";
 
 /**
@@ -720,52 +721,20 @@ export function RackEditor({
 
       <div className={cn(!onSettings && "hidden")}>{settings}</div>
 
-      <DragChip drag={drag} />
+      {drag && (
+        <DragChip
+          pointer={drag.pointer}
+          subject={drag.subject}
+          hasTarget={drag.target != null}
+          valid={drag.valid}
+        />
+      )}
 
       {/* A move that happened without a pointer is otherwise invisible, and a
           refused drop leaves nothing on screen to read. */}
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
       </p>
-    </div>
-  );
-}
-
-/**
- * What is being carried, drawn under the cursor.
- *
- * Click-through, so it never becomes the thing the pointer is over — the drag
- * hit-tests geometrically and would not be fooled, but the hover states
- * underneath it would be.
- */
-function DragChip({ drag }: { drag: DragState | null }) {
-  if (!drag?.pointer) return null;
-
-  return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        "fixed z-50 pointer-events-none flex items-center gap-1.5 rounded",
-        "border px-2 py-1 text-[11px] shadow-panel transition-colors",
-        drag.target && drag.valid
-          ? "border-accent bg-surface-1 text-ink"
-          : drag.target
-            ? "border-danger bg-surface-1 text-danger"
-            : "border-hairline bg-surface-1/90 text-ink-muted",
-      )}
-      style={{ left: drag.pointer.x + 12, top: drag.pointer.y + 12 }}
-    >
-      <Icon
-        name={iconForDeviceType(drag.subject.typeSlug)}
-        size={11}
-        className="shrink-0"
-      />
-      <span className="truncate max-w-40">{drag.subject.name}</span>
-      {drag.subject.uHeight > 0 && (
-        <span className="font-mono text-ink-muted shrink-0">
-          {drag.subject.uHeight}U
-        </span>
-      )}
     </div>
   );
 }

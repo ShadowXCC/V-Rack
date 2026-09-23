@@ -528,6 +528,35 @@ export function buildDemoLab(): LabFile {
       "Stood on the top of the rack next to the keyboard, for when something will not come up on the network.",
   });
 
+  // Two more on the rack's lid, so the top of the rack is something with an
+  // arrangement rather than a single item. The mini PC is deliberately a
+  // different silhouette from the monitor: a surface bottom-aligns what is on
+  // it, so a row of mixed heights is the case worth having in front of you.
+  device({
+    id: "d-rack-kvm",
+    rackId: "r-main-top",
+    catalogModelId: "pikvm-v4-mini",
+    typeSlug: "kvm",
+    name: "PiKVM",
+    uStart: null,
+    mountStyle: "none",
+    notesMarkdown:
+      "Out-of-band access to whatever is plugged into it, for when the console monitor is not enough.",
+  });
+
+  device({
+    id: "d-rack-minipc",
+    rackId: "r-main-top",
+    catalogModelId: "dell-optiplex-micro-5070",
+    typeSlug: "mini-pc",
+    name: "Bench box",
+    uStart: null,
+    mountStyle: "none",
+    hostname: "bench",
+    notesMarkdown:
+      "Sits on the rack for reimaging things. Never has the same operating system twice.",
+  });
+
   device({
     id: "d-vps",
     rackId: "r-cloud",
@@ -549,6 +578,32 @@ export function buildDemoLab(): LabFile {
       monthlyCostCents: 490,
       publicIp: true,
       purpose: "Reverse proxy and WireGuard endpoint",
+    },
+  });
+
+  // A second thing in the cloud, so that list is also something you can put
+  // in an order.
+  device({
+    id: "d-vps-backup",
+    rackId: "r-cloud",
+    catalogModelId: "cloud-vps-generic",
+    typeSlug: "cloud-service",
+    name: "Offsite backup",
+    uStart: null,
+    mountStyle: "none",
+    notesMarkdown:
+      "Where the nightly snapshots go. Deliberately a different provider from the edge VPS.",
+    specs: {
+      kind: "cloud",
+      provider: "Backblaze",
+      region: "eu-central",
+      plan: "B2",
+      // No vcpu or ram: object storage is not a machine, and claiming zero of
+      // something is a different statement from not having it.
+      storageGb: 2000,
+      monthlyCostCents: 1200,
+      publicIp: false,
+      purpose: "Offsite copy of the NAS",
     },
   });
 

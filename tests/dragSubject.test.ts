@@ -55,6 +55,12 @@ describe("a catalogue entry picked up from the palette", () => {
     expect(subjectFromCatalog(null, "switch", rack10).mountWidth).toBe("10in");
     // Nothing to match, so nothing is refused for being the wrong width.
     expect(subjectFromCatalog(null, "switch", table).mountWidth).toBe("any");
+    // The bucket of devices in no container at all is dragged onto too, and
+    // it has no row to take a form factor from — the editor stands in the one
+    // place with no rails, so this is the value that has to come back.
+    expect(
+      subjectFromCatalog(null, "switch", { formFactor: "freestanding" }).mountWidth,
+    ).toBe("any");
     // The joke that has to keep working: a LackRack takes 19" gear.
     expect(subjectFromCatalog(null, "switch", { formFactor: "lack" }).mountWidth).toBe(
       "19in",
