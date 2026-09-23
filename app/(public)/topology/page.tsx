@@ -1,6 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/SiteShell";
-import { TopologyGraph } from "@/components/topology/TopologyGraph";
+import { TopologyCanvas } from "@/components/topology/TopologyCanvas";
 import {
   Badge,
   EmptyState,
@@ -35,10 +36,14 @@ export default async function TopologyPage() {
   );
 
   return (
-    <SiteShell settings={lab.settings} pages={lab.pages.filter((p) => p.showInNav)}>
+    <SiteShell
+      settings={lab.settings}
+      pages={lab.pages.filter((p) => p.showInNav)}
+      fullBleed
+    >
       <SectionHeading
         title="Network"
-        description="Built from the cabling recorded against each port — there is no second diagram to keep in sync. Click a node to isolate what it talks to."
+        description="Built from the cabling recorded against each port — there is no second diagram to keep in sync. Click a node for its details, and to isolate what it talks to."
       />
 
       {topology.nodes.length === 0 ? (
@@ -47,10 +52,16 @@ export default async function TopologyPage() {
           description="Add ports to your devices and connect them with cables, and the topology draws itself."
         />
       ) : (
-        <div className="flex flex-col gap-6">
-          <TopologyGraph topology={topology} />
+        <div className="flex flex-col gap-6 min-h-0 flex-1">
+          <Suspense fallback={<TopologySkeleton />}>
+            <TopologyCanvas
+              lab={lab}
+              topology={topology}
+              exportEnabled={lab.settings.topologyExportEnabled}
+            />
+          </Suspense>
 
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4 shrink-0">
             {lab.wanLinks.length > 0 && (
               <Panel className="p-4">
                 <h2 className="text-sm font-medium text-ink mb-3">
@@ -113,7 +124,11 @@ export default async function TopologyPage() {
           </div>
 
           {saturated.length > 0 && (
-            <Notice tone="warning" title="Fully patched switches">
+            <Notice
+              tone="warning"
+              title="Fully patched switches"
+              className="shrink-0"
+            >
               {saturated.map((node) => node.label).join(", ")} — every recorded
               port is in use, so the next device needs another switch or a
               reshuffle.
@@ -122,5 +137,13 @@ export default async function TopologyPage() {
         </div>
       )}
     </SiteShell>
+  );
+}
+
+function TopologySkeleton() {
+  return (
+    <div className="flex-1 min-h-[28rem] rounded-lg border border-hairline bg-surface-0 flex items-center justify-center">
+      <p className="text-sm text-ink-muted">Drawing the network…</p>
+    </div>
   );
 }

@@ -11,6 +11,7 @@ import {
   totalStorageTb,
 } from "@/lib/specs/common";
 import { usedUnits } from "@/lib/editor/occupancy";
+import type { WanLink } from "@/db/schema";
 import type { LabCable, LabDevice, LabRack } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
 import { WorkloadTree } from "@/components/software/WorkloadTree";
@@ -28,10 +29,14 @@ import { Badge, SpecList, SpecRow } from "@/components/ui/Primitives";
 export interface DetailPanelProps {
   device: LabDevice | null;
   rack: LabRack | null;
+  /** Only the network map selects one of these; the floor does not draw them. */
+  wanLink?: WanLink | null;
   cables: LabCable[];
   rackOf: (deviceId: string) => LabRack | null;
   /** The device carrying this one — a shelf under it, or a board beneath it. */
   hostOf: (deviceId: string) => LabDevice | null;
+  /** Resolves a WAN link's handoff port back to the device it lands on. */
+  deviceForPort?: (portId: string) => LabDevice | null;
   onClose: () => void;
   onSelectDevice: (deviceId: string) => void;
 }
@@ -39,9 +44,11 @@ export interface DetailPanelProps {
 export function DetailPanel({
   device,
   rack,
+  wanLink = null,
   cables,
   rackOf,
   hostOf,
+  deviceForPort,
   onClose,
   onSelectDevice,
 }: DetailPanelProps) {
@@ -51,8 +58,8 @@ export function DetailPanel({
   // activating a device and then tabbing should land you in its details, not
   // back at the top of the rack.
   React.useEffect(() => {
-    if (device || rack) headingRef.current?.focus();
-  }, [device, rack]);
+    if (device || rack || wanLink) headingRef.current?.focus();
+  }, [device, rack, wanLink]);
 
   React.useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -62,7 +69,15 @@ export function DetailPanel({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  if (!device && !rack) return null;
+  if (!device && !rack && !wanLink) return null;
+
+  const title = device ? device.name : rack ? rack.name : wanLink!.name;
+  const subtitle = device
+    ? [device.vendor, device.model].filter(Boolean).join(" ") ||
+      deviceType(device.typeSlug).label
+    : rack
+      ? rackFormFactor(rack.formFactor).label
+      : "Internet connection";
 
   return (
     <aside
@@ -70,7 +85,7 @@ export function DetailPanel({
         "vr-panel rounded-lg flex flex-col min-h-0 overflow-hidden",
         "w-full lg:w-[22rem] xl:w-[26rem] shrink-0",
       )}
-      aria-label={device ? `${device.name} details` : `${rack?.name} details`}
+      aria-label={`${title} details`}
     >
       <header className="flex items-start gap-2 px-4 py-3 border-b border-hairline shrink-0">
         <div className="min-w-0 flex-1">
@@ -79,14 +94,9 @@ export function DetailPanel({
             tabIndex={-1}
             className="text-sm font-semibold text-ink outline-none truncate"
           >
-            {device ? device.name : rack?.name}
+            {title}
           </h2>
-          <p className="text-[11px] text-ink-muted mt-0.5 truncate">
-            {device
-              ? [device.vendor, device.model].filter(Boolean).join(" ") ||
-                deviceType(device.typeSlug).label
-              : rackFormFactor(rack!.formFactor).label}
-          </p>
+          <p className="text-[11px] text-ink-muted mt-0.5 truncate">{subtitle}</p>
         </div>
         <button
           type="button"
@@ -107,8 +117,14 @@ export function DetailPanel({
             hostOf={hostOf}
             onSelectDevice={onSelectDevice}
           />
+        ) : rack ? (
+          <RackDetails rack={rack} onSelectDevice={onSelectDevice} />
         ) : (
-          <RackDetails rack={rack!} onSelectDevice={onSelectDevice} />
+          <WanDetails
+            link={wanLink!}
+            deviceForPort={deviceForPort}
+            onSelectDevice={onSelectDevice}
+          />
         )}
       </div>
     </aside>
@@ -710,6 +726,73 @@ function SpecsSection({ device }: { device: LabDevice }) {
   }
 
   return null;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Internet connection                                                        */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The network map starts at the internet, so its top row is made of WAN links
+ * rather than devices. They are the one thing on that view with no rack, no
+ * ports and no specs, so they get their own short panel instead of being bent
+ * into the device shape.
+ */
+function WanDetails({
+  link,
+  deviceForPort,
+  onSelectDevice,
+}: {
+  link: WanLink;
+  deviceForPort?: (portId: string) => LabDevice | null;
+  onSelectDevice: (deviceId: string) => void;
+}) {
+  const handoff =
+    link.handoffPortId && deviceForPort ? deviceForPort(link.handoffPortId) : null;
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Badge tone="accent">
+          <Icon name="cloud" size={11} />
+          Internet
+        </Badge>
+        {link.staticIp && <Badge>Static IP</Badge>}
+      </div>
+
+      {link.notes && (
+        <p className="text-xs text-ink-secondary leading-relaxed whitespace-pre-line">
+          {link.notes}
+        </p>
+      )}
+
+      <Section title="Service">
+        <SpecList>
+          <SpecRow label="Provider" value={link.provider} mono={false} />
+          <SpecRow label="Download" value={formatSpeed(link.downMbps)} />
+          <SpecRow label="Upload" value={formatSpeed(link.upMbps)} />
+          <SpecRow label="Medium" value={link.medium} mono={false} />
+        </SpecList>
+      </Section>
+
+      {handoff && (
+        <Section title="Hands off to">
+          <button
+            type="button"
+            onClick={() => onSelectDevice(handoff.id)}
+            className="w-full flex items-center gap-2 rounded border border-hairline bg-surface-2/60 px-2 py-1.5 text-left hover:border-accent/50 transition-colors"
+          >
+            <Icon
+              name={iconForDeviceType(handoff.typeSlug)}
+              size={13}
+              className="text-ink-muted shrink-0"
+            />
+            <span className="text-xs text-ink truncate">{handoff.name}</span>
+          </button>
+        </Section>
+      )}
+    </>
+  );
 }
 
 /* -------------------------------------------------------------------------- */
