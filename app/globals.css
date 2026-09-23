@@ -437,3 +437,48 @@
     box-shadow: 0 0 4px var(--vr-led-blue);
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Printing the network map
+
+   The map's own "Print / PDF" button drops a rendered copy of the diagram at
+   the end of <body> and opens the print dialog. Everything else is hidden for
+   the duration, so the browser's "Save as PDF" writes the diagram on its own
+   rather than a screenshot of the app around it.
+
+   Scoped with :has() so these rules only apply while that sheet is mounted —
+   printing any other page, or this one with Ctrl+P, is left alone.
+--------------------------------------------------------------------------- */
+
+.vr-print-sheet {
+  display: none;
+}
+
+@media print {
+  body:has(> .vr-print-sheet) > *:not(.vr-print-sheet) {
+    display: none !important;
+  }
+
+  body:has(> .vr-print-sheet) {
+    background: #fff;
+  }
+
+  .vr-print-sheet {
+    display: block;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* The diagram carries its own colours; without this most browsers drop the
+     surfaces and the cable legend loses its meaning. */
+  .vr-print-sheet svg {
+    width: 100%;
+    height: auto;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  @page {
+    margin: 12mm;
+  }
+}

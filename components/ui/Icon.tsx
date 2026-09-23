@@ -104,6 +104,18 @@ export function Icon({
   );
 }
 
+/**
+ * The raw stroke path behind a glyph, drawn on a 24×24 grid.
+ *
+ * The SVG exporter cannot render an `<Icon>` — it builds markup as a string,
+ * with no React and no DOM — so it reaches for the path itself and emits its
+ * own `<path>`. Handing out the path keeps the exported diagram on the same
+ * icon set as the screen rather than a second, drifting one.
+ */
+export function iconPath(name: IconName): string {
+  return PATHS[name];
+}
+
 /** Maps a device type to the closest glyph in the set. */
 export function iconForDeviceType(typeSlug: string): IconName {
   switch (typeSlug) {
