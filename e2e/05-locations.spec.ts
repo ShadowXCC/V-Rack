@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /**
  * Where a device lives, as opposed to how it is fixed.
@@ -201,4 +201,232 @@ test("a location tabs its settings away too, but the loose bucket has none", asy
   await page.goto("/admin/racks/loose");
   await expect(page.getByRole("tab", { name: "Settings" })).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Contents" })).toHaveCount(0);
+});
+
+/* -------------------------------------------------------------------------- */
+/* Arranging what is in a location                                            */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The order things stand in used to be whatever SQLite returned, because
+ * nothing ever wrote `sort_order` — so a desk listed its contents in an order
+ * nobody chose and nobody could change. These cover the two halves of fixing
+ * that: dragging something in from the catalogue, and dragging what is already
+ * there into a different place.
+ *
+ * The subtle one is the last: a pointerup still fires a click, so a drag that
+ * is abandoned back over the palette would add the device by the click if the
+ * gesture did not swallow it.
+ */
+
+/** Server actions are the POSTs carrying a Next-Action header. */
+function countCommits(page: Page) {
+  const state = { count: 0 };
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.headers()["next-action"]) {
+      state.count++;
+    }
+  });
+  return state;
+}
+
+/** The catalogue panel, which shares button names with the inspector. */
+function palette(page: Page) {
+  return page
+    .locator("aside")
+    .filter({
+      has: page.locator('input[aria-label="Search the hardware catalogue"]'),
+    });
+}
+
+/** Finds a catalogue row by searching for it, the way a person would. */
+async function search(page: Page, query: string, name: RegExp): Promise<Locator> {
+  await page.fill('input[aria-label="Search the hardware catalogue"]', query);
+  const row = palette(page).getByRole("button", { name }).first();
+  await expect(row).toBeEnabled();
+  return row;
+}
+
+/**
+ * Drags from a locator to a point.
+ *
+ * Stepped, because the gesture ignores the first few pixels of travel — that is
+ * what keeps a click on a palette row from registering as a drag.
+ */
+async function dragTo(page: Page, from: Locator, x: number, y: number) {
+  await from.scrollIntoViewIfNeeded();
+  const box = (await from.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x, y, { steps: 12 });
+  await page.mouse.up();
+}
+
+/** The ids of what is on the surface, in the order it is drawn. */
+function order(page: Page, scope = "[data-tile-id]"): Promise<string[]> {
+  return page.locator(scope).evaluateAll((nodes) =>
+    nodes.map((node) => (node as HTMLElement).dataset.tileId!),
+  );
+}
+
+test("a surface draws what is on it rather than listing it", async ({ page }) => {
+  await page.goto("/admin/racks/r-main-top");
+
+  // Three things stand on the rack's lid, each a tile the drag can measure.
+  await expect(page.locator("[data-tile-id]")).toHaveCount(3);
+  await expect(
+    page.getByRole("button", { name: /Console monitor, Monitor, position 1 of 3/ }),
+  ).toBeVisible();
+
+  // The cloud is not a surface, so it keeps its list — and its rows are still
+  // tiles, because they are reorderable too.
+  await page.goto("/admin/racks/r-cloud");
+  await expect(page.locator("[data-tile-id]")).toHaveCount(2);
+  await expect(page.locator(".flex.flex-wrap")).toHaveCount(0);
+});
+
+test("dragging a catalogue entry onto a surface adds it there, once", async ({
+  page,
+}) => {
+  await page.goto("/admin/racks/r-main-top");
+
+  const monitor = page.locator('[data-tile-id="d-rack-monitor"]');
+  const box = (await monitor.boundingBox())!;
+
+  const row = await search(page, "pikvm", /PiKVM/);
+  const commits = countCommits(page);
+
+  // Dropped to the left of the first tile, which is the gap before it.
+  await dragTo(page, row, box.x + 2, box.y + box.height / 2);
+
+  await expect(page.locator("[data-tile-id]")).toHaveCount(4, { timeout: 15_000 });
+  // The drop selects what it created, so the inspector is already on it.
+  await expect(page.getByRole("heading", { name: /PiKVM/ })).toBeVisible();
+
+  // Two: the add, then the rearrange that moves it out of last place. Dropping
+  // at the end would have cost only the add.
+  expect(commits.count).toBe(2);
+
+  const after = await order(page);
+  expect(after[0]).not.toBe("d-rack-monitor");
+
+  // It really landed first, rather than only appearing to.
+  await page.reload();
+  expect(await order(page)).toEqual(after);
+});
+
+test("dragging a tile past another rearranges the surface", async ({ page }) => {
+  await page.goto("/admin/racks/r-main-top");
+
+  const before = await order(page);
+  expect(before.length).toBeGreaterThan(2);
+
+  const first = page.locator(`[data-tile-id="${before[0]}"]`);
+  const last = page.locator(`[data-tile-id="${before[before.length - 1]}"]`);
+  const lastBox = (await last.boundingBox())!;
+
+  const commits = countCommits(page);
+
+  // Past the midpoint of the last tile, which is the gap after it.
+  await dragTo(
+    page,
+    first,
+    lastBox.x + lastBox.width - 2,
+    lastBox.y + lastBox.height / 2,
+  );
+
+  const expected = [...before.slice(1), before[0]];
+  await expect
+    .poll(() => order(page), { timeout: 15_000 })
+    .toEqual(expected);
+  expect(commits.count).toBe(1);
+
+  await page.reload();
+  expect(await order(page)).toEqual(expected);
+});
+
+test("the public floor shows the order the surface was arranged in", async ({
+  page,
+}) => {
+  await page.goto("/admin/racks/r-main-top");
+  const arranged = await order(page);
+
+  await page.goto("/");
+
+  // The lid is drawn as a band on the rack itself, so the tiles are found by
+  // the device id the viewer draws them with.
+  const shown = await page
+    .locator('[data-device-id]')
+    .evaluateAll((nodes) =>
+      nodes.map((node) => (node as HTMLElement).dataset.deviceId!),
+    );
+  const onLid = shown.filter((id) => arranged.includes(id));
+
+  // The same order, which is the whole point of writing it down: the editor
+  // and the viewer read one column.
+  expect(onLid).toEqual(arranged);
+});
+
+test("a drag that never reaches the surface adds nothing", async ({ page }) => {
+  await page.goto("/admin/racks/r-main-top");
+
+  const row = await search(page, "pi 5", /Raspberry Pi 5 \(8GB\)/);
+  const rowBox = (await row.boundingBox())!;
+  const before = await page.locator("[data-tile-id]").count();
+  const commits = countCommits(page);
+
+  // Picked up and put back down over the palette. The pointerup lands on the
+  // row it started on, so the browser fires a click — which the gesture has to
+  // swallow, or the entry is added by a drag that was abandoned.
+  await dragTo(
+    page,
+    row,
+    rowBox.x + rowBox.width / 2,
+    rowBox.y + rowBox.height / 2 + 40,
+  );
+
+  expect(await page.locator("[data-tile-id]").count()).toBe(before);
+  expect(commits.count).toBe(0);
+});
+
+test("a list reorders too, even though it is not a surface", async ({ page }) => {
+  await page.goto("/admin/racks/r-cloud");
+
+  const before = await order(page);
+  expect(before.length).toBe(2);
+
+  const first = page.locator(`[data-tile-id="${before[0]}"]`);
+  const last = page.locator(`[data-tile-id="${before[1]}"]`);
+  const lastBox = (await last.boundingBox())!;
+
+  const commits = countCommits(page);
+
+  // Below the last row's midpoint. A list is a column, so the gap is vertical.
+  await dragTo(
+    page,
+    first,
+    lastBox.x + lastBox.width / 2,
+    lastBox.y + lastBox.height - 2,
+  );
+
+  await expect
+    .poll(() => order(page), { timeout: 15_000 })
+    .toEqual([before[1], before[0]]);
+  expect(commits.count).toBe(1);
+});
+
+test("clicking a catalogue entry still adds it, without any dragging", async ({
+  page,
+}) => {
+  // The drag is layered over the two-tap flow rather than replacing it: it is
+  // what a keyboard and a touchscreen still use.
+  await page.goto("/admin/racks/r-cloud");
+
+  const before = await page.locator("[data-tile-id]").count();
+  const row = await search(page, "vps", /Cloud VPS/);
+  await row.click();
+
+  await expect(page.locator("[data-tile-id]")).toHaveCount(before + 1, {
+    timeout: 15_000,
+  });
 });
