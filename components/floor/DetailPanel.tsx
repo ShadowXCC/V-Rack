@@ -528,6 +528,7 @@ function SpecsSection({ device }: { device: LabDevice }) {
             value={specs.wifiStandards?.filter(Boolean).join(", ")}
             mono={false}
           />
+          <SpecRow label="Antennas" value={specs.antennaCount} />
           <SpecRow label="Fanless" value={specs.fanless ? "Yes" : null} />
         </SpecList>
         {specs.ports && specs.ports.length > 0 && (

@@ -44,6 +44,8 @@ export const networkSpecSchema = z.object({
   forwardingRateMpps: z.number().positive().max(100_000).optional(),
   poeBudgetW: z.number().positive().max(10_000).optional(),
   wifiStandards: z.array(optionalText).max(8).optional(),
+  /** External aerials — what tells a crab-style router from a plain box. */
+  antennaCount: positiveInt.max(16).optional(),
   firmware: optionalText,
   stackable: z.boolean().optional(),
   fanless: z.boolean().optional(),

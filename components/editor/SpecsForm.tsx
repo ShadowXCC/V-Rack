@@ -738,14 +738,24 @@ function NetworkSpecs({
               }
             />
           </Field>
-          <Field label="Firmware" htmlFor="net-fw">
+          <Field label="Antennas" htmlFor="net-antennas">
             <Input
-              id="net-fw"
-              value={specs.firmware ?? ""}
-              onChange={(e) => set({ firmware: e.target.value })}
+              id="net-antennas"
+              type="number"
+              min={0}
+              mono
+              value={specs.antennaCount ?? ""}
+              onChange={(e) => set({ antennaCount: num(e.target.value) })}
             />
           </Field>
         </div>
+        <Field label="Firmware" htmlFor="net-fw">
+          <Input
+            id="net-fw"
+            value={specs.firmware ?? ""}
+            onChange={(e) => set({ firmware: e.target.value })}
+          />
+        </Field>
         <label className="flex items-center gap-1.5 text-xs text-ink-secondary">
           <input
             type="checkbox"

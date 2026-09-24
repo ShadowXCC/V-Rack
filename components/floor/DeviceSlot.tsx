@@ -7,7 +7,7 @@ import { uStartToTopOffset, widthBounds } from "@/lib/editor/occupancy";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
 import { Icon } from "@/components/ui/Icon";
-import { Faceplate } from "./Faceplate";
+import { Faceplate, faceplateCounts } from "./Faceplate";
 import { isCompact } from "./geometry";
 
 /**
@@ -303,6 +303,7 @@ export function ShelfContents({
               uHeight={childU}
               face={face}
               compact={uPx < 20}
+              {...faceplateCounts(child)}
             />
             {/* A Pi on a shelf can itself be carrying HATs. Without this the
                 whole second level would be invisible. */}
@@ -319,34 +320,3 @@ export function ShelfContents({
   );
 }
 
-/** Pulls the counts the faceplate needs out of whichever spec kind applies. */
-function faceplateCounts(device: LabDevice): {
-  portCount: number;
-  bayCount: number;
-  outletCount: number;
-} {
-  const specs = device.specs;
-  let portCount = device.ports.filter((p) => !isPowerKind(p.kind)).length;
-  let bayCount = 0;
-  let outletCount = 0;
-
-  if (specs.kind === "network") {
-    const declared = (specs.ports ?? []).reduce((s, g) => s + g.count, 0);
-    if (declared > 0) portCount = declared;
-  } else if (specs.kind === "compute") {
-    bayCount = (specs.storage ?? []).reduce((s, e) => s + (e.count ?? 0), 0);
-  } else if (specs.kind === "disk-shelf") {
-    bayCount = specs.bayCount ?? 0;
-  } else if (specs.kind === "pdu") {
-    outletCount =
-      (specs.circuits ?? []).reduce((s, c) => s + c.outletCount, 0) || 8;
-  } else if (specs.kind === "patch-panel") {
-    portCount = specs.portCount ?? 24;
-  }
-
-  return { portCount, bayCount, outletCount };
-}
-
-function isPowerKind(kind: string): boolean {
-  return kind.startsWith("c1") || kind.startsWith("c2") || kind.startsWith("nema");
-}

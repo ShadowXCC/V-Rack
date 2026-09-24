@@ -1,5 +1,7 @@
 import * as React from "react";
 import { deviceType, type FaceplateStyle } from "@/lib/specs/deviceTypes";
+import { isPowerPortKind } from "@/lib/specs/common";
+import type { LabDevice } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
 
 /**
@@ -21,6 +23,7 @@ export interface FaceplateProps {
   portCount?: number;
   bayCount?: number;
   outletCount?: number;
+  antennaCount?: number;
   /** Scales detail down when the whole floor is zoomed out. */
   compact?: boolean;
 }
@@ -33,9 +36,19 @@ export function Faceplate({
   portCount = 0,
   bayCount = 0,
   outletCount = 0,
+  antennaCount = 0,
   compact = false,
 }: FaceplateProps) {
   const hue = deviceType(typeSlug).hue;
+
+  // A router type covers both the 1U box on the rails and the consumer thing
+  // with aerials out of every corner, so the type alone cannot choose between
+  // them. The device's own spec can, which is the same reason the counts below
+  // are read from it rather than guessed.
+  const drawn: FaceplateStyle =
+    antennaCount > 0 && (style === "switch" || style === "box")
+      ? "wireless"
+      : style;
 
   // Below a certain size the detail turns into visual noise, so it is dropped
   // rather than drawn at an illegible scale.
@@ -49,9 +62,17 @@ export function Faceplate({
     );
   }
 
-  switch (style) {
+  switch (drawn) {
     case "switch":
       return <SwitchFace portCount={portCount} hue={hue} />;
+    case "wireless":
+      return (
+        <WirelessFace
+          antennaCount={antennaCount}
+          portCount={portCount}
+          hue={hue}
+        />
+      );
     case "patch":
       return <PatchFace portCount={portCount || 24} />;
     case "server":
@@ -75,10 +96,48 @@ export function Faceplate({
     case "tower":
     case "box":
     case "board":
-      return <BoxFace hue={hue} style={style} />;
+      return <BoxFace hue={hue} style={drawn} />;
     default:
       return <BlankFace />;
   }
+}
+
+/**
+ * Pulls the counts the faceplate needs out of whichever spec kind applies.
+ *
+ * It lives beside the drawing rather than in one of the views because all of
+ * them need it: a device drawn in a rack, on a shelf, in the editor and on a
+ * surface is the same device, and it would be odd for its port count to be real
+ * in one of those and a placeholder in the rest.
+ */
+export function faceplateCounts(device: LabDevice): {
+  portCount: number;
+  bayCount: number;
+  outletCount: number;
+  antennaCount: number;
+} {
+  const specs = device.specs;
+  let portCount = device.ports.filter((p) => !isPowerPortKind(p.kind)).length;
+  let bayCount = 0;
+  let outletCount = 0;
+  let antennaCount = 0;
+
+  if (specs.kind === "network") {
+    const declared = (specs.ports ?? []).reduce((s, g) => s + g.count, 0);
+    if (declared > 0) portCount = declared;
+    antennaCount = specs.antennaCount ?? 0;
+  } else if (specs.kind === "compute") {
+    bayCount = (specs.storage ?? []).reduce((s, e) => s + (e.count ?? 0), 0);
+  } else if (specs.kind === "disk-shelf") {
+    bayCount = specs.bayCount ?? 0;
+  } else if (specs.kind === "pdu") {
+    outletCount =
+      (specs.circuits ?? []).reduce((s, c) => s + c.outletCount, 0) || 8;
+  } else if (specs.kind === "patch-panel") {
+    portCount = specs.portCount ?? 24;
+  }
+
+  return { portCount, bayCount, outletCount, antennaCount };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -111,6 +170,61 @@ function SwitchFace({ portCount, hue }: { portCount: number; hue: number }) {
       <div className="flex flex-col gap-[2px] pl-1 border-l border-chassis-edge/30">
         <span className="vr-led" data-state="green" />
         <span className="vr-led" data-state="amber" />
+      </div>
+    </div>
+  );
+}
+
+function WirelessFace({
+  antennaCount,
+  portCount,
+  hue,
+}: {
+  antennaCount: number;
+  portCount: number;
+  hue: number;
+}) {
+  // Past a dozen the stalks overlap into a smear, and no consumer router has
+  // more anyway.
+  const antennas = Math.min(antennaCount, 12);
+  const ports = Math.min(portCount || 4, 12);
+
+  return (
+    <div className="absolute inset-0 flex flex-col" aria-hidden="true">
+      <div className="relative flex-1 flex items-end justify-center gap-[3px] px-2">
+        {Array.from({ length: antennas }).map((_, i) => {
+          // Fan them symmetrically about the middle: the outermost pair leans
+          // hardest, a lone aerial stands straight up. This is the crab.
+          const offset = antennas === 1 ? 0 : (i / (antennas - 1)) * 2 - 1;
+          return (
+            <span
+              key={i}
+              className="w-[2px] h-[80%] rounded-full origin-bottom"
+              style={{
+                transform: `rotate(${(offset * 34).toFixed(1)}deg)`,
+                background: `oklch(0.7 0.09 ${hue})`,
+              }}
+            />
+          );
+        })}
+      </div>
+      <div className="h-[38%] min-h-[5px] flex items-center gap-[3px] px-2 border-t border-chassis-edge/30 bg-chassis-alt/50">
+        <span className="vr-led" data-state="green" />
+        <div
+          className="flex-1 grid gap-[2px] min-w-0"
+          style={{
+            gridTemplateColumns: `repeat(${ports}, minmax(0, 1fr))`,
+            maxHeight: "60%",
+          }}
+        >
+          {Array.from({ length: ports }).map((_, i) => (
+            <div
+              key={i}
+              className="rounded-[1px] bg-chassis-vent border-t"
+              style={{ borderColor: `oklch(0.6 0.05 ${hue} / 0.35)` }}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );

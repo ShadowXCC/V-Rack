@@ -8,7 +8,7 @@ import type { LabDevice, LabRack } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
 import { Icon, iconForDeviceType } from "@/components/ui/Icon";
 import { AttachedBadge, DeviceSlot } from "./DeviceSlot";
-import { Faceplate } from "./Faceplate";
+import { Faceplate, faceplateCounts } from "./Faceplate";
 import { SurfaceBar } from "./SurfaceChrome";
 import {
   isCompact,
@@ -422,6 +422,7 @@ function SurfaceDevice({
         uHeight={1}
         face={face}
         compact={uPx < 16}
+        {...faceplateCounts(device)}
       />
       {/* A surface rack has no band above a device to draw children in, so
           both a shelf's contents and a board's HATs are badged here. */}

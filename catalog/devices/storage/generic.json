@@ -1,0 +1,76 @@
+{
+  "models": [
+    {
+      "slug": "generic-tower-nas-2-bay",
+      "vendor": "Generic",
+      "model": "Tower NAS (2 bay)",
+      "aliases": ["Tower NAS", "2 bay NAS", "Desktop NAS"],
+      "typeSlug": "nas",
+      "uHeight": 0,
+      "depthMm": 225,
+      "powerIdleW": 12,
+      "powerMaxW": 35,
+      "notes": "A mirror and one network port. Where most labs start.",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "uplink": true },
+        { "labelPrefix": "USB", "kind": "usb-a", "count": 2, "face": "rear", "groupLabel": "Peripherals" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Intel", "name": "Celeron J4025", "count": 1, "cores": 2, "threads": 2, "baseClockGhz": 2.0 },
+        "ram": [{ "type": "ddr4", "moduleCount": 1, "gbPerModule": 2 }],
+        "storage": [
+          { "label": "Bays", "protocol": "sata", "medium": "hdd", "formFactor": "3.5in", "count": 2, "capacityTb": 4, "arrangement": "mirror" }
+        ]
+      }
+    },
+    {
+      "slug": "generic-tower-nas-4-bay",
+      "vendor": "Generic",
+      "model": "Tower NAS (4 bay)",
+      "aliases": ["Tower NAS", "4 bay NAS", "Desktop NAS"],
+      "typeSlug": "nas",
+      "uHeight": 0,
+      "depthMm": 230,
+      "powerIdleW": 20,
+      "powerMaxW": 60,
+      "notes": "Four bays, two network ports. The size most labs settle on.",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 2, "speedMbps": 1000, "face": "rear", "uplink": true },
+        { "labelPrefix": "USB", "kind": "usb-a", "count": 2, "face": "rear", "groupLabel": "Peripherals" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "Intel", "name": "Celeron J4125", "count": 1, "cores": 4, "threads": 4, "baseClockGhz": 2.0 },
+        "ram": [{ "type": "ddr4", "moduleCount": 1, "gbPerModule": 8 }],
+        "storage": [
+          { "label": "Bays", "protocol": "sata", "medium": "hdd", "formFactor": "3.5in", "count": 4, "capacityTb": 6, "arrangement": "RAID5" }
+        ]
+      }
+    },
+    {
+      "slug": "generic-tower-nas-8-bay",
+      "vendor": "Generic",
+      "model": "Tower NAS (8 bay)",
+      "aliases": ["Tower NAS", "8 bay NAS", "Desktop NAS"],
+      "typeSlug": "nas",
+      "uHeight": 0,
+      "depthMm": 340,
+      "powerIdleW": 30,
+      "powerMaxW": 120,
+      "notes": "Eight bays, multi-gig uplinks. Heavy enough for the floor, not a shelf.",
+      "ports": [
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 2, "speedMbps": 2500, "face": "rear", "uplink": true },
+        { "labelPrefix": "USB", "kind": "usb-a", "count": 2, "face": "rear", "groupLabel": "Peripherals" }
+      ],
+      "defaultSpecs": {
+        "kind": "compute",
+        "cpu": { "brand": "AMD", "name": "Ryzen V1500B", "count": 1, "cores": 4, "threads": 8, "baseClockGhz": 2.2 },
+        "ram": [{ "type": "ddr4", "moduleCount": 2, "gbPerModule": 8, "ecc": true }],
+        "storage": [
+          { "label": "Bays", "protocol": "sata", "medium": "hdd", "formFactor": "3.5in", "count": 8, "capacityTb": 8, "arrangement": "RAIDZ2" }
+        ]
+      }
+    }
+  ]
+}

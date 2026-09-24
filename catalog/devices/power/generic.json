@@ -29,8 +29,8 @@
     {
       "slug": "generic-power-strip",
       "vendor": "Generic",
-      "model": "Surge-protected power strip",
-      "aliases": ["Power strip", "Surge protector"],
+      "model": "Surge-protected power strip (6 outlet)",
+      "aliases": ["Power strip", "Surge protector", "Power bar"],
       "typeSlug": "pdu",
       "uHeight": 0,
       "powerIdleW": 0,
@@ -45,6 +45,73 @@
         "surgeProtection": true,
         "circuits": [
           { "label": "Outlets", "ampRating": 15, "outletCount": 6, "outletKind": "nema-5-15" }
+        ]
+      }
+    },
+    {
+      "slug": "generic-power-strip-4",
+      "vendor": "Generic",
+      "model": "Surge-protected power strip (4 outlet)",
+      "aliases": ["Power strip", "Surge protector", "Power bar"],
+      "typeSlug": "pdu",
+      "uHeight": 0,
+      "powerIdleW": 0,
+      "powerMaxW": 0,
+      "ports": [
+        { "labelPrefix": "Outlet", "kind": "nema-5-15", "count": 4, "face": "rear", "groupLabel": "Outlets" }
+      ],
+      "defaultSpecs": {
+        "kind": "pdu",
+        "style": "power-strip",
+        "inputVoltage": 120,
+        "surgeProtection": true,
+        "circuits": [
+          { "label": "Outlets", "ampRating": 15, "outletCount": 4, "outletKind": "nema-5-15" }
+        ]
+      }
+    },
+    {
+      "slug": "generic-power-strip-8",
+      "vendor": "Generic",
+      "model": "Surge-protected power strip (8 outlet)",
+      "aliases": ["Power strip", "Surge protector", "Power bar"],
+      "typeSlug": "pdu",
+      "uHeight": 0,
+      "powerIdleW": 0,
+      "powerMaxW": 0,
+      "ports": [
+        { "labelPrefix": "Outlet", "kind": "nema-5-15", "count": 8, "face": "rear", "groupLabel": "Outlets" }
+      ],
+      "defaultSpecs": {
+        "kind": "pdu",
+        "style": "power-strip",
+        "inputVoltage": 120,
+        "surgeProtection": true,
+        "circuits": [
+          { "label": "Outlets", "ampRating": 15, "outletCount": 8, "outletKind": "nema-5-15" }
+        ]
+      }
+    },
+    {
+      "slug": "generic-power-strip-12",
+      "vendor": "Generic",
+      "model": "Surge-protected power strip (12 outlet)",
+      "aliases": ["Power strip", "Surge protector", "Power bar"],
+      "typeSlug": "pdu",
+      "uHeight": 0,
+      "powerIdleW": 0,
+      "powerMaxW": 0,
+      "notes": "Twelve outlets on one 15 A circuit. The power view warns long before they all draw.",
+      "ports": [
+        { "labelPrefix": "Outlet", "kind": "nema-5-15", "count": 12, "face": "rear", "groupLabel": "Outlets" }
+      ],
+      "defaultSpecs": {
+        "kind": "pdu",
+        "style": "power-strip",
+        "inputVoltage": 120,
+        "surgeProtection": true,
+        "circuits": [
+          { "label": "Outlets", "ampRating": 15, "outletCount": 12, "outletKind": "nema-5-15" }
         ]
       }
     }

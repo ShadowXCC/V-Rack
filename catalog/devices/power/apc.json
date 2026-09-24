@@ -50,6 +50,112 @@
         "outletCount": 6,
         "batteryCount": 2
       }
+    },
+    {
+      "slug": "apc-smart-ups-750va",
+      "vendor": "APC",
+      "model": "Smart-UPS 750VA",
+      "aliases": ["SMT750", "Smart-UPS 0.75kVA"],
+      "typeSlug": "ups",
+      "uHeight": 2,
+      "depthMm": 483,
+      "powerIdleW": 18,
+      "powerMaxW": 30,
+      "notes": "Stand-in for the Smart-UPS line at this rating. Edit to match your unit.",
+      "ports": [
+        { "labelPrefix": "Outlet", "kind": "nema-5-15", "count": 6, "face": "rear", "groupLabel": "Battery backup" },
+        { "labelPrefix": "Serial", "kind": "serial-db9", "count": 1, "face": "rear", "groupLabel": "Management" },
+        { "labelPrefix": "USB", "kind": "usb-a", "count": 1, "face": "rear", "groupLabel": "Management" }
+      ],
+      "defaultSpecs": {
+        "kind": "ups",
+        "capacityVa": 750,
+        "capacityW": 500,
+        "topology": "line-interactive",
+        "outletCount": 6,
+        "batteryCount": 1,
+        "networkCard": false
+      }
+    },
+    {
+      "slug": "apc-smart-ups-1500va",
+      "vendor": "APC",
+      "model": "Smart-UPS 1500VA",
+      "aliases": ["SMT1500", "Smart-UPS 1.5kVA"],
+      "typeSlug": "ups",
+      "uHeight": 2,
+      "depthMm": 483,
+      "powerIdleW": 25,
+      "powerMaxW": 40,
+      "notes": "Stand-in for the line at this rating. The specific rack unit is apc-smt1500rm2u.",
+      "ports": [
+        { "labelPrefix": "Outlet", "kind": "nema-5-15", "count": 8, "face": "rear", "groupLabel": "Battery backup" },
+        { "labelPrefix": "Serial", "kind": "serial-db9", "count": 1, "face": "rear", "groupLabel": "Management" },
+        { "labelPrefix": "USB", "kind": "usb-a", "count": 1, "face": "rear", "groupLabel": "Management" }
+      ],
+      "defaultSpecs": {
+        "kind": "ups",
+        "capacityVa": 1500,
+        "capacityW": 1000,
+        "topology": "line-interactive",
+        "outletCount": 8,
+        "batteryCount": 2,
+        "networkCard": false
+      }
+    },
+    {
+      "slug": "apc-smart-ups-2200va",
+      "vendor": "APC",
+      "model": "Smart-UPS 2200VA",
+      "aliases": ["SMT2200", "Smart-UPS 2.2kVA"],
+      "typeSlug": "ups",
+      "uHeight": 2,
+      "depthMm": 483,
+      "powerIdleW": 35,
+      "powerMaxW": 60,
+      "notes": "Stand-in for the Smart-UPS line at this rating. Edit to match your unit.",
+      "ports": [
+        { "labelPrefix": "Outlet", "kind": "nema-5-15", "count": 6, "face": "rear", "groupLabel": "Battery backup" },
+        { "labelPrefix": "High-current outlet", "kind": "nema-5-20", "count": 2, "face": "rear", "groupLabel": "Battery backup" },
+        { "labelPrefix": "Serial", "kind": "serial-db9", "count": 1, "face": "rear", "groupLabel": "Management" },
+        { "labelPrefix": "USB", "kind": "usb-a", "count": 1, "face": "rear", "groupLabel": "Management" }
+      ],
+      "defaultSpecs": {
+        "kind": "ups",
+        "capacityVa": 2200,
+        "capacityW": 1980,
+        "topology": "line-interactive",
+        "outletCount": 8,
+        "batteryCount": 4,
+        "networkCard": false
+      }
+    },
+    {
+      "slug": "apc-smart-ups-3000va",
+      "vendor": "APC",
+      "model": "Smart-UPS 3000VA",
+      "aliases": ["SMT3000", "Smart-UPS 3kVA"],
+      "typeSlug": "ups",
+      "uHeight": 2,
+      "depthMm": 483,
+      "powerIdleW": 45,
+      "powerMaxW": 75,
+      "notes": "Stand-in for the line at this rating. At 2700 W, usually the one feeding a rack.",
+      "ports": [
+        { "labelPrefix": "Outlet", "kind": "nema-5-15", "count": 6, "face": "rear", "groupLabel": "Battery backup" },
+        { "labelPrefix": "High-current outlet", "kind": "nema-5-20", "count": 2, "face": "rear", "groupLabel": "Battery backup" },
+        { "labelPrefix": "Serial", "kind": "serial-db9", "count": 1, "face": "rear", "groupLabel": "Management" },
+        { "labelPrefix": "USB", "kind": "usb-a", "count": 1, "face": "rear", "groupLabel": "Management" }
+      ],
+      "defaultSpecs": {
+        "kind": "ups",
+        "capacityVa": 3000,
+        "capacityW": 2700,
+        "topology": "line-interactive",
+        "outletCount": 8,
+        "batteryCount": 4,
+        "networkCard": false
+      }
     }
   ]
 }

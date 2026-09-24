@@ -150,7 +150,14 @@ export type FaceplateStyle =
   | "tower"
   | "board"
   | "box"
-  | "cloud";
+  | "cloud"
+  /**
+   * Not declared by any type: a box with aerials is a consumer router or an
+   * access point, which are types a rack-mounted sibling shares. `Faceplate`
+   * promotes `switch` and `box` to this when the device's own spec says it has
+   * antennas, so a crab-style router is drawn as one and a 1U router is not.
+   */
+  | "wireless";
 
 /**
  * The two ways one device can carry another.

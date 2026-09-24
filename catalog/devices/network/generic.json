@@ -34,6 +34,89 @@
         "managed": "unmanaged",
         "ports": [{ "label": "LAN", "kind": "rj45", "count": 4, "speedMbps": 1000 }]
       }
+    },
+    {
+      "slug": "generic-gaming-router-4-antenna",
+      "vendor": "Generic",
+      "model": "Gaming router (4 antenna)",
+      "aliases": ["Gaming router", "Wi-Fi router", "Crab router"],
+      "typeSlug": "router",
+      "uHeight": 0,
+      "depthMm": 200,
+      "powerIdleW": 9,
+      "powerMaxW": 22,
+      "notes": "Angular consumer box, aerials out of every corner. Never on rails.",
+      "ports": [
+        { "labelPrefix": "WAN", "kind": "rj45", "count": 1, "speedMbps": 1000, "face": "rear", "uplink": true },
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 4, "speedMbps": 1000, "face": "rear" },
+        { "labelPrefix": "USB", "kind": "usb-a", "count": 1, "face": "rear", "groupLabel": "Peripherals" }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "smart",
+        "antennaCount": 4,
+        "wifiStandards": ["Wi-Fi 6"],
+        "fanless": true,
+        "ports": [{ "label": "LAN", "kind": "rj45", "count": 4, "speedMbps": 1000 }]
+      }
+    },
+    {
+      "slug": "generic-gaming-router-6-antenna",
+      "vendor": "Generic",
+      "model": "Gaming router (6 antenna, 2.5G)",
+      "aliases": ["Gaming router", "Wi-Fi 6E router", "Crab router"],
+      "typeSlug": "router",
+      "uHeight": 0,
+      "depthMm": 240,
+      "powerIdleW": 12,
+      "powerMaxW": 30,
+      "notes": "Six aerials and a multi-gig pair. Replaces the ISP box rather than sitting behind it.",
+      "ports": [
+        { "labelPrefix": "WAN", "kind": "rj45", "count": 1, "speedMbps": 2500, "face": "rear", "uplink": true },
+        { "labelPrefix": "LAN 2.5G", "kind": "rj45", "count": 1, "speedMbps": 2500, "face": "rear" },
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 4, "speedMbps": 1000, "face": "rear" },
+        { "labelPrefix": "USB", "kind": "usb-a", "count": 2, "face": "rear", "groupLabel": "Peripherals" }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "smart",
+        "antennaCount": 6,
+        "wifiStandards": ["Wi-Fi 6", "Wi-Fi 6E"],
+        "fanless": true,
+        "ports": [
+          { "label": "LAN 2.5G", "kind": "rj45", "count": 1, "speedMbps": 2500 },
+          { "label": "LAN", "kind": "rj45", "count": 4, "speedMbps": 1000 }
+        ]
+      }
+    },
+    {
+      "slug": "generic-gaming-router-8-antenna-poe",
+      "vendor": "Generic",
+      "model": "Gaming router (8 antenna, PoE out)",
+      "aliases": ["Gaming router PoE", "Wi-Fi 7 router", "Crab router"],
+      "typeSlug": "router",
+      "uHeight": 0,
+      "depthMm": 270,
+      "powerIdleW": 14,
+      "powerMaxW": 75,
+      "notes": "Eight aerials. Two LAN ports feed an AP or a camera, and max draw covers the PoE.",
+      "ports": [
+        { "labelPrefix": "WAN", "kind": "rj45", "count": 1, "speedMbps": 2500, "face": "rear", "uplink": true },
+        { "labelPrefix": "PoE LAN", "kind": "rj45", "count": 2, "speedMbps": 1000, "poe": "at", "face": "rear", "groupLabel": "PoE" },
+        { "labelPrefix": "LAN", "kind": "rj45", "count": 2, "speedMbps": 1000, "face": "rear" },
+        { "labelPrefix": "USB", "kind": "usb-a", "count": 2, "face": "rear", "groupLabel": "Peripherals" }
+      ],
+      "defaultSpecs": {
+        "kind": "network",
+        "managed": "smart",
+        "antennaCount": 8,
+        "poeBudgetW": 60,
+        "wifiStandards": ["Wi-Fi 6E", "Wi-Fi 7"],
+        "ports": [
+          { "label": "PoE LAN", "kind": "rj45", "count": 2, "speedMbps": 1000, "poe": "at" },
+          { "label": "LAN", "kind": "rj45", "count": 2, "speedMbps": 1000 }
+        ]
+      }
     }
   ]
 }

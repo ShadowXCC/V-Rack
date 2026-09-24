@@ -22,7 +22,7 @@ import { subjectFromDevice } from "@/lib/editor/dragSubject";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
 import { AttachedBadge, ShelfContents } from "@/components/floor/DeviceSlot";
-import { Faceplate } from "@/components/floor/Faceplate";
+import { Faceplate, faceplateCounts } from "@/components/floor/Faceplate";
 import { rackGeometry } from "@/components/floor/geometry";
 import { Icon } from "@/components/ui/Icon";
 
@@ -371,6 +371,7 @@ export function EditableRack({
                       uHeight={device.uHeight}
                       face={face}
                       compact={uPx < 16}
+                      {...faceplateCounts(device)}
                     />
                     {uPx >= 18 && (
                       <span className="absolute inset-x-0 bottom-0 px-1.5 pb-0.5 pt-2 truncate text-[10px] leading-none font-medium text-ink bg-gradient-to-t from-surface-0/85 to-transparent">
