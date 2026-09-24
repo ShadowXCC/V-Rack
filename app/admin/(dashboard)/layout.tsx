@@ -1,5 +1,7 @@
 import { requireAdmin } from "@/lib/auth/guard";
 import { getSettings } from "@/lib/settings";
+import { loadLab } from "@/lib/lab/query";
+import { buildNavRecents } from "@/lib/admin/navRecents";
 import { AdminShell } from "@/components/admin/AdminShell";
 
 /**
@@ -18,8 +20,16 @@ export default async function DashboardLayout({
   const auth = await requireAdmin();
   const settings = await getSettings();
 
+  // `loadLab` is memoised per request, so on the pages that render from the
+  // lab anyway this costs nothing — the page and the sidebar share one read.
+  const lab = await loadLab();
+
   return (
-    <AdminShell username={auth.user.username} siteTitle={settings.siteTitle}>
+    <AdminShell
+      username={auth.user.username}
+      siteTitle={settings.siteTitle}
+      recents={buildNavRecents(lab)}
+    >
       {children}
     </AdminShell>
   );

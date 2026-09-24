@@ -8,7 +8,6 @@ import {
   saveCable,
   savePort,
 } from "@/lib/actions/lab";
-import { deviceType } from "@/lib/specs/deviceTypes";
 import {
   CABLE_MEDIA,
   POE_MODES,
@@ -16,7 +15,7 @@ import {
   formatSpeed,
   isNetworkPortKind,
 } from "@/lib/specs/common";
-import type { LabCable, LabDevice } from "@/lib/lab/types";
+import { isWirable, type LabCable, type LabDevice } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
 import { DevicePicker } from "@/components/admin/DevicePicker";
 import { Button } from "@/components/ui/Button";
@@ -59,13 +58,7 @@ export function NetworkEditor({
    * up. Anything that already has ports stays, though — hiding it would
    * strand cables the cable layer still draws.
    */
-  const wirable = React.useMemo(
-    () =>
-      devices.filter(
-        (d) => deviceType(d.typeSlug).hasPorts || d.ports.length > 0,
-      ),
-    [devices],
-  );
+  const wirable = React.useMemo(() => devices.filter(isWirable), [devices]);
 
   const [deviceId, setDeviceId] = React.useState<string | null>(
     // A `?device=` link can point at a shelf, and landing on one would show an
@@ -76,6 +69,27 @@ export function NetworkEditor({
       wirable[0]?.id ??
       null,
   );
+
+  /**
+   * Follow `?device=` when it changes under us.
+   *
+   * The initialiser above only runs on mount, and arriving from the sidebar
+   * while already on this page is a client navigation — the server component
+   * re-renders but this one is never remounted, so without this the URL would
+   * say one device while the editor still showed another.
+   *
+   * Comparing against the previous value during render rather than syncing in
+   * an effect means this reacts to the prop actually changing, so it cannot
+   * clobber an in-page selection: `router.refresh()` after a save re-renders
+   * with the same string, which is no change at all.
+   */
+  const [urlDeviceId, setUrlDeviceId] = React.useState(initialDeviceId);
+  if (urlDeviceId !== initialDeviceId) {
+    setUrlDeviceId(initialDeviceId);
+    if (initialDeviceId && wirable.some((d) => d.id === initialDeviceId)) {
+      setDeviceId(initialDeviceId);
+    }
+  }
   const [tab, setTab] = React.useState<Tab>("ports");
 
   const device = wirable.find((d) => d.id === deviceId) ?? null;

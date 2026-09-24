@@ -1,3 +1,4 @@
+import { deviceType } from "@/lib/specs/deviceTypes";
 import type {
   Cable,
   Device,
@@ -74,6 +75,28 @@ export function flattenDevices(lab: Lab): LabDevice[] {
   for (const rack of lab.racks) walk(rack.devices);
   walk(lab.looseDevices);
   return out;
+}
+
+/**
+ * Which devices each editor is willing to talk about.
+ *
+ * These live here rather than in the two editors because the admin sidebar
+ * builds deep links from them as well. A link pointing at a device the page
+ * filters out lands on the fallback selection with no explanation, so the
+ * three callers have to agree — and the only way to guarantee that is to
+ * have one definition.
+ *
+ * Both keep a device that already has rows attached even when its type says
+ * otherwise: hiding it would strand the ports and workloads on it.
+ */
+export function isWirable(device: LabDevice): boolean {
+  return deviceType(device.typeSlug).hasPorts || device.ports.length > 0;
+}
+
+export function isRunnable(device: LabDevice): boolean {
+  return (
+    deviceType(device.typeSlug).hasSoftware || device.workloads.length > 0
+  );
 }
 
 export function flattenWorkloads(workloads: LabWorkload[]): LabWorkload[] {

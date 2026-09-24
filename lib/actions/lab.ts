@@ -61,6 +61,38 @@ function touch(path = "/") {
   revalidatePath("/admin", "layout");
 }
 
+/**
+ * Record that a device was worked on.
+ *
+ * Ports and cables have no `updatedAt` of their own — only a creation time —
+ * so on their own they cannot say that a label was corrected or a run of
+ * fibre swapped for copper. The device carries the timestamp for its own
+ * wiring instead, which is what the sidebar's "recent" ordering reads.
+ *
+ * Deletes have to call this with ids gathered *before* the row goes, and
+ * removing a device's newest port has to count as working on it — otherwise
+ * tidying up would push a device backwards in the list.
+ */
+async function touchDevices(ids: (string | null | undefined)[]): Promise<void> {
+  const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))];
+  if (unique.length === 0) return;
+  await db
+    .update(devices)
+    .set({ updatedAt: new Date() })
+    .where(inArray(devices.id, unique));
+}
+
+/** The devices a set of ports belong to. */
+async function devicesBehindPorts(portIds: string[]): Promise<string[]> {
+  if (portIds.length === 0) return [];
+  const rows = await db
+    .select({ deviceId: ports.deviceId })
+    .from(ports)
+    .where(inArray(ports.id, portIds))
+    .all();
+  return rows.map((row) => row.deviceId);
+}
+
 /* -------------------------------------------------------------------------- */
 /* Racks                                                                      */
 /* -------------------------------------------------------------------------- */
@@ -347,6 +379,17 @@ export const reorderDevices = adminAction(
 
     for (const [index, id] of input.ids.entries()) {
       await db.update(devices).set({ sortOrder: index }).where(eq(devices.id, id));
+    }
+
+    // The container was rearranged, not the hardware in it. Stamping every
+    // device would put the whole rack at the top of the network and software
+    // menus after a single drag and bury what was genuinely last edited, so
+    // the rack alone carries it. The loose bucket has no row to carry it.
+    if (first.rackId) {
+      await db
+        .update(racks)
+        .set({ updatedAt: new Date() })
+        .where(eq(racks.id, first.rackId));
     }
 
     touch();
@@ -971,6 +1014,7 @@ export const savePort = adminAction(
       await db.insert(ports).values({ ...values, id, index: existing?.n ?? 0 });
     }
 
+    await touchDevices([input.deviceId]);
     touch();
     return { id };
   },
@@ -980,7 +1024,10 @@ export const savePort = adminAction(
 export const deletePort = adminAction(
   z.object({ id: z.string() }),
   async (input) => {
+    // Read who it belonged to while the row is still there.
+    const owners = await devicesBehindPorts([input.id]);
     await db.delete(ports).where(eq(ports.id, input.id));
+    await touchDevices(owners);
     touch();
     return { id: input.id };
   },
@@ -1046,6 +1093,10 @@ export const saveCable = adminAction(
       await db.insert(cables).values({ ...values, id });
     }
 
+    // A cable is work on both ends of it.
+    await touchDevices(
+      await devicesBehindPorts([input.aPortId, input.bPortId]),
+    );
     touch();
     return { id };
   },
@@ -1055,7 +1106,18 @@ export const saveCable = adminAction(
 export const deleteCable = adminAction(
   z.object({ id: z.string() }),
   async (input) => {
+    // Both ends have to be resolved before the cable row is gone.
+    const row = await db
+      .select({ aPortId: cables.aPortId, bPortId: cables.bPortId })
+      .from(cables)
+      .where(eq(cables.id, input.id))
+      .get();
+    const owners = row
+      ? await devicesBehindPorts([row.aPortId, row.bPortId])
+      : [];
+
     await db.delete(cables).where(eq(cables.id, input.id));
+    await touchDevices(owners);
     touch();
     return { id: input.id };
   },

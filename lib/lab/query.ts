@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { asc } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -30,8 +31,14 @@ import type {
  * tree in memory rather than issuing nested queries per rack. It is a handful
  * of indexed scans against a local SQLite file — cheaper than the round trips
  * a lazier approach would need, and it gives every view the same object.
+ *
+ * Memoised per request, so a layout and the page inside it share one read
+ * rather than each paying for their own. That is what lets the admin sidebar
+ * derive its recents from the whole lab without costing the page anything.
+ * It is request-scoped only — nothing is cached between requests, so a write
+ * followed by `revalidatePath` still re-reads.
  */
-export async function loadLab(): Promise<Lab> {
+export const loadLab = cache(async (): Promise<Lab> => {
   const [
     settingsRow,
     zoneRows,
@@ -150,7 +157,7 @@ export async function loadLab(): Promise<Lab> {
       showInNav: p.showInNav,
     })),
   };
-}
+});
 
 function resolveEndpoint(
   portId: string,

@@ -89,8 +89,11 @@ test("something stood on top of the rack claims none of it", async ({
 }) => {
   await page.goto("/admin/racks/r-main");
 
-  // The lid is its own container, drawn above the frame.
-  await expect(page.getByText("Top of the main rack")).toBeVisible();
+  // The lid is its own container, drawn above the frame. Scoped to the page
+  // body because the sidebar lists recently edited racks by name too.
+  await expect(
+    page.getByRole("main").getByText("Top of the main rack"),
+  ).toBeVisible();
   await page.getByRole("button", { name: /Console monitor, on/ }).click();
   await expect(page.getByRole("heading", { name: "Console monitor" })).toBeVisible();
 

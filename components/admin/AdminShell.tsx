@@ -2,34 +2,24 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { logoutAction } from "@/lib/actions/auth";
 import { cn } from "@/lib/cn";
-import { Icon, type IconName } from "@/components/ui/Icon";
+import { Icon } from "@/components/ui/Icon";
 import { ThemeToggle } from "@/components/ThemeToggle";
-
-const NAV: { href: string; label: string; icon: IconName }[] = [
-  { href: "/admin", label: "Overview", icon: "grid" },
-  { href: "/admin/racks", label: "Racks", icon: "rack" },
-  { href: "/admin/network", label: "Network", icon: "network" },
-  { href: "/admin/software", label: "Software", icon: "layers" },
-  { href: "/admin/timeline", label: "Timeline", icon: "history" },
-  { href: "/admin/pages", label: "Write-ups", icon: "document" },
-  { href: "/admin/media", label: "Media", icon: "image" },
-  { href: "/admin/settings", label: "Settings", icon: "settings" },
-  { href: "/admin/security", label: "Security", icon: "lock" },
-];
+import type { NavRecents } from "@/lib/admin/navRecents";
+import { AdminNav } from "./AdminNav";
 
 export function AdminShell({
   username,
   siteTitle,
+  recents,
   children,
 }: {
   username: string;
   siteTitle: string;
+  recents: NavRecents;
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = React.useState(false);
 
   return (
@@ -63,31 +53,7 @@ export function AdminShell({
           </span>
         </div>
 
-        <nav className="p-2 flex flex-col gap-0.5" aria-label="Config tool">
-          {NAV.map((item) => {
-            const active =
-              item.href === "/admin"
-                ? pathname === "/admin"
-                : pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMenuOpen(false)}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex items-center gap-2.5 rounded-md px-2.5 h-9 text-xs transition-colors",
-                  active
-                    ? "bg-accent/12 text-accent font-medium"
-                    : "text-ink-secondary hover:text-ink hover:bg-surface-2",
-                )}
-              >
-                <Icon name={item.icon} size={14} />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        <AdminNav recents={recents} onNavigate={() => setMenuOpen(false)} />
 
         <div className="p-2 mt-auto border-t border-hairline flex flex-col gap-0.5">
           <Link

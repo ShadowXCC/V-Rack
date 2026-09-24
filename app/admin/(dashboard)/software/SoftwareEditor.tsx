@@ -5,7 +5,12 @@ import { useRouter } from "next/navigation";
 import { deleteWorkload, saveWorkload } from "@/lib/actions/lab";
 import { SOFTWARE_KINDS, type CatalogSoftware } from "@/lib/catalog/schema";
 import { deviceType } from "@/lib/specs/deviceTypes";
-import { flattenWorkloads, type LabDevice, type LabWorkload } from "@/lib/lab/types";
+import {
+  flattenWorkloads,
+  isRunnable,
+  type LabDevice,
+  type LabWorkload,
+} from "@/lib/lab/types";
 import { DevicePicker } from "@/components/admin/DevicePicker";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Toggle } from "@/components/ui/Field";
@@ -123,13 +128,7 @@ export function SoftwareEditor({
    * on. Anything that already has rows stays, though — hiding it would strand
    * data the public site still draws.
    */
-  const runnable = React.useMemo(
-    () =>
-      devices.filter(
-        (d) => deviceType(d.typeSlug).hasSoftware || d.workloads.length > 0,
-      ),
-    [devices],
-  );
+  const runnable = React.useMemo(() => devices.filter(isRunnable), [devices]);
 
   const [deviceId, setDeviceId] = React.useState<string | null>(
     // A `?device=` link can point at a shelf, and landing on one would show an
@@ -140,6 +139,27 @@ export function SoftwareEditor({
       runnable[0]?.id ??
       null,
   );
+
+  /**
+   * Follow `?device=` when it changes under us.
+   *
+   * The initialiser above only runs on mount, and arriving from the sidebar
+   * while already on this page is a client navigation — the server component
+   * re-renders but this one is never remounted, so without this the URL would
+   * say one device while the editor still showed another.
+   *
+   * Comparing against the previous value during render rather than syncing in
+   * an effect means this reacts to the prop actually changing, so it cannot
+   * clobber an in-page selection: `router.refresh()` after a save re-renders
+   * with the same string, which is no change at all.
+   */
+  const [urlDeviceId, setUrlDeviceId] = React.useState(initialDeviceId);
+  if (urlDeviceId !== initialDeviceId) {
+    setUrlDeviceId(initialDeviceId);
+    if (initialDeviceId && runnable.some((d) => d.id === initialDeviceId)) {
+      setDeviceId(initialDeviceId);
+    }
+  }
 
   const device = runnable.find((d) => d.id === deviceId) ?? null;
   const rackName = (id: string | null) =>
