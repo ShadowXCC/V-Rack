@@ -9,6 +9,12 @@ import {
   deviceType,
   type DeviceTypeDef,
 } from "@/lib/specs/deviceTypes";
+import {
+  isFiltering,
+  matchesDeviceType,
+  matchesModel,
+  paletteFilter,
+} from "@/lib/catalog/paletteFilter";
 import { cn } from "@/lib/cn";
 import { Icon, iconForDeviceType } from "@/components/ui/Icon";
 import { Input } from "@/components/ui/Field";
@@ -144,17 +150,29 @@ export function DevicePalette({
     );
   }
 
+  const filter = React.useMemo(() => paletteFilter(query), [query]);
+  const searching = isFiltering(filter);
+
   const results = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return models;
-    const terms = q.split(/\s+/);
-    return models.filter((model) => {
-      const haystack = [model.vendor, model.model, ...model.aliases, model.typeSlug]
-        .join(" ")
-        .toLowerCase();
-      return terms.every((term) => haystack.includes(term));
-    });
-  }, [models, query]);
+    if (!searching) return models;
+    return models.filter((model) => matchesModel(model, filter));
+  }, [models, filter, searching]);
+
+  /**
+   * Which generic types the search points at, or null when nothing is being
+   * searched. Null rather than an empty set, because "no search" and "a search
+   * that matched no type" want opposite things on screen.
+   */
+  const typeMatches = React.useMemo(() => {
+    if (!searching) return null;
+    return new Set(
+      Object.values(DEVICE_TYPES)
+        .filter((type) => matchesDeviceType(type, filter))
+        .map((type) => type.slug),
+    );
+  }, [filter, searching]);
+
+  const matchCount = typeMatches?.size ?? 0;
 
   const grouped = React.useMemo(() => {
     const map = new Map<DeviceTypeDef["group"], CatalogModel[]>();
@@ -217,7 +235,7 @@ export function DevicePalette({
                   results read best as one ranked list. Browsing without a
                   query is the case that needs the vendor folders: the compute
                   section alone runs to well over a hundred models. */}
-              {query.trim() ? (
+              {searching ? (
                 <ul className="flex flex-col gap-1">
                   {list.map((model) => (
                     <li key={model.slug}>{modelRow(model)}</li>
@@ -271,13 +289,19 @@ export function DevicePalette({
         {results.length === 0 && (
           <p className="text-xs text-ink-muted py-2">
             Nothing in the catalogue matches “{query}”. Add it as a generic
-            device below, or contribute the model to the project.
+            device {matchCount > 0 ? "highlighted below" : "below"}, or
+            contribute the model to the project.
           </p>
         )}
 
         <section className="border-t border-hairline pt-3">
           <h3 className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted mb-1.5">
             Without a catalogue entry
+            {matchCount > 0 && (
+              <span className="ml-1.5 text-accent whitespace-nowrap">
+                {matchCount} match{matchCount === 1 ? "" : "es"}
+              </span>
+            )}
           </h3>
           <p className="text-[10px] text-ink-muted mb-2 leading-relaxed">
             Start blank and fill in your own specifications.
@@ -290,6 +314,10 @@ export function DevicePalette({
               const blocked = type.consumesU
                 ? blocks?.(null, type.slug) ?? null
                 : null;
+              // Matched tiles are marked, never filtered or dimmed: this
+              // section is the fallback for everything the catalogue misses,
+              // so the other twenty-odd stay just as pickable.
+              const matched = typeMatches?.has(type.slug) ?? false;
               return (
                 <li key={type.slug}>
                   <button
@@ -301,9 +329,12 @@ export function DevicePalette({
                       onDragStart?.(null, type.slug, event)
                     }
                     className={cn(
-                      "w-full flex items-center gap-1.5 rounded border border-hairline px-1.5 py-1",
-                      "text-[11px] text-ink-secondary hover:border-accent/50 hover:text-ink transition-colors",
+                      "w-full flex items-center gap-1.5 rounded border px-1.5 py-1",
+                      "text-[11px] transition-colors",
                       "disabled:opacity-50 disabled:pointer-events-none",
+                      matched
+                        ? "border-accent/60 bg-accent/10 text-ink hover:border-accent hover:bg-accent/15"
+                        : "border-hairline text-ink-secondary hover:border-accent/50 hover:text-ink",
                       onDragStart && "cursor-grab active:cursor-grabbing",
                     )}
                   >
@@ -313,6 +344,9 @@ export function DevicePalette({
                       className="shrink-0"
                     />
                     <span className="truncate">{type.label}</span>
+                    {/* The tint is the whole signal otherwise, and a colour
+                        is not one for everybody. */}
+                    {matched && <span className="sr-only">, matches your search</span>}
                   </button>
                 </li>
               );
