@@ -17,6 +17,8 @@ const config = [
       // Where the e2e suite's own dev server builds, kept out of `.next` so a
       // production build cannot clear it mid-run.
       ".next-e2e/**",
+      // Same idea for a throwaway server used to check a change by hand.
+      ".next-verify/**",
       "node_modules/**",
       "data/**",
       "db/migrations/**",
