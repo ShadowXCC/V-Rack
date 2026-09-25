@@ -23,10 +23,15 @@ export async function generateMetadata({
 
 export default async function RackEditorPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ device?: string }>;
 }) {
   const { id } = await params;
+  // The racks index links straight to a device, the same way the network and
+  // software pages are linked to one.
+  const { device } = await searchParams;
   const lab = await loadLab();
 
   if (id === "new") {
@@ -49,6 +54,7 @@ export default async function RackEditorPage({
           devices={lab.looseDevices}
           models={catalogModels()}
           note="Hardware that is part of the lab but not in a rack or a location. Give it one, or leave it here. Drag a row to reorder it."
+          initialDeviceId={device ?? null}
         />
       </>
     );
@@ -70,6 +76,7 @@ export default async function RackEditorPage({
           topLocation={topLocation}
           models={catalogModels()}
           settings={<RackSettingsForm rack={rack} zones={lab.zones} />}
+          initialDeviceId={device ?? null}
         />
       ) : (
         <LocationEditor
@@ -82,6 +89,7 @@ export default async function RackEditorPage({
               : `${form.label} has no rack units, so what is here is a list rather than a set of positions. Drag a row to reorder it.`
           }
           settings={<RackSettingsForm rack={rack} zones={lab.zones} />}
+          initialDeviceId={device ?? null}
         />
       )}
     </>

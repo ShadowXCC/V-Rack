@@ -99,6 +99,8 @@ export interface RackEditorProps {
    * out of `app/`.
    */
   settings: React.ReactNode;
+  /** Select this device on arrival — `?device=` from the racks index. */
+  initialDeviceId?: string | null;
 }
 
 export function RackEditor({
@@ -106,11 +108,10 @@ export function RackEditor({
   topLocation,
   models,
   settings,
+  initialDeviceId = null,
 }: RackEditorProps) {
   const router = useRouter();
 
-  const [selectedId, setSelectedId] = React.useState<string | null>(null);
-  const [face, setFace] = React.useState<"front" | "rear">("front");
   // Kept beside `face` rather than folded into it, so everything that asks
   // which way the rack is turned still gets an answer while the settings are
   // open — and so leaving them comes back to the face you left.
@@ -151,6 +152,45 @@ export function RackEditor({
     () => (topLocation ? flatten(topLocation.devices) : []),
     [flatten, topLocation],
   );
+
+  // A linked device can be in the rack or on its lid, so both lists are
+  // searched. Declared here rather than with the other state because it needs
+  // them.
+  const linked = React.useCallback(
+    (id: string | null) =>
+      (id && [...devices, ...topDevices].find((d) => d.id === id)) || null,
+    [devices, topDevices],
+  );
+
+  const [selectedId, setSelectedId] = React.useState<string | null>(
+    () => linked(initialDeviceId)?.id ?? null,
+  );
+  // Selecting something mounted on the rear and then showing the front would
+  // put the inspector on a device the rack is not displaying. A device on both
+  // faces is visible either way, so the front is as good an answer as any.
+  const [face, setFace] = React.useState<"front" | "rear">(() =>
+    linked(initialDeviceId)?.face === "rear" ? "rear" : "front",
+  );
+
+  /**
+   * Follow `?device=` when it changes under us.
+   *
+   * The initialisers only run on mount, and arriving from the sidebar while
+   * already here is a client navigation, so this component is never remounted.
+   * Comparing against the previous value during render reacts to the prop
+   * actually changing, so `router.refresh()` after a save — same string, no
+   * change — cannot clobber an in-page selection.
+   */
+  const [urlDeviceId, setUrlDeviceId] = React.useState(initialDeviceId);
+  if (urlDeviceId !== initialDeviceId) {
+    setUrlDeviceId(initialDeviceId);
+    const target = linked(initialDeviceId);
+    if (target) {
+      setSelectedId(target.id);
+      setFace(target.face === "rear" ? "rear" : "front");
+      setOnSettings(false);
+    }
+  }
 
   const selected =
     devices.find((device) => device.id === selectedId) ??

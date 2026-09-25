@@ -69,6 +69,8 @@ export interface LocationEditorProps {
   settings?: React.ReactNode;
   /** A line about what this place is, sitting above its contents. */
   note?: React.ReactNode;
+  /** Select this device on arrival — `?device=` from the racks index. */
+  initialDeviceId?: string | null;
 }
 
 export function LocationEditor({
@@ -77,14 +79,9 @@ export function LocationEditor({
   models,
   settings,
   note,
+  initialDeviceId = null,
 }: LocationEditorProps) {
   const router = useRouter();
-
-  const [selectedId, setSelectedId] = React.useState<string | null>(null);
-  const [onSettings, setOnSettings] = React.useState(false);
-  const [pending, startTransition] = React.useTransition();
-  const [error, setError] = React.useState<string | null>(null);
-  const [addHostId, setAddHostId] = React.useState<string | null>(null);
 
   const devices = React.useMemo(() => {
     const flat: LabDevice[] = [];
@@ -97,6 +94,37 @@ export function LocationEditor({
     walk(roots);
     return flat;
   }, [roots]);
+
+  // Nothing is selected by default — the panel opens empty. A `?device=` link
+  // is the exception, and an id that is not here is ignored rather than
+  // leaving the panel pointed at nothing.
+  const [selectedId, setSelectedId] = React.useState<string | null>(
+    initialDeviceId && devices.some((d) => d.id === initialDeviceId)
+      ? initialDeviceId
+      : null,
+  );
+
+  /**
+   * Follow `?device=` when it changes under us.
+   *
+   * The initialiser only runs on mount, and arriving from the sidebar while
+   * already here is a client navigation, so this component is never remounted.
+   * Comparing against the previous value during render reacts to the prop
+   * actually changing, so `router.refresh()` after a save — same string, no
+   * change — cannot clobber an in-page selection.
+   */
+  const [urlDeviceId, setUrlDeviceId] = React.useState(initialDeviceId);
+  if (urlDeviceId !== initialDeviceId) {
+    setUrlDeviceId(initialDeviceId);
+    if (initialDeviceId && devices.some((d) => d.id === initialDeviceId)) {
+      setSelectedId(initialDeviceId);
+    }
+  }
+
+  const [onSettings, setOnSettings] = React.useState(false);
+  const [pending, startTransition] = React.useTransition();
+  const [error, setError] = React.useState<string | null>(null);
+  const [addHostId, setAddHostId] = React.useState<string | null>(null);
 
   const selected = devices.find((device) => device.id === selectedId) ?? null;
   const hosts = devices.filter((d) => canHostChildren(d.typeSlug));
