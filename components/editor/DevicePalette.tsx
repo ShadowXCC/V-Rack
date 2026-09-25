@@ -267,8 +267,14 @@ export function DevicePalette({
         />
 
         {/* The effect of a filter is otherwise entirely off-screen for anyone
-            not looking at the list. */}
-        <p role="status" className="sr-only">
+            not looking at the list.
+
+            `aria-live` without `role="status"`, which would be the usual
+            shorthand for it: each editor already has one status region for what
+            a drag is doing, and a second element answering to the same role
+            makes "the announcement" ambiguous to anything looking one up. The
+            announcement behaviour is identical either way. */}
+        <p aria-live="polite" className="sr-only">
           {results.length} catalogue{" "}
           {results.length === 1 ? "entry" : "entries"}, {allowedTypes.length}{" "}
           blank {allowedTypes.length === 1 ? "type" : "types"}
