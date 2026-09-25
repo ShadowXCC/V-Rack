@@ -7,7 +7,7 @@ import { SiteShell } from "@/components/SiteShell";
 import { Badge, EmptyState, SectionHeading } from "@/components/ui/Primitives";
 import { Icon } from "@/components/ui/Icon";
 import { loadLab } from "@/lib/lab/query";
-import { publicLab } from "@/lib/lab/serializePublic";
+import { publicContent, publicLab } from "@/lib/lab/serializePublic";
 import { diffLabs } from "@/lib/lab/diff";
 import { labContentSchema } from "@/lib/lab/labFile";
 import { excerpt } from "@/lib/markdown";
@@ -35,7 +35,9 @@ export default async function TimelinePage() {
     .all();
 
   // Each era is described against the one before it, so the page reads as a
-  // history rather than a pile of snapshots.
+  // history rather than a pile of snapshots. Both sides are masked first: the
+  // badges count devices and the diff names them, so a private one would show
+  // up here even though the floor and the era page both hide it.
   const entries = eras.map((era, i) => {
     const current = labContentSchema.safeParse(
       (era.payload as { lab?: unknown })?.lab ?? era.payload,
@@ -47,13 +49,17 @@ export default async function TimelinePage() {
         )
       : null;
 
+    if (!current.success) return { era, diff: null, deviceCount: 0 };
+
+    const shown = publicContent(current.data, lab.settings);
+
     return {
       era,
-      diff:
-        current.success
-          ? diffLabs(previous?.success ? previous.data : null, current.data)
-          : null,
-      deviceCount: current.success ? current.data.devices.length : 0,
+      diff: diffLabs(
+        previous?.success ? publicContent(previous.data, lab.settings) : null,
+        shown,
+      ),
+      deviceCount: shown.devices.length,
     };
   });
 

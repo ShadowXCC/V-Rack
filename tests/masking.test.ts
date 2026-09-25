@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { publicLab, sensitiveValues } from "@/lib/lab/serializePublic";
+import {
+  publicContent,
+  publicLab,
+  sensitiveValues,
+} from "@/lib/lab/serializePublic";
+import { diffLabs } from "@/lib/lab/diff";
 import { labFromContent } from "@/lib/lab/hydrate";
 import { LOOSE_LAST } from "@/lib/lab/floor";
 import {
@@ -8,7 +13,7 @@ import {
   type PublicPolicy,
 } from "@/lib/lab/policy";
 import { buildDemoLab } from "@/lib/demo/demoLab";
-import { labContentSchema } from "@/lib/lab/labFile";
+import { labContentSchema, type LabContent } from "@/lib/lab/labFile";
 import {
   flattenDevices,
   flattenWorkloads,
@@ -185,5 +190,85 @@ describe("public masking", () => {
     if (vps && vps.specs.kind === "cloud") {
       expect(vps.specs.monthlyCostCents).toBeUndefined();
     }
+  });
+});
+
+/**
+ * The timeline compares two stored snapshots, which are `LabContent` rather
+ * than a `Lab` — so it cannot call `publicLab` directly and once did not mask
+ * at all. These cover the round trip that fixed that, because the assertions
+ * above all pass with the leak in place.
+ */
+describe("timeline diff masking", () => {
+  const privately = (change: (d: LabContent["devices"][number]) => void) => {
+    const content = structuredClone(demo);
+    const target = content.devices.find((d) => d.id === "d-r730")!;
+    target.isPublic = false;
+    change(target);
+    return { content, target };
+  };
+
+  it("never names a private device in a diff", () => {
+    const before = privately(() => {}).content;
+    const { content: after, target } = privately((d) => {
+      d.hostname = "secret-host-01";
+      d.status = "retired";
+    });
+    const settings = settingsWith();
+
+    const masked = diffLabs(
+      publicContent(before, settings),
+      publicContent(after, settings),
+    );
+    expect(JSON.stringify(masked)).not.toContain(target.name);
+    expect(JSON.stringify(masked)).not.toContain("secret-host-01");
+
+    // Proof the assertion bites: the raw diff, which is what the page used to
+    // render, gives both away.
+    const raw = JSON.stringify(diffLabs(before, after));
+    expect(raw).toContain(target.name);
+    expect(raw).toContain("secret-host-01");
+  });
+
+  it("does not report a hostname change while hostnames are hidden", () => {
+    const before = structuredClone(demo);
+    const after = structuredClone(demo);
+    after.devices.find((d) => d.id === "d-r630")!.hostname = "renamed-02";
+
+    const settings = settingsWith({
+      publicPolicy: publicPolicySchema.parse({ hideHostnames: true }),
+    });
+
+    const masked = diffLabs(
+      publicContent(before, settings),
+      publicContent(after, settings),
+    );
+    // Both sides redact to the same empty value, so there is no row to print.
+    expect(JSON.stringify(masked)).not.toContain("renamed-02");
+    expect(diffLabs(before, after).summary.devicesChanged).toBeGreaterThan(0);
+  });
+
+  it("counts only the devices a visitor can see", () => {
+    const settings = settingsWith();
+    const { content } = privately(() => {});
+
+    expect(publicContent(content, settings).devices.length).toBe(
+      publicContent(demo, settings).devices.length - 1,
+    );
+  });
+
+  it("keeps a public change visible", () => {
+    const before = structuredClone(demo);
+    const after = structuredClone(demo);
+    after.devices.find((d) => d.id === "d-r630")!.name = "Renamed server";
+
+    const settings = settingsWith();
+    const masked = diffLabs(
+      publicContent(before, settings),
+      publicContent(after, settings),
+    );
+
+    expect(masked.summary.devicesChanged).toBe(1);
+    expect(JSON.stringify(masked)).toContain("Renamed server");
   });
 });

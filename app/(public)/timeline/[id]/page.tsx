@@ -13,7 +13,7 @@ import { diffLabs, type DeviceChange } from "@/lib/lab/diff";
 import { labFromContent } from "@/lib/lab/hydrate";
 import { labContentSchema } from "@/lib/lab/labFile";
 import { loadLab } from "@/lib/lab/query";
-import { publicLab } from "@/lib/lab/serializePublic";
+import { publicContent, publicLab } from "@/lib/lab/serializePublic";
 import { cn } from "@/lib/cn";
 
 /**
@@ -64,12 +64,21 @@ export default async function EraPage({
   const index = all.findIndex((entry) => entry.id === era.id);
   const previous = index > 0 ? all[index - 1] : null;
   const next = index >= 0 && index < all.length - 1 ? all[index + 1] : null;
-  const diff = diffLabs(previous ? contentOf(previous.payload) : null, content);
 
   const live = publicLab(await loadLab());
   // The era is rendered by the same floor component as the live lab; only the
   // data behind it differs.
   const eraLab = publicLab(labFromContent(content, live.settings));
+
+  // "What changed" is as public as the floor above it, so it is built from the
+  // masked lab rather than the raw snapshot. Diffing the payload directly would
+  // name a device the floor hides, and print a hostname the policy redacts.
+  // Today's policy governs the whole archive, which is what the hoster expects.
+  const previousContent = previous ? contentOf(previous.payload) : null;
+  const diff = diffLabs(
+    previousContent ? publicContent(previousContent, live.settings) : null,
+    publicContent(content, live.settings),
+  );
 
   return (
     <SiteShell

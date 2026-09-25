@@ -1,5 +1,7 @@
+import { labFromContent } from "./hydrate";
+import { serializeLab, type LabContent } from "./labFile";
 import type { PublicPolicy } from "./policy";
-import type { Lab, LabCable, LabDevice, LabRack, LabWorkload } from "./types";
+import type { Lab, LabCable, LabDevice, LabRack, LabSettings, LabWorkload } from "./types";
 
 /**
  * The one place that decides what an anonymous visitor may see.
@@ -64,6 +66,22 @@ export function publicLab(lab: Lab): Lab {
     cables,
     wanLinks,
   };
+}
+
+/**
+ * A stored snapshot, masked — for the timeline, which compares two of them.
+ *
+ * A snapshot is `LabContent`, not a `Lab`, so it cannot go through `publicLab`
+ * as it stands. Hydrating it and serialising it back is a round trip rather
+ * than a second masking rule, which keeps `publicLab` the only thing that
+ * decides what a visitor sees. `settings` comes from the live lab on purpose:
+ * today's policy governs the whole archive, so tightening it hides the past too.
+ */
+export function publicContent(
+  content: LabContent,
+  settings: LabSettings,
+): LabContent {
+  return serializeLab(publicLab(labFromContent(content, settings))).lab;
 }
 
 function maskRack(rack: LabRack, policy: PublicPolicy): LabRack {
