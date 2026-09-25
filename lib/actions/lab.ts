@@ -432,7 +432,7 @@ export const reorderDevices = adminAction(
     // ordered against the other's positions, which is nobody's intent and
     // would show up on the public page rather than here.
     const key = (row: (typeof rows)[number]) =>
-      `${row.rackId ?? ""} ${row.parentDeviceId ?? ""}`;
+      `${row.rackId ?? ""}\u0000${row.parentDeviceId ?? ""}`;
     const first = rows[0]!;
     if (rows.some((row) => key(row) !== key(first))) {
       throw new Error("Those devices are not all in the same place.");
