@@ -10,15 +10,24 @@ import {
   type DeviceTypeDef,
 } from "@/lib/specs/deviceTypes";
 import {
-  isFiltering,
+  allowsDeviceType,
+  applyChoice,
+  chosenFacets,
+  hasFacets,
+  isSearching,
   matchesDeviceType,
   matchesModel,
+  openFacets,
   paletteFilter,
+  removeChoice,
+  type FacetChoices,
 } from "@/lib/catalog/paletteFilter";
+import type { FacetId } from "@/lib/catalog/facets";
 import { cn } from "@/lib/cn";
 import { Icon, iconForDeviceType } from "@/components/ui/Icon";
 import { Input } from "@/components/ui/Field";
 import { Badge } from "@/components/ui/Primitives";
+import { PaletteFilters } from "./PaletteFilters";
 
 /**
  * The catalogue palette.
@@ -27,6 +36,13 @@ import { Badge } from "@/components/ui/Primitives";
  * "USW-Pro" rather than the full product name. Picking a catalogue entry
  * prefills the U height, power figures, ports and specs; the generic types at
  * the bottom exist for everything the catalogue does not know yet.
+ *
+ * Two hundred models in, a name is no longer enough to go on: you cannot type
+ * your way to "a 1U managed switch with 10G uplinks" without already knowing
+ * what it is called. So under the box is a drill-down — category, then device
+ * type, then whatever the models still on screen actually differ by. Which
+ * questions those are is worked out in `paletteFilter.ts` from the candidates
+ * themselves, so nothing here holds an opinion about what a switch has.
  *
  * An entry can be picked two ways, and both matter. Dragging it onto the rack
  * is the direct one. Clicking it fills whatever the rack has armed — which is
@@ -80,6 +96,7 @@ export function DevicePalette({
   focusToken,
 }: DevicePaletteProps) {
   const [query, setQuery] = React.useState("");
+  const [choices, setChoices] = React.useState<FacetChoices>({});
   const [openVendors, setOpenVendors] = React.useState<Set<string>>(new Set());
   const searchRef = React.useRef<HTMLInputElement>(null);
 
@@ -150,13 +167,26 @@ export function DevicePalette({
     );
   }
 
-  const filter = React.useMemo(() => paletteFilter(query), [query]);
-  const searching = isFiltering(filter);
+  const filter = React.useMemo(() => paletteFilter(query, choices), [query, choices]);
+  const searching = isSearching(filter);
+  const faceted = hasFacets(filter);
 
   const results = React.useMemo(() => {
-    if (!searching) return models;
+    if (!searching && !faceted) return models;
     return models.filter((model) => matchesModel(model, filter));
-  }, [models, filter, searching]);
+  }, [models, filter, searching, faceted]);
+
+  /** The questions worth asking of what is left, and the answers so far. */
+  const facets = React.useMemo(() => openFacets(results, filter), [results, filter]);
+  const chips = React.useMemo(() => chosenFacets(filter), [filter]);
+
+  function handleChoose(id: FacetId, value: string) {
+    setChoices((current) => applyChoice(models, current, id, value));
+  }
+
+  function handleRemove(id: FacetId) {
+    setChoices((current) => removeChoice(models, current, id));
+  }
 
   /**
    * Which generic types the search points at, or null when nothing is being
@@ -172,7 +202,17 @@ export function DevicePalette({
     );
   }, [filter, searching]);
 
-  const matchCount = typeMatches?.size ?? 0;
+  /** The blank-start types the facets still offer. See `allowsDeviceType`. */
+  const allowedTypes = React.useMemo(
+    () => Object.values(DEVICE_TYPES).filter((type) => allowsDeviceType(type, filter)),
+    [filter],
+  );
+
+  // Counted over the tiles actually on screen, so the number never refers to
+  // something a facet has withdrawn.
+  const matchCount = typeMatches
+    ? allowedTypes.filter((type) => typeMatches.has(type.slug)).length
+    : 0;
 
   const grouped = React.useMemo(() => {
     const map = new Map<DeviceTypeDef["group"], CatalogModel[]>();
@@ -214,6 +254,26 @@ export function DevicePalette({
             aria-label="Search the hardware catalogue"
           />
         </div>
+
+        {/* Outside the scroll container, with the search box, so answering a
+            facet never scrolls the control you are using out of view. */}
+        <PaletteFilters
+          open={facets}
+          chosen={chips}
+          onChoose={handleChoose}
+          onRemove={handleRemove}
+          onClear={() => setChoices({})}
+          fallbackFocusRef={searchRef}
+        />
+
+        {/* The effect of a filter is otherwise entirely off-screen for anyone
+            not looking at the list. */}
+        <p role="status" className="sr-only">
+          {results.length} catalogue{" "}
+          {results.length === 1 ? "entry" : "entries"}, {allowedTypes.length}{" "}
+          blank {allowedTypes.length === 1 ? "type" : "types"}
+        </p>
+
         {targetLabel && (
           <p className="text-[10px] text-ink-muted mt-1.5">
             Adding to {targetLabel}
@@ -234,8 +294,13 @@ export function DevicePalette({
               {/* A search already spans vendor, model and alias, so its
                   results read best as one ranked list. Browsing without a
                   query is the case that needs the vendor folders: the compute
-                  section alone runs to well over a hundred models. */}
-              {searching ? (
+                  section alone runs to well over a hundred models.
+
+                  Folders are about volume, though, not about filtering. Once
+                  what is left is a handful, a folder is one more click between
+                  you and the only five things that survived — so a short list
+                  flattens whatever made it short. */}
+              {searching || list.length <= 8 ? (
                 <ul className="flex flex-col gap-1">
                   {list.map((model) => (
                     <li key={model.slug}>{modelRow(model)}</li>
@@ -286,11 +351,24 @@ export function DevicePalette({
           );
         })}
 
+        {/* Three cases, because the old sentence named the query and there may
+            not be one — an empty list can now be the filters' doing. */}
         {results.length === 0 && (
           <p className="text-xs text-ink-muted py-2">
-            Nothing in the catalogue matches “{query}”. Add it as a generic
-            device {matchCount > 0 ? "highlighted below" : "below"}, or
-            contribute the model to the project.
+            {searching && faceted ? (
+              <>Nothing matches “{query}” with these filters.</>
+            ) : faceted ? (
+              <>
+                No catalogue entries match these filters. Start blank below, or
+                clear a filter.
+              </>
+            ) : (
+              <>
+                Nothing in the catalogue matches “{query}”. Add it as a generic
+                device {matchCount > 0 ? "highlighted below" : "below"}, or
+                contribute the model to the project.
+              </>
+            )}
           </p>
         )}
 
@@ -306,17 +384,28 @@ export function DevicePalette({
           <p className="text-[10px] text-ink-muted mb-2 leading-relaxed">
             Start blank and fill in your own specifications.
           </p>
+          {allowedTypes.length === 0 && (
+            <p className="text-[10px] text-ink-muted py-1">
+              No blank type matches these filters.
+            </p>
+          )}
           <ul className="grid grid-cols-2 gap-1">
-            {Object.values(DEVICE_TYPES).map((type) => {
+            {allowedTypes.map((type) => {
               // A generic device arrives at its type's default height, which is
               // what has to fit — the inspector can resize it afterwards.
               // Nothing that never claims a unit can be refused by one.
               const blocked = type.consumesU
                 ? blocks?.(null, type.slug) ?? null
                 : null;
-              // Matched tiles are marked, never filtered or dimmed: this
-              // section is the fallback for everything the catalogue misses,
-              // so the other twenty-odd stay just as pickable.
+              // A query marks a tile and hides none of them: it is a guess at a
+              // name, and this section is the fallback for everything the
+              // catalogue misses, so the other twenty-odd stay just as
+              // pickable. A facet is the opposite kind of statement — it says
+              // what you want — so Category and Device type do withdraw the
+              // tiles they rule out, upstream in `allowsDeviceType`. The rest
+              // describe a product rather than a type, and a blank start is not
+              // a product: it has no vendor, its width comes from the rack, and
+              // its height is whatever the inspector sets next.
               const matched = typeMatches?.has(type.slug) ?? false;
               return (
                 <li key={type.slug}>
