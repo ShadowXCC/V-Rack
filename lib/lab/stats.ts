@@ -64,6 +64,11 @@ export interface LabStats {
 
   wanDownMbps: number;
   wanUpMbps: number;
+  /**
+   * What the connections cost each month, in cents. Null when none is priced —
+   * which includes a visitor's view whenever costs are hidden.
+   */
+  wanMonthlyCents: number | null;
 
   /** Sum of recorded purchase prices, in cents. Null when nothing is priced. */
   investedCents: number | null;
@@ -216,6 +221,11 @@ export function computeStats(lab: Lab): LabStats {
 
     wanDownMbps: lab.wanLinks.reduce((s, w) => s + (w.downMbps ?? 0), 0),
     wanUpMbps: lab.wanLinks.reduce((s, w) => s + (w.upMbps ?? 0), 0),
+    wanMonthlyCents: lab.wanLinks.reduce<number | null>(
+      (total, w) =>
+        w.monthlyCostCents == null ? total : (total ?? 0) + w.monthlyCostCents,
+      null,
+    ),
 
     investedCents,
   };

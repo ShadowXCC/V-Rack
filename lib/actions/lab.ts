@@ -1,10 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { cables, devices, ports, racks, workloads } from "@/db/schema";
+import { cables, devices, ports, racks, wanLinks, workloads } from "@/db/schema";
 import { adminAction } from "@/lib/auth/guard";
 import { catalogModel, expandPorts } from "@/lib/catalog";
 import { newId } from "@/lib/id";
@@ -12,6 +12,7 @@ import { LOOSE_BLOCK_ID } from "@/lib/lab/floor";
 import { updateSettings } from "@/lib/settings";
 import { wouldCycle } from "@/lib/lab/workloadCycle";
 import { deviceSpecsSchema, emptySpecs } from "@/lib/specs/schemas";
+import { CABLE_MEDIA } from "@/lib/specs/common";
 import {
   asWidthFraction,
   DEVICE_TYPE_SLUGS,
@@ -1380,4 +1381,125 @@ export const setDeviceParent = adminAction(
     return { id: input.id };
   },
   { name: "device.reparent", targetType: "device", targetId: (i) => i.id },
+);
+
+/* -------------------------------------------------------------------------- */
+/* Internet connections                                                       */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The lab's WAN links.
+ *
+ * Not device-scoped like a port or a cable: a link belongs to the lab, and the
+ * handoff port only says where it lands. The topology view, the stats page and
+ * the detail panel have all drawn these from the start; until now the only way
+ * to get one was to import a file or seed the demo.
+ */
+const wanLinkInput = z.object({
+  id: z.string().optional(),
+  name: z.string().trim().min(1, "Give the connection a name.").max(80),
+  provider: z.string().trim().max(80).default(""),
+  medium: z.enum(CABLE_MEDIA),
+  downMbps: z.number().int().positive().max(1_600_000).nullable().optional(),
+  upMbps: z.number().int().positive().max(1_600_000).nullable().optional(),
+  staticIp: z.boolean().default(false),
+  monthlyCostCents: z
+    .number()
+    .int()
+    .nonnegative()
+    .max(100_000_000)
+    .nullable()
+    .optional(),
+  handoffPortId: z.string().nullable().optional(),
+  notes: z.string().trim().max(2000).default(""),
+  isPublic: z.boolean().default(true),
+});
+
+export const saveWanLink = adminAction(wanLinkInput, async (input) => {
+  // A port takes one thing. A handoff sharing a port with a cable would make
+  // the free-port count and the topology view disagree with each other.
+  if (input.handoffPortId) {
+    const port = await db
+      .select({ id: ports.id })
+      .from(ports)
+      .where(eq(ports.id, input.handoffPortId))
+      .get();
+    if (!port) throw new Error("That handoff port no longer exists.");
+
+    const taken = await db
+      .select({ id: wanLinks.id })
+      .from(wanLinks)
+      .where(eq(wanLinks.handoffPortId, input.handoffPortId))
+      .all();
+    if (taken.some((row) => row.id !== input.id)) {
+      throw new Error("Another connection already hands off to that port.");
+    }
+  }
+
+  const id = input.id ?? newId();
+  const values = {
+    name: input.name,
+    provider: input.provider,
+    medium: input.medium,
+    downMbps: input.downMbps ?? null,
+    upMbps: input.upMbps ?? null,
+    staticIp: input.staticIp,
+    monthlyCostCents: input.monthlyCostCents ?? null,
+    handoffPortId: input.handoffPortId ?? null,
+    notes: input.notes,
+    isPublic: input.isPublic,
+    updatedAt: new Date(),
+  };
+
+  if (input.id) {
+    await db.update(wanLinks).set(values).where(eq(wanLinks.id, input.id));
+  } else {
+    const last = await db
+      .select({ sortOrder: wanLinks.sortOrder })
+      .from(wanLinks)
+      .orderBy(desc(wanLinks.sortOrder))
+      .limit(1)
+      .get();
+    await db
+      .insert(wanLinks)
+      .values({ ...values, id, sortOrder: (last?.sortOrder ?? -1) + 1 });
+  }
+
+  touch();
+  touch("/topology");
+  touch("/stats");
+  return { id };
+}, {
+  name: "wan.save",
+  targetType: "wanLink",
+  targetId: (_i, out) => out.id,
+  summary: (i) => `Recorded "${i.name}"`,
+});
+
+export const deleteWanLink = adminAction(
+  z.object({ id: z.string() }),
+  async (input) => {
+    await db.delete(wanLinks).where(eq(wanLinks.id, input.id));
+    touch();
+    touch("/topology");
+    touch("/stats");
+    return { id: input.id };
+  },
+  { name: "wan.delete", targetType: "wanLink", targetId: (i) => i.id },
+);
+
+export const reorderWanLinks = adminAction(
+  z.object({ ids: z.array(z.string()).min(1).max(100) }),
+  async (input) => {
+    for (const [index, id] of input.ids.entries()) {
+      await db
+        .update(wanLinks)
+        .set({ sortOrder: index })
+        .where(eq(wanLinks.id, id));
+    }
+    touch();
+    touch("/topology");
+    return { count: input.ids.length };
+  },
+  { name: "wan.reorder" },
 );

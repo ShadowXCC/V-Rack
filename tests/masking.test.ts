@@ -5,6 +5,7 @@ import {
   sensitiveValues,
 } from "@/lib/lab/serializePublic";
 import { diffLabs } from "@/lib/lab/diff";
+import { computeStats } from "@/lib/lab/stats";
 import { labFromContent } from "@/lib/lab/hydrate";
 import { LOOSE_LAST } from "@/lib/lab/floor";
 import {
@@ -270,5 +271,56 @@ describe("timeline diff masking", () => {
 
     expect(masked.summary.devicesChanged).toBe(1);
     expect(JSON.stringify(masked)).toContain("Renamed server");
+  });
+});
+
+/**
+ * The internet connections, which can now be authored rather than only imported.
+ *
+ * Their speeds are public; the provider and the monthly bill follow the policy,
+ * and the stats roll-up has to respect that too — a total is a leak if the
+ * figures behind it are hidden.
+ */
+describe("wan links", () => {
+  const raw = labFromContent(demo, settingsWith());
+
+  it("totals the monthly cost for the hoster", () => {
+    // Masking off, which is what the config tool sees.
+    const stats = computeStats(raw);
+    expect(stats.wanMonthlyCents).toBe(6000);
+  });
+
+  it("withholds the total from a visitor while costs are hidden", () => {
+    const stats = computeStats(publicLab(raw));
+    expect(stats.wanMonthlyCents).toBeNull();
+  });
+
+  it("gives the total back once costs are shown", () => {
+    const shown = labFromContent(
+      demo,
+      settingsWith({
+        publicPolicy: publicPolicySchema.parse({ hideCosts: false }),
+      }),
+    );
+    expect(computeStats(publicLab(shown)).wanMonthlyCents).toBe(6000);
+  });
+
+  it("still reports the speeds, which are not secret", () => {
+    const stats = computeStats(publicLab(raw));
+    expect(stats.wanDownMbps).toBeGreaterThan(0);
+  });
+
+  it("redacts the provider by default but keeps the link", () => {
+    const masked = publicLab(
+      labFromContent(
+        demo,
+        settingsWith({
+          publicPolicy: publicPolicySchema.parse({ hideWanProvider: true }),
+        }),
+      ),
+    );
+    expect(masked.wanLinks).toHaveLength(1);
+    expect(masked.wanLinks[0]!.provider).toBe("");
+    expect(masked.wanLinks[0]!.name).toBe("Fibre");
   });
 });

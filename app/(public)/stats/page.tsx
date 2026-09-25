@@ -223,6 +223,15 @@ export default async function StatsPage() {
                     {formatSpeed(stats.wanDownMbps)} down ·{" "}
                     {formatSpeed(stats.wanUpMbps)} up
                   </span>
+                  {stats.wanMonthlyCents != null && (
+                    <>
+                      {" · "}
+                      <span className="font-mono text-ink">
+                        {money.format(stats.wanMonthlyCents / 100)}
+                      </span>{" "}
+                      a month
+                    </>
+                  )}
                 </p>
               )}
               {stats.cableCount > 0 && (
