@@ -12,7 +12,10 @@ import {
   inside,
   swallowNextClick,
 } from "./pointerDrag";
-import { isSameSlot, slotIndexAt, type TileRect } from "./slotIndex";
+import { isSameSlot, slotIndexAt } from "./slotIndex";
+import { caretFor, measureTiles, type SlotCaret } from "./tiles";
+
+export type { SlotCaret } from "./tiles";
 
 /**
  * Drag-and-drop for a surface: a desk, a shelf, the top of a rack.
@@ -26,6 +29,10 @@ import { isSameSlot, slotIndexAt, type TileRect } from "./slotIndex";
  * do share — when a press becomes a drag, and what happens to the click
  * afterwards — lives in `pointerDrag.ts` and is imported by both.
  *
+ * `useListDrag` is the third of them, for arranging the floor itself. It took
+ * the measuring and the insertion bar with it into `tiles.ts`, which is the
+ * one part of this file that was never about devices.
+ *
  * The other difference is where the answer comes from. A rack unit is
  * computed; a surface tile's position is whatever `flex-wrap` decided, so it
  * has to be measured. `slotIndex.ts` holds the decision that measurement
@@ -37,14 +44,6 @@ export type SurfaceDropTarget =
   /** A gap in the sequence, from 0 (before the first) to the number of tiles. */
   | { kind: "slot"; index: number }
   | { kind: "host"; deviceId: string };
-
-/** The insertion bar, in client coordinates. */
-export interface SlotCaret {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
 
 export interface SurfaceDragState {
   subject: DragSubject;
@@ -91,9 +90,6 @@ export interface UseSurfaceDragResult {
  */
 const HOST_BAND = 0.5;
 
-/** How thick the insertion bar is drawn. */
-const CARET_PX = 2;
-
 export function useSurfaceDrag({
   roots,
   devices,
@@ -113,94 +109,10 @@ export function useSurfaceDrag({
   /* Measuring                                                               */
   /* ----------------------------------------------------------------------- */
 
-  /**
-   * The tiles' boxes, read fresh.
-   *
-   * Deliberately not cached for the length of a gesture. The panel scrolls,
-   * the surface re-wraps when the window changes, and typing in the palette
-   * search reflows the column the surface sits in — any of which would leave a
-   * cached measurement describing a layout that is no longer on screen. A
-   * handful of `getBoundingClientRect` calls per move is the same trade
-   * `useRackDrag.resolve` already makes.
-   *
-   * Matched on `data-tile-id` rather than on being a child of the container,
-   * so a badge or a chip inside a tile can never be mistaken for one — and so
-   * the indented list, where a carried device is a sibling of its host in the
-   * DOM, gets only its roots without having to be restructured.
-   */
-  const measure = React.useCallback((): { id: string; rect: TileRect }[] => {
-    const container = surfaceRef.current;
-    if (!container) return [];
-    return [...container.querySelectorAll<HTMLElement>("[data-tile-id]")].map(
-      (element) => {
-        const box = element.getBoundingClientRect();
-        return {
-          id: element.dataset.tileId!,
-          rect: {
-            left: box.left,
-            right: box.right,
-            top: box.top,
-            bottom: box.bottom,
-          },
-        };
-      },
-    );
-  }, [surfaceRef]);
-
-  /**
-   * Where the insertion bar goes for a gap.
-   *
-   * Drawn from the same boxes the index was decided from, so the bar cannot
-   * promise a position the drop does not commit. It is absolutely positioned
-   * over the surface rather than inserted into the flow: a real element in the
-   * gap would change the layout, which changes the boxes, which the next
-   * pointermove measures — and a caret that moves the tiles it is measuring
-   * oscillates.
-   */
-  const caretFor = React.useCallback(
-    (tiles: { rect: TileRect }[], index: number): SlotCaret | null => {
-      if (tiles.length === 0) return null;
-
-      const before = tiles[index - 1]?.rect;
-      const after = tiles[index]?.rect;
-
-      // A stack of rows that each hold one tile is the indented list, where
-      // the gap between two things is above and below rather than left and
-      // right — so the bar lies down. Read off the measurements rather than
-      // passed in, because it is the layout that decides, not the caller.
-      if (isColumn(tiles)) {
-        const width = (after ?? before!).right - (after ?? before!).left;
-        const left = (after ?? before!).left;
-        const y = after
-          ? before
-            ? (before.bottom + after.top) / 2
-            : after.top - CARET_PX
-          : before!.bottom;
-        return { left, top: y - CARET_PX / 2, width, height: CARET_PX };
-      }
-
-      // A vertical bar in the gap, unless the neighbours are on different rows
-      // — at the end of a row the bar belongs after the last tile rather than
-      // before the first of the next one.
-      if (after && (!before || sameRow(before, after))) {
-        const left = before ? (before.right + after.left) / 2 : after.left - CARET_PX;
-        return {
-          left: left - CARET_PX / 2,
-          top: after.top,
-          width: CARET_PX,
-          height: after.bottom - after.top,
-        };
-      }
-
-      const last = before ?? tiles[tiles.length - 1]!.rect;
-      return {
-        left: last.right,
-        top: last.top,
-        width: CARET_PX,
-        height: last.bottom - last.top,
-      };
-    },
-    [],
+  /** Shared with `useListDrag`; see `tiles.ts` for why it re-measures. */
+  const measure = React.useCallback(
+    () => measureTiles(surfaceRef.current),
+    [surfaceRef],
   );
 
   /* ----------------------------------------------------------------------- */
@@ -273,7 +185,7 @@ export function useSurfaceDrag({
         caret: caretFor(tiles, index),
       };
     },
-    [surfaceRef, measure, caretFor, roots, devices],
+    [surfaceRef, measure, roots, devices],
   );
 
   /* ----------------------------------------------------------------------- */
@@ -484,7 +396,7 @@ export function useSurfaceDrag({
         setAnnouncement("Move cancelled.");
       }
     },
-    [disabled, drag, ids, measure, caretFor, isNoop, onDrop, cancel],
+    [disabled, drag, ids, measure, isNoop, onDrop, cancel],
   );
 
   return { drag, beginDrag, keyHandler, announcement, cancel };
@@ -496,17 +408,6 @@ export function useSurfaceDrag({
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
-}
-
-function sameRow(a: TileRect, b: TileRect): boolean {
-  return Math.abs(a.bottom - b.bottom) <= 2;
-}
-
-/** Whether every row holds exactly one tile, which is what a list looks like. */
-function isColumn(tiles: { rect: TileRect }[]): boolean {
-  return tiles.every(
-    (tile, i) => i === 0 || !sameRow(tile.rect, tiles[i - 1]!.rect),
-  );
 }
 
 /** A gap index said the way a person counts: 1-based, after the move. */

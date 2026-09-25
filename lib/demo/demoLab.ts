@@ -1,6 +1,7 @@
 import { catalogModel, expandPorts } from "@/lib/catalog";
 import { deviceType, hostingOf } from "@/lib/specs/deviceTypes";
 import type { MountWidth } from "@/lib/specs/mountWidth";
+import { LOOSE_LAST } from "@/lib/lab/floor";
 import { DEFAULT_PUBLIC_POLICY } from "@/lib/lab/policy";
 import type { LabFile } from "@/lib/lab/labFile";
 import { LAB_FILE_VERSION } from "@/lib/lab/labFile";
@@ -1064,6 +1065,7 @@ export function buildDemoLab(): LabFile {
       publicPolicy: DEFAULT_PUBLIC_POLICY,
       energyCostPerKwh: 0.15,
       currency: "USD",
+      looseSortOrder: LOOSE_LAST,
     },
   };
 }

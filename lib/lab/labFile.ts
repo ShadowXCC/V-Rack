@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { deviceSpecsSchema } from "@/lib/specs/schemas";
 import { MOUNT_WIDTHS, asMountWidth } from "@/lib/specs/mountWidth";
+import { LOOSE_LAST } from "./floor";
 import { publicPolicySchema } from "./policy";
 import type { Lab } from "./types";
 import { flattenDevices, flattenWorkloads } from "./types";
@@ -207,6 +208,7 @@ export const labSettingsSchema = z.object({
   publicPolicy: publicPolicySchema,
   energyCostPerKwh: z.number().default(0.15),
   currency: z.string().default("USD"),
+  looseSortOrder: z.number().int().default(LOOSE_LAST),
 });
 
 export const labFileSchema = z.object({

@@ -8,6 +8,8 @@ import { cables, devices, ports, racks, workloads } from "@/db/schema";
 import { adminAction } from "@/lib/auth/guard";
 import { catalogModel, expandPorts } from "@/lib/catalog";
 import { newId } from "@/lib/id";
+import { LOOSE_BLOCK_ID } from "@/lib/lab/floor";
+import { updateSettings } from "@/lib/settings";
 import { wouldCycle } from "@/lib/lab/workloadCycle";
 import { deviceSpecsSchema, emptySpecs } from "@/lib/specs/schemas";
 import {
@@ -238,13 +240,20 @@ export const saveRack = adminAction(
 
       await db.update(racks).set(values).where(eq(racks.id, input.id));
     } else {
-      const count = await db
-        .select({ n: sql<number>`count(*)` })
+      // The end of the floor, which is the only position that does not push
+      // something else out of the way.
+      //
+      // Asked as max + 1 rather than as a count: a count is only the end while
+      // nothing has ever been deleted, and after one deletion it names a
+      // position some rack already holds. The tie then falls back to whatever
+      // order SQLite scanned in, which undoes an arrangement someone chose.
+      const last = await db
+        .select({ max: sql<number | null>`max(${racks.sortOrder})` })
         .from(racks)
         .get();
       await db
         .insert(racks)
-        .values({ ...values, id, sortOrder: count?.n ?? 0 });
+        .values({ ...values, id, sortOrder: (last?.max ?? -1) + 1 });
     }
 
     touch();
@@ -269,16 +278,68 @@ export const deleteRack = adminAction(
   { name: "rack.delete", targetType: "rack", targetId: (i) => i.id },
 );
 
+/**
+ * Rearranges the floor.
+ *
+ * The whole sequence is sent in its new order rather than a single move, so the
+ * result is always a clean 0..n-1 and running it twice is the same as running
+ * it once — the same contract `reorderDevices` keeps, and for the same reason.
+ *
+ * `LOOSE_BLOCK_ID` may appear once among the ids. The devices in no container
+ * are drawn on the floor as a group like any other, but they have no row to
+ * carry a position, so the index it lands on is written to the settings
+ * singleton instead. Everything else is a rack.
+ *
+ * `lib/lab/diff.ts` does not track `sortOrder`, so this writes no history noise.
+ */
 export const reorderRacks = adminAction(
   z.object({ ids: z.array(z.string()).max(200) }),
   async (input) => {
-    for (const [index, id] of input.ids.entries()) {
-      await db.update(racks).set({ sortOrder: index }).where(eq(racks.id, id));
+    const rackIds = input.ids.filter((id) => id !== LOOSE_BLOCK_ID);
+
+    // One marker at most. Two would each claim a different position for one
+    // group, and the last write would silently win.
+    if (input.ids.length - rackIds.length > 1) {
+      throw new Error("The loose group can only be in one place.");
     }
+    if (new Set(rackIds).size !== rackIds.length) {
+      throw new Error("That sequence lists the same rack twice.");
+    }
+
+    const rows = rackIds.length
+      ? await db
+          .select({ id: racks.id, sitsOnRackId: racks.sitsOnRackId })
+          .from(racks)
+          .where(inArray(racks.id, rackIds))
+          .all()
+      : [];
+
+    if (rows.length !== rackIds.length) {
+      throw new Error("Some of those racks no longer exist.");
+    }
+
+    // A lid is drawn as a band on the rack it belongs to rather than as a box
+    // of its own, so it has no position on the floor to give it. Letting one
+    // through would write a number nothing ever reads.
+    if (rows.some((row) => row.sitsOnRackId != null)) {
+      throw new Error("A rack top sits wherever its rack does.");
+    }
+
+    for (const [index, id] of input.ids.entries()) {
+      if (id === LOOSE_BLOCK_ID) {
+        await updateSettings({ looseSortOrder: index });
+      } else {
+        await db.update(racks).set({ sortOrder: index }).where(eq(racks.id, id));
+      }
+    }
+
     touch();
     return { count: input.ids.length };
   },
-  { name: "rack.reorder" },
+  {
+    name: "rack.reorder",
+    summary: (_i, out) => `Rearranged ${out.count} places on the floor`,
+  },
 );
 
 /* -------------------------------------------------------------------------- */
@@ -909,6 +970,17 @@ export const moveDevice = adminAction(
       });
     }
 
+    // A device arriving somewhere new has to be given a place in it, or it
+    // keeps the number it held in the container it came from — which is some
+    // other device's position, and decides where it lands among things it has
+    // never stood beside. Only asked when it actually moved: a drag within one
+    // rack changes the unit, not the order.
+    const moved =
+      device.rackId !== input.rackId || device.parentDeviceId !== parentDeviceId;
+    const sortOrder = moved
+      ? await nextSortOrder(input.rackId, parentDeviceId)
+      : device.sortOrder;
+
     await db
       .update(devices)
       .set({
@@ -918,6 +990,7 @@ export const moveDevice = adminAction(
         face,
         mountStyle: input.uStart != null ? "rackmount" : device.mountStyle,
         parentDeviceId,
+        sortOrder,
         updatedAt: new Date(),
       })
       .where(eq(devices.id, input.id));

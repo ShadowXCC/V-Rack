@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { publicLab, sensitiveValues } from "@/lib/lab/serializePublic";
 import { labFromContent } from "@/lib/lab/hydrate";
+import { LOOSE_LAST } from "@/lib/lab/floor";
 import {
   DEFAULT_PUBLIC_POLICY,
   publicPolicySchema,
@@ -29,6 +30,7 @@ function settingsWith(overrides: Partial<LabSettings> = {}): LabSettings {
     publicPolicy: DEFAULT_PUBLIC_POLICY,
     energyCostPerKwh: 0.15,
     currency: "USD",
+    looseSortOrder: LOOSE_LAST,
     setupComplete: true,
     demoSeeded: false,
     ...overrides,

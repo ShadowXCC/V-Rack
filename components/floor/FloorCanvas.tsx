@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { floorBlocks } from "@/lib/lab/floor";
 import type { Lab, LabDevice, LabRack } from "@/lib/lab/types";
 import { flattenDevices } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
@@ -60,6 +61,10 @@ export function FloorCanvas({
 
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const contentRef = React.useRef<HTMLDivElement>(null);
+
+  // Everything standing on the floor, left to right — racks, locations, the
+  // cloud and the loose group, in the one order the config tool arranges.
+  const blocks = React.useMemo(() => floorBlocks(lab), [lab]);
 
   const devices = React.useMemo(() => flattenDevices(lab), [lab]);
   const deviceIndex = React.useMemo(
@@ -181,16 +186,29 @@ export function FloorCanvas({
   /* Kiosk tour                                                              */
   /* ----------------------------------------------------------------------- */
 
+  // Walked in the order the floor is drawn in, so the tour moves along the
+  // room rather than through whatever order the racks were created in. A rack's
+  // lid is toured with the rack it sits on, which is where it is drawn.
   const tourStops = React.useMemo(() => {
     const stops: Selection[] = [];
-    for (const rack of lab.racks) {
-      stops.push({ kind: "rack", id: rack.id });
-      for (const device of rack.devices) {
+    for (const block of blocks) {
+      if (block.kind === "loose") {
+        for (const device of block.devices) {
+          stops.push({ kind: "device", id: device.id });
+        }
+        continue;
+      }
+      stops.push({ kind: "rack", id: block.rack.id });
+      for (const device of block.rack.devices) {
+        stops.push({ kind: "device", id: device.id });
+      }
+      const lid = lab.racks.find((r) => r.sitsOnRackId === block.rack.id);
+      for (const device of lid?.devices ?? []) {
         stops.push({ kind: "device", id: device.id });
       }
     }
     return stops;
-  }, [lab.racks]);
+  }, [blocks, lab.racks]);
 
   React.useEffect(() => {
     if (!kiosk || tourStops.length === 0) return;
@@ -264,16 +282,28 @@ export function FloorCanvas({
             )}
             style={{ minWidth: "100%" }}
           >
-            {/* A rack's top is drawn on the rack it belongs to, so it is
-                handed over rather than laid out as a container of its own. */}
-            {lab.racks
-              .filter((rack) => rack.sitsOnRackId == null)
-              .map((rack) => (
+            {/* One sequence, so the loose group stands where it was put rather
+                than always after everything else. A rack's top is drawn on the
+                rack it belongs to, so it is handed over rather than laid out as
+                a container of its own — `floorBlocks` leaves it out. */}
+            {blocks.map((block) =>
+              block.kind === "loose" ? (
+                <LooseDeviceGroup
+                  key={block.id}
+                  devices={block.devices}
+                  face={face}
+                  uPx={uPx}
+                  selectedId={selection?.id ?? null}
+                  dimOthers={Boolean(selectedDevice)}
+                  onSelectDevice={selectDevice}
+                />
+              ) : (
                 <RackView
-                  key={rack.id}
-                  rack={rack}
+                  key={block.id}
+                  rack={block.rack}
                   topLocation={
-                    lab.racks.find((r) => r.sitsOnRackId === rack.id) ?? null
+                    lab.racks.find((r) => r.sitsOnRackId === block.rack.id) ??
+                    null
                   }
                   face={face}
                   uPx={uPx}
@@ -283,16 +313,8 @@ export function FloorCanvas({
                   onSelectDevice={selectDevice}
                   onSelectRack={selectRack}
                 />
-              ))}
-
-            <LooseDeviceGroup
-              devices={lab.looseDevices}
-              face={face}
-              uPx={uPx}
-              selectedId={selection?.id ?? null}
-              dimOthers={Boolean(selectedDevice)}
-              onSelectDevice={selectDevice}
-            />
+              ),
+            )}
 
             <CableLayer
               cables={lab.cables}

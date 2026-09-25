@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildNavRecents } from "@/lib/admin/navRecents";
 import { labContentSchema } from "@/lib/lab/labFile";
 import { labFromContent } from "@/lib/lab/hydrate";
+import { LOOSE_LAST } from "@/lib/lab/floor";
 import { DEFAULT_PUBLIC_POLICY } from "@/lib/lab/policy";
 import { flattenDevices, isRunnable, isWirable } from "@/lib/lab/types";
 import type { Lab, LabSettings } from "@/lib/lab/types";
@@ -20,6 +21,7 @@ const settings: LabSettings = {
   publicPolicy: DEFAULT_PUBLIC_POLICY,
   energyCostPerKwh: 0.2,
   currency: "USD",
+  looseSortOrder: LOOSE_LAST,
   setupComplete: true,
   demoSeeded: false,
 };

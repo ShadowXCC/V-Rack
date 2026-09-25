@@ -8,6 +8,7 @@ import {
   uniqueIndex,
   type AnySQLiteColumn,
 } from "drizzle-orm/sqlite-core";
+import { LOOSE_LAST } from "@/lib/lab/floor";
 import type { PublicPolicy } from "@/lib/lab/policy";
 import type { DeviceSpecs } from "@/lib/specs/schemas";
 
@@ -76,6 +77,19 @@ export const settings = sqliteTable("settings", {
     .notNull(),
   energyCostPerKwh: real("energy_cost_per_kwh").notNull().default(0.15),
   currency: text("currency").notNull().default("USD"),
+  /**
+   * Where the "not in anything" devices stand on the floor.
+   *
+   * Every container carries its own position in `racks.sort_order`, but the
+   * loose bucket is not a row — it is whatever is left over — so its place in
+   * that sequence has nowhere else to live.
+   *
+   * The default is deliberately far past any real rack index rather than 0:
+   * the group has always been drawn last, and a lab that has never been
+   * arranged has to keep looking exactly as it does today. `reorderRacks`
+   * replaces it with a real index the first time someone moves it.
+   */
+  looseSortOrder: integer("loose_sort_order").notNull().default(LOOSE_LAST),
   setupComplete: integer("setup_complete", { mode: "boolean" })
     .notNull()
     .default(false),

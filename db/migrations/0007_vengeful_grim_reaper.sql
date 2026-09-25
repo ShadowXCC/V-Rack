@@ -1,0 +1,12 @@
+-- Where the "not in anything" devices stand on the floor.
+--
+-- Every container already carries its own position in `racks.sort_order`. The
+-- loose bucket is not a row — it is whatever is left over — so the one place
+-- its position can live is the settings singleton.
+--
+-- The default is far past any real rack index rather than 0, and that is the
+-- whole of the backfill. The group has always been drawn after every rack, so
+-- an upgrade that quietly moved it to the front would rearrange a floor nobody
+-- asked to rearrange. 9999 means "last" until `reorderRacks` writes a real
+-- index over it, which it does the first time someone moves the group.
+ALTER TABLE `settings` ADD `loose_sort_order` integer DEFAULT 9999 NOT NULL;

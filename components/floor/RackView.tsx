@@ -45,7 +45,14 @@ export function RackView(props: RackViewProps) {
   const layout = rackFormFactor(props.rack.formFactor).layout;
 
   return (
-    <div className="flex flex-col items-center gap-2 shrink-0">
+    // Marks one whole container on the floor, as opposed to `data-rack-header`
+    // which is the strip the scroll-into-view aims at. What is drawn here, and
+    // in what order, is now something the hoster chooses, so the floor has to
+    // be able to say which block is which.
+    <div
+      data-rack-id={props.rack.id}
+      className="flex flex-col items-center gap-2 shrink-0"
+    >
       <RackHeader {...props} />
       {layout === "u" && props.topLocation && (
         <RackTopBand {...props} top={props.topLocation} />
@@ -518,7 +525,9 @@ export function LooseDeviceGroup({
   if (devices.length === 0) return null;
 
   return (
-    <div className="flex flex-col items-center gap-2 shrink-0">
+    // The bucket is not a rack and has no id, but it is one of the blocks the
+    // floor lays out and can now be placed among them — so it is marked too.
+    <div data-loose-group className="flex flex-col items-center gap-2 shrink-0">
       <div className="px-3 py-1.5 rounded-md border border-dashed border-hairline text-center">
         <span className="block text-sm font-medium text-ink">Freestanding</span>
         <span className="block text-[10px] uppercase tracking-wide text-ink-muted mt-0.5">
