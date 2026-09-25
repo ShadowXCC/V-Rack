@@ -245,3 +245,57 @@ describe("era diff", () => {
     expect(diff.summary.devicesAdded).toBe(base.devices.length);
   });
 });
+
+/**
+ * Uploaded images in the file format.
+ *
+ * `serializeLab` used to hardcode `media: []` while the schema described a
+ * nine-field media block, so an export named every rack photo's id and carried
+ * none of them — and "imports cleanly into another instance" meant arriving with
+ * every picture broken.
+ */
+describe("media in a lab file", () => {
+  const lab = labFromContent(labContentSchema.parse(buildDemoLab().lab), settings);
+
+  const entry = {
+    id: "Img123456789",
+    originalName: "rack.png",
+    mimeType: "image/webp",
+    width: 800,
+    height: 600,
+    bytes: 950,
+    sha256: "a".repeat(64),
+    altText: "The main rack",
+    data: Buffer.from("not really a webp").toString("base64"),
+  };
+
+  it("carries what it is given, rather than an empty list", () => {
+    const file = serializeLab(lab, { media: [entry] });
+    expect(file.lab.media).toHaveLength(1);
+    expect(file.lab.media[0]!.data).toBe(entry.data);
+  });
+
+  it("still exports nothing when there is nothing to export", () => {
+    expect(serializeLab(lab).lab.media).toEqual([]);
+  });
+
+  it("survives a JSON round trip with its bytes intact", () => {
+    const file = serializeLab(lab, { media: [entry] });
+    const parsed = parseLabFile(JSON.parse(JSON.stringify(file)));
+
+    expect(parsed.ok).toBe(true);
+    const restored = parsed.file!.lab.media[0]!;
+    expect(restored.id).toBe(entry.id);
+    expect(restored.altText).toBe(entry.altText);
+    expect(restored.data).toBe(entry.data);
+  });
+
+  it("accepts an entry with no bytes, for an era restored on this disk", () => {
+    const { data: _data, ...metadataOnly } = entry;
+    const file = serializeLab(lab, { media: [metadataOnly] });
+    const parsed = parseLabFile(JSON.parse(JSON.stringify(file)));
+
+    expect(parsed.ok).toBe(true);
+    expect(parsed.file!.lab.media[0]!.data).toBeUndefined();
+  });
+});

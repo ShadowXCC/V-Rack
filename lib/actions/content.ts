@@ -10,6 +10,7 @@ import { applyLabFile } from "@/lib/lab/applyLabFile";
 import { parseLabFile, serializeLab, labContentSchema } from "@/lib/lab/labFile";
 import { loadLab } from "@/lib/lab/query";
 import { publicPolicySchema } from "@/lib/lab/policy";
+import { listMedia, readMedia } from "@/lib/media/store";
 import { seedDemoLab } from "@/lib/demo/seed";
 import { newId, slugify } from "@/lib/id";
 import { getSettings, updateSettings } from "@/lib/settings";
@@ -370,6 +371,27 @@ export const exportLab = adminAction(
     const settings = await getSettings();
     const pageRows = await db.select().from(pages).all();
 
+    // Images travel with the lab, or "imports cleanly into another instance"
+    // would mean every rack photo arriving broken. An image whose file has gone
+    // missing is exported as metadata alone rather than failing the whole backup.
+    const mediaRows = await listMedia();
+    const mediaWithData = await Promise.all(
+      mediaRows.map(async (m) => {
+        const bytes = await readMedia(m.id, "large");
+        return {
+          id: m.id,
+          originalName: m.originalName,
+          mimeType: m.mimeType,
+          width: m.width,
+          height: m.height,
+          bytes: m.bytes,
+          sha256: m.sha256,
+          altText: m.altText,
+          data: bytes ? bytes.toString("base64") : undefined,
+        };
+      }),
+    );
+
     const file = serializeLab(lab, {
       includeSettings: input.includeSettings,
       pages: pageRows.map((p) => ({
@@ -382,6 +404,7 @@ export const exportLab = adminAction(
         showInNav: p.showInNav,
         sortOrder: p.sortOrder,
       })),
+      media: mediaWithData,
     });
 
     return {

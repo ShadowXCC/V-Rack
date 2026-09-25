@@ -4,6 +4,7 @@ import { db } from "@/db";
 import {
   cables,
   devices,
+  media,
   pages,
   ports,
   racks,
@@ -11,6 +12,7 @@ import {
   workloads,
   zones,
 } from "@/db/schema";
+import { restoreMediaFile } from "@/lib/media/store";
 import { updateSettings } from "@/lib/settings";
 import { hostingOf, normalizeMount } from "@/lib/specs/deviceTypes";
 import { inferredMountWidth } from "@/lib/specs/mountWidth";
@@ -48,6 +50,10 @@ export interface ApplyResult {
   workloads: number;
   /** Devices that arrived overlapping and came in unmounted instead. */
   unplaced: number;
+  /** Images restored from the file. */
+  media: number;
+  /** Images the file described but could not supply. */
+  mediaSkipped: number;
 }
 
 export async function applyLabFile(
@@ -56,6 +62,12 @@ export async function applyLabFile(
 ): Promise<ApplyResult> {
   const content = file.lab;
   const unplaceable = unplaceableDevices(content);
+
+  // Images are restored before the transaction, because writing files is async
+  // and the transaction is not. Media rows are never deleted on import, so an
+  // id this instance already knows is left alone — its file is already here, and
+  // `imageId` will resolve either way.
+  const restored = await restoreMedia(content.media);
 
   // Written as a synchronous better-sqlite3 transaction: SQLite gives us a real
   // all-or-nothing restore for free, and a partially applied lab would be far
@@ -70,6 +82,13 @@ export async function applyLabFile(
     tx.delete(racks).run();
     tx.delete(zones).run();
     if (!options.keepPages) tx.delete(pages).run();
+
+    // Before racks and devices, both of which have an `imageId` foreign key
+    // pointing here. Media rows are never deleted above, so this only ever adds
+    // the ids this instance did not already have.
+    if (restored.rows.length) {
+      tx.insert(media).values(restored.rows).run();
+    }
 
     if (content.zones.length) {
       tx.insert(zones)
@@ -276,6 +295,7 @@ export async function applyLabFile(
         )
         .run();
     }
+
   });
 
   if (options.applySettings && file.settings) {
@@ -289,7 +309,60 @@ export async function applyLabFile(
     cables: content.cables.length,
     workloads: content.workloads.length,
     unplaced: unplaceable.size,
+    media: restored.rows.length,
+    mediaSkipped: restored.skipped,
   };
+}
+
+/**
+ * Writes the images a lab file carries and returns the rows to insert.
+ *
+ * An entry with no `data` cannot be restored — it describes a file this instance
+ * has never had — so it is counted and skipped rather than inserted as a row
+ * pointing at nothing. One unreadable image does not fail the whole restore
+ * either: losing a photo is better than losing the lab.
+ */
+async function restoreMedia(
+  entries: LabContent["media"],
+): Promise<{ rows: (typeof media.$inferInsert)[]; skipped: number }> {
+  if (!entries.length) return { rows: [], skipped: 0 };
+
+  const known = new Set(
+    db
+      .select({ id: media.id })
+      .from(media)
+      .all()
+      .map((row) => row.id),
+  );
+
+  const rows: (typeof media.$inferInsert)[] = [];
+  let skipped = 0;
+
+  for (const entry of entries) {
+    if (known.has(entry.id)) continue;
+    if (!entry.data) {
+      skipped += 1;
+      continue;
+    }
+
+    try {
+      const written = await restoreMediaFile(entry.id, entry.data);
+      rows.push({
+        id: entry.id,
+        originalName: entry.originalName,
+        mimeType: "image/webp",
+        width: written.width,
+        height: written.height,
+        bytes: written.bytes,
+        sha256: written.sha256,
+        altText: entry.altText,
+      });
+    } catch {
+      skipped += 1;
+    }
+  }
+
+  return { rows, skipped };
 }
 
 /** Counts used by the import screen's "this will replace X with Y" summary. */

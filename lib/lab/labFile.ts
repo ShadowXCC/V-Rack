@@ -180,6 +180,16 @@ const mediaSchema = z.object({
   bytes: z.number().int(),
   sha256: z.string(),
   altText: z.string().default(""),
+  /**
+   * The `large` rendition, base64.
+   *
+   * Without it the metadata describes a file the importing instance has never
+   * seen, so every rack photo arrives broken. Only `large` travels — the
+   * thumbnail is derived on the way in, which is cheaper than doubling the
+   * export to carry it. Optional so an era restore, where the files are already
+   * on this disk, can leave it out.
+   */
+  data: z.string().optional(),
 });
 
 export const labContentSchema = z.object({
@@ -234,7 +244,19 @@ function iso(value: Date | null | undefined): string | null {
 /** Turns a loaded lab into a file, for download, an era payload, or a backup. */
 export function serializeLab(
   lab: Lab,
-  options: { includeSettings?: boolean; pages?: LabContent["pages"] } = {},
+  options: {
+    includeSettings?: boolean;
+    pages?: LabContent["pages"];
+    /**
+     * Uploaded images, with their bytes where they are meant to travel.
+     *
+     * Passed in for the same reason as `pages`: this function is synchronous and
+     * takes a loaded `Lab`, so it can neither query the media table nor read the
+     * uploads directory. An era payload leaves it out — the files are already
+     * here — and an export fills it so the photos arrive with the lab.
+     */
+    media?: LabContent["media"];
+  } = {},
 ): LabFile {
   const devices = flattenDevices(lab);
 
@@ -364,7 +386,7 @@ export function serializeLab(
         sortOrder: w.sortOrder,
       })),
       pages: options.pages ?? [],
-      media: [],
+      media: options.media ?? [],
     },
     settings: options.includeSettings
       ? labSettingsSchema.parse(lab.settings)

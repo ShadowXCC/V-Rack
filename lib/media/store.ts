@@ -74,6 +74,33 @@ export async function storeImage(
     };
   }
 
+  const id = newId();
+  const written = await writeRenditions(id, input);
+
+  await db.insert(media).values({
+    id,
+    originalName: file.name.slice(0, 200),
+    mimeType: "image/webp",
+    width: written.width,
+    height: written.height,
+    bytes: written.bytes,
+    sha256,
+    altText,
+  });
+
+  return { id, ...written };
+}
+
+/**
+ * Decode an image and write both renditions for `id`.
+ *
+ * Shared by an upload and an import, because both are untrusted bytes that have
+ * to be re-encoded rather than stored as received.
+ */
+async function writeRenditions(
+  id: string,
+  input: Buffer,
+): Promise<{ width: number; height: number; bytes: number }> {
   let image: Sharp;
   let metadata: Metadata;
   try {
@@ -89,7 +116,6 @@ export async function storeImage(
     throw new Error("That image has no readable dimensions.");
   }
 
-  const id = newId();
   const dir = path.join(UPLOADS_DIR, id);
   ensureDataDir();
   await mkdir(dir, { recursive: true });
@@ -120,19 +146,7 @@ export async function storeImage(
     await writeFile(path.join(dir, "large.webp"), large.data);
     await writeFile(path.join(dir, "thumb.webp"), thumb);
 
-    await db.insert(media).values({
-      id,
-      originalName: file.name.slice(0, 200),
-      mimeType: "image/webp",
-      width: large.info.width,
-      height: large.info.height,
-      bytes: large.data.byteLength,
-      sha256,
-      altText,
-    });
-
     return {
-      id,
       width: large.info.width,
       height: large.info.height,
       bytes: large.data.byteLength,
@@ -144,6 +158,37 @@ export async function storeImage(
       ? error
       : new Error("That image could not be processed.");
   }
+}
+
+/**
+ * Put an exported image back on disk under the id it had.
+ *
+ * The id is kept because rack and device rows reference it. The bytes go through
+ * the same re-encode as an upload: a lab file is hand-editable, so what arrives
+ * here is no more trustworthy than what arrives from a browser.
+ */
+export async function restoreMediaFile(
+  id: string,
+  base64: string,
+): Promise<{ width: number; height: number; bytes: number; sha256: string }> {
+  if (!/^[0-9A-Za-z]{6,32}$/.test(id)) {
+    throw new Error(`"${id}" is not a usable media id.`);
+  }
+
+  const input = Buffer.from(base64, "base64");
+  if (input.byteLength === 0) throw new Error("That image is empty.");
+  if (input.byteLength > MAX_UPLOAD_BYTES) {
+    throw new Error(
+      `An image in that file is larger than ${Math.round(MAX_UPLOAD_BYTES / 1024 / 1024)}MB.`,
+    );
+  }
+
+  const written = await writeRenditions(id, input);
+  return {
+    ...written,
+    // Of the re-encoded bytes, so dedupe still works against later uploads.
+    sha256: createHash("sha256").update(input).digest("hex"),
+  };
 }
 
 export async function readMedia(

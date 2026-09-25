@@ -69,6 +69,17 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["better-sqlite3"],
 
   /**
+   * Restoring a backup posts the whole lab file to a Server Action, and that
+   * file carries the uploaded images. The framework default is 1MB, which a
+   * single rack photo clears on its own — `importLab` already accepts 20MB of
+   * JSON, so the transport has to agree. Nothing else here posts anything large:
+   * uploads go to a route handler, which this does not affect.
+   */
+  experimental: {
+    serverActions: { bodySizeLimit: "24mb" },
+  },
+
+  /**
    * Migrations are read from disk at boot, and that dynamic `path.join` makes
    * the tracer give up and pull in the entire project directory. Left alone it
    * copies `data/` — the live database and the session secret — into the build

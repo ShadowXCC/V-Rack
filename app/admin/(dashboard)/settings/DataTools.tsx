@@ -68,12 +68,21 @@ export function DataTools({
       startTransition(async () => {
         const result = await importLab({ json, applySettings: false });
         if (result.ok) {
-          const { racks, devices, unplaced } = result.data;
+          const { racks, devices, unplaced, media, mediaSkipped } = result.data;
+          const plural = (n: number, one: string, many = `${one}s`) =>
+            n === 1 ? one : many;
           setMessage(
             `Imported ${racks} racks and ${devices} devices. The previous lab ` +
               `was saved to the timeline first.` +
+              (media > 0
+                ? ` ${media} ${plural(media, "image")} restored.`
+                : "") +
+              (mediaSkipped > 0
+                ? ` ${mediaSkipped} ${plural(mediaSkipped, "image")} could not be ` +
+                  `read from the file, so ${plural(mediaSkipped, "that picture is", "those pictures are")} missing.`
+                : "") +
               (unplaced > 0
-                ? ` ${unplaced} device${unplaced === 1 ? "" : "s"} overlapped ` +
+                ? ` ${unplaced} ${plural(unplaced, "device")} overlapped ` +
                   `something and came in unmounted — give ${unplaced === 1 ? "it" : "them"} a position in the rack editor.`
                 : ""),
           );
