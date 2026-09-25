@@ -4,7 +4,15 @@ import { revalidatePath } from "next/cache";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { cables, devices, ports, racks, wanLinks, workloads } from "@/db/schema";
+import {
+  cables,
+  devices,
+  ports,
+  racks,
+  wanLinks,
+  workloads,
+  zones,
+} from "@/db/schema";
 import { adminAction } from "@/lib/auth/guard";
 import { catalogModel, expandPorts } from "@/lib/catalog";
 import { newId } from "@/lib/id";
@@ -1502,4 +1510,79 @@ export const reorderWanLinks = adminAction(
     return { count: input.ids.length };
   },
   { name: "wan.reorder" },
+);
+
+/* -------------------------------------------------------------------------- */
+/* Zones                                                                      */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Zones: which part of the building a rack is in.
+ *
+ * The table, the `racks.zoneId` column, its index and the select in the rack
+ * settings form all existed already — but nothing could create a zone, so the
+ * select was gated on a list that was always empty and hid itself forever.
+ *
+ * Deleting a zone does not touch its racks: `racks.zoneId` is declared
+ * `onDelete: "set null"`, so they simply stop belonging anywhere.
+ */
+export const saveZone = adminAction(
+  z.object({
+    id: z.string().optional(),
+    name: z.string().trim().min(1, "Give the zone a name.").max(80),
+    description: z.string().trim().max(500).default(""),
+  }),
+  async (input) => {
+    const id = input.id ?? newId();
+    const values = {
+      name: input.name,
+      description: input.description,
+      updatedAt: new Date(),
+    };
+
+    if (input.id) {
+      await db.update(zones).set(values).where(eq(zones.id, input.id));
+    } else {
+      const last = await db
+        .select({ sortOrder: zones.sortOrder })
+        .from(zones)
+        .orderBy(desc(zones.sortOrder))
+        .limit(1)
+        .get();
+      await db
+        .insert(zones)
+        .values({ ...values, id, sortOrder: (last?.sortOrder ?? -1) + 1 });
+    }
+
+    touch();
+    return { id };
+  },
+  {
+    name: "zone.save",
+    targetType: "zone",
+    targetId: (_i, out) => out.id,
+    summary: (i) => `Saved the "${i.name}" zone`,
+  },
+);
+
+export const deleteZone = adminAction(
+  z.object({ id: z.string() }),
+  async (input) => {
+    await db.delete(zones).where(eq(zones.id, input.id));
+    touch();
+    return { id: input.id };
+  },
+  { name: "zone.delete", targetType: "zone", targetId: (i) => i.id },
+);
+
+export const reorderZones = adminAction(
+  z.object({ ids: z.array(z.string()).min(1).max(100) }),
+  async (input) => {
+    for (const [index, id] of input.ids.entries()) {
+      await db.update(zones).set({ sortOrder: index }).where(eq(zones.id, id));
+    }
+    touch();
+    return { count: input.ids.length };
+  },
+  { name: "zone.reorder" },
 );

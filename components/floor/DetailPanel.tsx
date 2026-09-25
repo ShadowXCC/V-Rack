@@ -37,6 +37,8 @@ export interface DetailPanelProps {
   hostOf: (deviceId: string) => LabDevice | null;
   /** Resolves a WAN link's handoff port back to the device it lands on. */
   deviceForPort?: (portId: string) => LabDevice | null;
+  /** The zone a rack belongs to, already resolved from its id. */
+  zoneOf?: (rack: LabRack) => { name: string; description: string } | null;
   onClose: () => void;
   onSelectDevice: (deviceId: string) => void;
 }
@@ -49,6 +51,7 @@ export function DetailPanel({
   rackOf,
   hostOf,
   deviceForPort,
+  zoneOf,
   onClose,
   onSelectDevice,
 }: DetailPanelProps) {
@@ -118,7 +121,11 @@ export function DetailPanel({
             onSelectDevice={onSelectDevice}
           />
         ) : rack ? (
-          <RackDetails rack={rack} onSelectDevice={onSelectDevice} />
+          <RackDetails
+            rack={rack}
+            zone={zoneOf?.(rack) ?? null}
+            onSelectDevice={onSelectDevice}
+          />
         ) : (
           <WanDetails
             link={wanLink!}
@@ -802,9 +809,11 @@ function WanDetails({
 
 function RackDetails({
   rack,
+  zone,
   onSelectDevice,
 }: {
   rack: LabRack;
+  zone: { name: string; description: string } | null;
   onSelectDevice: (id: string) => void;
 }) {
   const form = rackFormFactor(rack.formFactor);
@@ -821,7 +830,14 @@ function RackDetails({
         </Badge>
         {form.kind === "rack" && <Badge>{rack.uHeight}U</Badge>}
         <Badge>{rack.devices.length} devices</Badge>
+        {zone && <Badge tone="accent">{zone.name}</Badge>}
       </div>
+
+      {zone?.description && (
+        <p className="text-xs text-ink-muted leading-relaxed">
+          {zone.description}
+        </p>
+      )}
 
       {rack.imageId && (
         <figure className="relative w-full overflow-hidden rounded-md border border-hairline bg-surface-2 aspect-4/3">

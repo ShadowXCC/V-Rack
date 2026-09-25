@@ -21,6 +21,7 @@ import {
   FloorArranger,
   type ArrangeRow,
 } from "@/components/editor/FloorArranger";
+import { ZoneEditor } from "./ZoneEditor";
 
 export const metadata: Metadata = { title: "Racks" };
 
@@ -77,6 +78,21 @@ export default async function RacksPage() {
       ) : (
         <FloorArranger rows={rows} browse={<RackCards lab={lab} />} />
       )}
+
+      <div className="mt-8">
+        <SectionHeading
+          title="Zones"
+          description="Which part of the building a rack stands in. Each rack picks one in its own settings."
+        />
+        <ZoneEditor
+          zones={lab.zones.map((zone) => ({
+            id: zone.id,
+            name: zone.name,
+            description: zone.description,
+            rackCount: lab.racks.filter((r) => r.zoneId === zone.id).length,
+          }))}
+        />
+      </div>
     </>
   );
 }
@@ -117,6 +133,9 @@ function RackCards({ lab }: { lab: Lab }) {
                 const host = rack.sitsOnRackId
                   ? lab.racks.find((r) => r.id === rack.sitsOnRackId)
                   : null;
+                const zone = rack.zoneId
+                  ? lab.zones.find((z) => z.id === rack.zoneId)
+                  : null;
 
                 return (
                   <li key={rack.id}>
@@ -132,6 +151,7 @@ function RackCards({ lab }: { lab: Lab }) {
                           <p className="text-[11px] text-ink-muted mt-0.5">
                             {form.label}
                             {host ? ` · on ${host.name}` : ""}
+                            {zone ? ` · ${zone.name}` : ""}
                           </p>
                         </div>
                         {!rack.isPublic && (

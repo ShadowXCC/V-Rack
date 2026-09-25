@@ -352,6 +352,9 @@ export function FloorCanvas({
                 ? (deviceIndex.get(device.parentDeviceId) ?? null)
                 : null;
             }}
+            zoneOf={(rack) =>
+              lab.zones.find((zone) => zone.id === rack.zoneId) ?? null
+            }
             onClose={clearSelection}
             onSelectDevice={selectDevice}
           />
