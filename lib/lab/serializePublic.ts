@@ -1,7 +1,7 @@
 import { labFromContent } from "./hydrate";
 import { serializeLab, type LabContent } from "./labFile";
 import type { PublicPolicy } from "./policy";
-import type { Lab, LabCable, LabDevice, LabRack, LabSettings, LabWorkload } from "./types";
+import type { Lab, LabDevice, LabRack, LabSettings, LabWorkload } from "./types";
 
 /**
  * The one place that decides what an anonymous visitor may see.
@@ -40,14 +40,14 @@ export function publicLab(lab: Lab): Lab {
   racks.forEach((rack) => collect(rack.devices));
   collect(looseDevices);
 
-  const cables = lab.cables
-    .filter(
-      (cable) =>
-        cable.isPublic &&
-        visibleDeviceIds.has(cable.a.deviceId) &&
-        visibleDeviceIds.has(cable.b.deviceId),
-    )
-    .map(maskCable);
+  // A cable carries no value the policy hides, so being visible is the whole
+  // test: it is public, and both ends are still on show.
+  const cables = lab.cables.filter(
+    (cable) =>
+      cable.isPublic &&
+      visibleDeviceIds.has(cable.a.deviceId) &&
+      visibleDeviceIds.has(cable.b.deviceId),
+  );
 
   const wanLinks = lab.wanLinks
     .filter((link) => link.isPublic)
@@ -135,14 +135,15 @@ function maskWorkload(
   };
 }
 
-function maskCable(cable: LabCable): LabCable {
-  return { ...cable, notes: cable.notes };
-}
-
 /**
- * Specs are mostly harmless, but a cloud service's monthly bill and a device's
- * per-drive serials are not, so the two spec kinds that carry sensitive values
- * get scrubbed.
+ * Specs are mostly harmless; a cloud service's monthly bill is not.
+ *
+ * Nothing else here needs scrubbing, and that is deliberate rather than
+ * unfinished. `hidePrivateNotes` covers "any note you flagged private", which
+ * is `device.privateNotes` alone — an ordinary `notesMarkdown`, a cable's note
+ * and a generic spec's rows were never flagged, so hiding them would withhold
+ * what the hoster meant to publish. `storageSchema` records no per-drive
+ * serial, so there is none to strip either.
  */
 function maskSpecs(
   specs: LabDevice["specs"],
@@ -150,9 +151,6 @@ function maskSpecs(
 ): LabDevice["specs"] {
   if (specs.kind === "cloud" && policy.hideCosts) {
     return { ...specs, monthlyCostCents: undefined };
-  }
-  if (specs.kind === "generic" && policy.hidePrivateNotes) {
-    return specs;
   }
   return specs;
 }
