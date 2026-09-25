@@ -175,8 +175,15 @@ export function TwoFactorPanel({
         <div className="flex flex-col gap-3">
           <p className="text-xs text-ink-muted">
             {recoveryCodesLeft} recovery code
-            {recoveryCodesLeft === 1 ? "" : "s"} remaining.
+            {recoveryCodesLeft === 1 ? "" : "s"} remaining. Enter one in place of
+            the six-digit code on the sign-in page.
           </p>
+          {recoveryCodesLeft === 0 && (
+            <Notice tone="warning">
+              No recovery codes left. Turn two-factor off and on again to get a
+              new set, or losing your authenticator will lock you out.
+            </Notice>
+          )}
           {disabling ? (
             <div className="rounded-lg border border-danger/30 bg-danger/5 p-3 flex flex-col gap-3">
               <Field label="Confirm with your password" htmlFor="totp-pw">

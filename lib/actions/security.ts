@@ -1,6 +1,5 @@
 "use server";
 
-import { createHash, timingSafeEqual } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -17,6 +16,7 @@ import { destroyOtherSessions, revokeSession } from "@/lib/auth/session";
 import {
   generateRecoveryCodes,
   generateTotpSecret,
+  hashRecoveryCode,
   totpUri,
   verifyTotp,
 } from "@/lib/auth/totp";
@@ -27,12 +27,6 @@ import {
 
 function touch() {
   revalidatePath("/admin/security");
-}
-
-function hashCode(code: string): string {
-  return createHash("sha256")
-    .update(code.replace(/[\s-]/g, "").toUpperCase())
-    .digest("hex");
 }
 
 export const changePassword = adminAction(
@@ -119,7 +113,7 @@ export const confirmTotpSetup = adminAction(
       .set({
         totpEnabled: true,
         totpLastStep: result.step,
-        recoveryCodes: codes.map(hashCode),
+        recoveryCodes: codes.map(hashRecoveryCode),
       })
       .where(eq(users.id, ctx.user.id));
 
@@ -155,31 +149,10 @@ export const disableTotp = adminAction(
   { name: "security.totp_disable", summary: () => "Disabled two-factor" },
 );
 
-export const useRecoveryCode = adminAction(
-  z.object({ code: z.string().trim().min(4).max(32) }),
-  async (input, ctx) => {
-    const stored = ctx.user.recoveryCodes ?? [];
-    const candidate = hashCode(input.code);
-
-    const index = stored.findIndex((entry) => {
-      const a = Buffer.from(entry);
-      const b = Buffer.from(candidate);
-      return a.length === b.length && timingSafeEqual(a, b);
-    });
-    if (index === -1) throw new Error("That recovery code is not valid.");
-
-    // Single use.
-    const remaining = stored.filter((_, i) => i !== index);
-    await db
-      .update(users)
-      .set({ recoveryCodes: remaining })
-      .where(eq(users.id, ctx.user.id));
-
-    touch();
-    return { remaining: remaining.length };
-  },
-  { name: "security.recovery_used" },
-);
+// A recovery code is spent by `loginAction`, not from here. It stands in for the
+// six-digit code at sign-in, which is before there is a session for
+// `adminAction` to check — so an action in this file could never have redeemed
+// one, however it was called.
 
 export const signOutSession = adminAction(
   z.object({ sessionId: z.string() }),

@@ -1,4 +1,9 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import {
+  createHash,
+  createHmac,
+  randomBytes,
+  timingSafeEqual,
+} from "node:crypto";
 
 /**
  * RFC 6238 TOTP, implemented directly against the spec.
@@ -147,5 +152,31 @@ export function generateRecoveryCodes(count = 10): string[] {
   return Array.from({ length: count }, () => {
     const raw = randomBytes(5).toString("hex").toUpperCase();
     return `${raw.slice(0, 5)}-${raw.slice(5)}`;
+  });
+}
+
+/**
+ * How a code is stored. Spacing and case are thrown away first, so a code read
+ * off paper matches however it was typed.
+ */
+export function hashRecoveryCode(code: string): string {
+  return createHash("sha256")
+    .update(code.replace(/[\s-]/g, "").toUpperCase())
+    .digest("hex");
+}
+
+/**
+ * The index of the stored code this one matches, or -1.
+ *
+ * Lives here rather than with the account settings because signing in needs it
+ * too: a recovery code is spent *before* there is a session, so the check
+ * cannot sit behind `adminAction`.
+ */
+export function matchRecoveryCode(stored: string[], code: string): number {
+  const candidate = Buffer.from(hashRecoveryCode(code));
+
+  return stored.findIndex((entry) => {
+    const a = Buffer.from(entry);
+    return a.length === candidate.length && timingSafeEqual(a, candidate);
   });
 }

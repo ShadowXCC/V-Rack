@@ -13,7 +13,7 @@ import {
 } from "@/lib/auth/password";
 import { consumeAttempt, lockoutFor, resetAttempts } from "@/lib/auth/rateLimit";
 import { clientIp, createSession, destroySession } from "@/lib/auth/session";
-import { verifyTotp } from "@/lib/auth/totp";
+import { matchRecoveryCode, verifyTotp } from "@/lib/auth/totp";
 import { isSetupComplete } from "@/lib/auth/guard";
 import { seedDemoLab } from "@/lib/demo/seed";
 import { newId } from "@/lib/id";
@@ -121,6 +121,8 @@ const loginSchema = z.object({
   username: z.string().trim().min(1, "Enter your username."),
   password: z.string().min(1, "Enter your password."),
   token: z.string().trim().optional(),
+  /** Stands in for `token` when the authenticator is lost. */
+  recoveryCode: z.string().trim().max(32).optional(),
 });
 
 export async function loginAction(
@@ -131,6 +133,7 @@ export async function loginAction(
     username: formData.get("username"),
     password: formData.get("password"),
     token: formData.get("token") ?? "",
+    recoveryCode: formData.get("recoveryCode") ?? "",
   });
 
   if (!parsed.success) {
@@ -194,29 +197,58 @@ export async function loginAction(
   }
 
   if (user.totpEnabled && user.totpSecret) {
-    if (!parsed.data.token) {
-      return { error: "Enter the six-digit code from your authenticator." };
-    }
-    const result = verifyTotp(user.totpSecret, parsed.data.token, {
-      lastUsedStep: user.totpLastStep,
-    });
-    if (!result.valid) {
-      const failed = user.failedAttempts + 1;
+    // A wrong second factor counts towards the same lockout as a wrong
+    // password, so trying codes is no cheaper than trying passwords.
+    const secondFactorFailed = async (action: string, summary: string) => {
       await db
         .update(users)
-        .set({ failedAttempts: failed })
+        .set({ failedAttempts: user.failedAttempts + 1 })
+        .where(eq(users.id, user.id));
+      await recordAudit({ userId: user.id, action, summary });
+    };
+
+    if (parsed.data.recoveryCode) {
+      const stored = user.recoveryCodes ?? [];
+      const index = matchRecoveryCode(stored, parsed.data.recoveryCode);
+
+      if (index === -1) {
+        await secondFactorFailed(
+          "login.recovery_failed",
+          "Invalid recovery code",
+        );
+        return { error: "That recovery code is not valid." };
+      }
+
+      // Spent before the session exists, so a replay of the same request finds
+      // nothing left to spend.
+      const remaining = stored.filter((_, i) => i !== index);
+      await db
+        .update(users)
+        .set({ recoveryCodes: remaining })
         .where(eq(users.id, user.id));
       await recordAudit({
         userId: user.id,
-        action: "login.totp_failed",
-        summary: "Incorrect two-factor code",
+        action: "login.recovery_used",
+        summary: `Recovery code used, ${remaining.length} left`,
       });
-      return { error: "That code is not right, or it has already been used." };
+    } else if (!parsed.data.token) {
+      return { error: "Enter the six-digit code from your authenticator." };
+    } else {
+      const result = verifyTotp(user.totpSecret, parsed.data.token, {
+        lastUsedStep: user.totpLastStep,
+      });
+      if (!result.valid) {
+        await secondFactorFailed(
+          "login.totp_failed",
+          "Incorrect two-factor code",
+        );
+        return { error: "That code is not right, or it has already been used." };
+      }
+      await db
+        .update(users)
+        .set({ totpLastStep: result.step })
+        .where(eq(users.id, user.id));
     }
-    await db
-      .update(users)
-      .set({ totpLastStep: result.step })
-      .where(eq(users.id, user.id));
   }
 
   await db
