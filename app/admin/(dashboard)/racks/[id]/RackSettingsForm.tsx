@@ -70,6 +70,10 @@ export function RackSettingsForm({
       ...current,
       formFactor: slug,
       uHeight: next.defaultUHeight,
+      // The width has to move too: `geometry.ts` prefers this override to the
+      // form factor's own figure, so keeping a 600mm width on a rack that just
+      // became a 10" one would draw it at twice its size.
+      widthMm: next.outerWidthMm,
       depthMm: next.defaultDepthMm,
       holeType: next.supportsHoleTypes[0] ?? current.holeType,
       mountingHardware:

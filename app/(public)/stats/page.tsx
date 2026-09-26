@@ -109,6 +109,19 @@ export default async function StatsPage() {
                   power figures recorded, so these totals are an undercount.
                 </Notice>
               )}
+
+              {/* The sibling of the notice above, computed from the start and
+                  never shown: a device that draws power with no power cable
+                  recorded is a gap in the documentation, not in the lab. */}
+              {power.unpoweredDeviceIds.length > 0 && (
+                <Notice tone="info" className="mt-2">
+                  {power.unpoweredDeviceIds.length} device
+                  {power.unpoweredDeviceIds.length === 1 ? " draws" : "s draw"}{" "}
+                  power with no power cable recorded, so{" "}
+                  {power.unpoweredDeviceIds.length === 1 ? "it does" : "they do"}{" "}
+                  not appear under any circuit below.
+                </Notice>
+              )}
             </Panel>
 
             <Panel className="p-4">
@@ -161,6 +174,32 @@ export default async function StatsPage() {
                         ))}
                       </div>
                     )}
+                  </Panel>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {power.poe.length > 0 && (
+            <section>
+              <h2 className="text-sm font-medium text-ink mb-1">PoE budgets</h2>
+              <p className="text-xs text-ink-muted mb-4 leading-relaxed max-w-prose">
+                What each switch would have to supply if every PoE port on it
+                were in use, against the budget it declares. Derated to 80% like
+                the circuits above, because a switch at its limit has nothing
+                left for the next access point.
+              </p>
+              <div className="grid md:grid-cols-2 gap-4">
+                {power.poe.map((load) => (
+                  <Panel key={load.deviceId} className="p-4">
+                    <Meter
+                      label={load.name}
+                      value={load.demandW}
+                      limit={load.budgetW}
+                      unit="W"
+                      status={load.status}
+                      detail={`${load.portCount} PoE ports · ${load.budgetW} W budget`}
+                    />
                   </Panel>
                 ))}
               </div>

@@ -38,6 +38,7 @@ export default async function FloorPage() {
           lab={lab}
           kioskEnabled={lab.settings.kioskEnabled}
           kioskDwellMs={lab.settings.kioskDwellMs}
+          kioskIdleMs={lab.settings.kioskIdleMs}
         />
       </Suspense>
     </SiteShell>

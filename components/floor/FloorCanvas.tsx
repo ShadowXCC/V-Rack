@@ -26,6 +26,8 @@ export interface FloorCanvasProps {
   /** Kiosk tour is offered only when the hoster has enabled it. */
   kioskEnabled?: boolean;
   kioskDwellMs?: number;
+  /** Idle time before the tour starts itself. 0 never starts it. */
+  kioskIdleMs?: number;
 }
 
 type Selection =
@@ -46,6 +48,7 @@ export function FloorCanvas({
   lab,
   kioskEnabled = false,
   kioskDwellMs = 6000,
+  kioskIdleMs = 0,
 }: FloorCanvasProps) {
   const router = useRouter();
   const params = useSearchParams();
@@ -56,7 +59,12 @@ export function FloorCanvas({
   const [showCables, setShowCables] = React.useState(true);
   const [inspectCables, setInspectCables] = React.useState(false);
   const [hoveredCable, setHoveredCable] = React.useState<string | null>(null);
-  const [kiosk, setKiosk] = React.useState(false);
+  // Seeded from the URL, because the tour writes `kiosk=1` into it on every
+  // tick: without reading it back, a shared or reloaded kiosk link opened on a
+  // selected device with the tour stopped.
+  const [kiosk, setKiosk] = React.useState(
+    () => kioskEnabled && params.get("kiosk") === "1",
+  );
   const [dragging, setDragging] = React.useState(false);
 
   const scrollRef = React.useRef<HTMLDivElement>(null);
@@ -225,6 +233,42 @@ export function FloorCanvas({
 
     return () => clearInterval(timer);
   }, [kiosk, tourStops, kioskDwellMs, router]);
+
+  /**
+   * Start the tour on an untouched display.
+   *
+   * `kioskIdleMs` has been in the database and the lab file from the start with
+   * nothing reading it, so a wall display never started itself. Any real input
+   * resets the clock, and stops a tour already running — someone who reaches for
+   * the screen wants to look at something, not be moved along.
+   */
+  React.useEffect(() => {
+    if (!kioskEnabled || kioskIdleMs <= 0) return;
+
+    let timer: ReturnType<typeof setTimeout>;
+    const arm = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => setKiosk(true), kioskIdleMs);
+    };
+
+    const onInput = () => {
+      setKiosk(false);
+      arm();
+    };
+
+    arm();
+    // Capture, so a click on a device still counts as being touched.
+    const events = ["pointerdown", "keydown", "wheel"] as const;
+    for (const name of events) {
+      window.addEventListener(name, onInput, { capture: true, passive: true });
+    }
+    return () => {
+      clearTimeout(timer);
+      for (const name of events) {
+        window.removeEventListener(name, onInput, { capture: true });
+      }
+    };
+  }, [kioskEnabled, kioskIdleMs]);
 
   /* Scroll whatever is selected into view, including during the tour. */
   React.useEffect(() => {

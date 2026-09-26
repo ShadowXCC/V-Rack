@@ -1,3 +1,4 @@
+import { POE_PORT_WATTS } from "@/lib/specs/common";
 import type { Lab, LabDevice } from "./types";
 import { flattenDevices } from "./types";
 
@@ -39,6 +40,26 @@ export interface PduLoad {
   unassignedDeviceIds: string[];
 }
 
+/**
+ * What a switch has promised its PoE ports against what it can deliver.
+ *
+ * `poeBudgetW` has been editable and displayed from the start, and
+ * `POE_PORT_WATTS` — "watts a switch must budget per port for each PoE
+ * standard" — had no readers at all, so a budget could be recorded and never
+ * checked against the ports drawing on it.
+ */
+export interface PoeLoad {
+  deviceId: string;
+  name: string;
+  /** What the switch says it can supply. */
+  budgetW: number;
+  /** What its PoE ports would draw if every one of them was in use. */
+  demandW: number;
+  /** Ports with a PoE mode set. */
+  portCount: number;
+  status: "ok" | "warning" | "over";
+}
+
 export interface PowerReport {
   idleW: number;
   maxW: number;
@@ -52,6 +73,8 @@ export interface PowerReport {
   unpoweredDeviceIds: string[];
   /** Devices with no power figures at all, so the total is an undercount. */
   unknownDrawDeviceIds: string[];
+  /** Switches with a PoE budget, and what their ports ask of it. */
+  poe: PoeLoad[];
   warnings: string[];
 }
 
@@ -229,6 +252,15 @@ export function computePower(lab: Lab): PowerReport {
   const monthlyKwh = (idleW / 1000) * 24 * 30.44;
   const cost = lab.settings.energyCostPerKwh;
 
+  const poe = poeLoads(devices);
+  for (const load of poe) {
+    if (load.status === "over") {
+      warnings.push(
+        `${load.name} promises ${load.demandW.toFixed(0)} W of PoE from a ${load.budgetW} W budget.`,
+      );
+    }
+  }
+
   return {
     idleW,
     maxW,
@@ -240,6 +272,50 @@ export function computePower(lab: Lab): PowerReport {
     pdus,
     unpoweredDeviceIds,
     unknownDrawDeviceIds,
+    poe,
     warnings,
   };
+}
+
+/**
+ * PoE demand per switch, against the budget it declares.
+ *
+ * Demand is every PoE-capable port at its standard's full allowance, which is
+ * what the switch has to be able to supply in the worst case — the same
+ * reasoning as derating a breaker to 80% rather than to what happens to be
+ * plugged in today. Only switches that declare a budget are reported: a switch
+ * with PoE ports and no budget recorded has nothing to be measured against.
+ */
+function poeLoads(devices: LabDevice[]): PoeLoad[] {
+  const loads: PoeLoad[] = [];
+
+  for (const device of devices) {
+    if (device.specs.kind !== "network") continue;
+    const budgetW = device.specs.poeBudgetW;
+    if (!budgetW) continue;
+
+    let demandW = 0;
+    let portCount = 0;
+    for (const port of device.ports) {
+      const watts = POE_PORT_WATTS[port.poe as keyof typeof POE_PORT_WATTS] ?? 0;
+      if (watts > 0) {
+        demandW += watts;
+        portCount += 1;
+      }
+    }
+    if (portCount === 0) continue;
+
+    loads.push({
+      deviceId: device.id,
+      name: device.name,
+      budgetW,
+      demandW,
+      portCount,
+      // The same 80% line the breaker roll-up uses, for the same reason.
+      status:
+        demandW > budgetW ? "over" : demandW > budgetW * 0.8 ? "warning" : "ok",
+    });
+  }
+
+  return loads;
 }

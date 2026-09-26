@@ -48,9 +48,10 @@ export function mountWidthMm(width: MountWidth): number | null {
  * 19" across the inside. A form factor added later needs no entry here.
  *
  * The per-rack `widthMm` override is deliberately not consulted. It is
- * ambiguous — the renderer reads it as the mounting width, `suggestRackDefaults`
- * fills it with the *outer* width — so it is not something to refuse hardware
- * over. A custom rack that is really 10" should say so with its form factor.
+ * ambiguous — `geometry.ts` reads it as the mounting width in one place and the
+ * outer width in another, and the settings form fills it from the form factor's
+ * outer figure — so it is not something to refuse hardware over. A custom rack
+ * that is really 10" should say so with its form factor.
  */
 export function rackMountWidth(formFactor: string): MountWidth | null {
   const mm = rackFormFactor(formFactor).mountingWidthMm;

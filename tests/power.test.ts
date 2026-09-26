@@ -357,3 +357,142 @@ describe("power budget", () => {
     expect(shelfReport.unpoweredDeviceIds).toContain("hat");
   });
 });
+
+/**
+ * PoE budgets.
+ *
+ * `poeBudgetW` has been editable and displayed from the start, and
+ * `POE_PORT_WATTS` had no readers at all — so a switch could promise more PoE
+ * than it can supply and nothing would notice.
+ */
+describe("PoE budgets", () => {
+  /** A switch with `count` ports at one PoE standard, against a budget. */
+  function poeSwitch(
+    poe: "none" | "passive" | "af" | "at" | "bt",
+    count: number,
+    poeBudgetW: number | undefined,
+  ) {
+    const content: LabContent = {
+      zones: [],
+      racks: [
+        {
+          id: "r1",
+          name: "Rack",
+          formFactor: "19in",
+          sitsOnRackId: null,
+          uHeight: 12,
+          uNumbering: "bottom-up",
+          holeType: "square",
+          mountingHardware: "cagenut",
+          purposeMarkdown: "",
+          sortOrder: 0,
+          isPublic: true,
+        },
+      ],
+      devices: [
+        board("sw", "switch", {
+          uStart: 1,
+          specs: { kind: "network", poeBudgetW },
+        }),
+      ],
+      ports: Array.from({ length: count }, (_, i) => ({
+        id: `p${i}`,
+        deviceId: "sw",
+        label: `GbE ${i + 1}`,
+        kind: "rj45",
+        speedMbps: 1000,
+        poe,
+        face: "front" as const,
+        index: i,
+        groupLabel: "",
+        isUplink: false,
+        notes: "",
+      })),
+      cables: [],
+      workloads: [],
+      wanLinks: [],
+      pages: [],
+      media: [],
+    };
+    return computePower(labFromContent(content, settings)).poe;
+  }
+
+  it("adds up what every PoE port could ask for", () => {
+    // 8 × 30 W at 802.3at is 240 W.
+    const [load] = poeSwitch("at", 8, 400);
+    expect(load!.demandW).toBeCloseTo(240);
+    expect(load!.portCount).toBe(8);
+    expect(load!.status).toBe("ok");
+  });
+
+  it("warns past 80% of the budget, before it is over", () => {
+    // 8 × 30 W = 240 W against 250 W: inside the budget, past the derating.
+    const [load] = poeSwitch("at", 8, 250);
+    expect(load!.status).toBe("warning");
+  });
+
+  it("flags a switch that promises more than it has", () => {
+    const [load] = poeSwitch("bt", 8, 200);
+    expect(load!.demandW).toBeCloseTo(480);
+    expect(load!.status).toBe("over");
+  });
+
+  it("says so in the report's warnings, where the breaker warnings go", () => {
+    const content = labFromContent(
+      {
+        zones: [],
+        racks: [
+          {
+            id: "r1",
+            name: "Rack",
+            formFactor: "19in",
+            sitsOnRackId: null,
+            uHeight: 12,
+            uNumbering: "bottom-up",
+            holeType: "square",
+            mountingHardware: "cagenut",
+            purposeMarkdown: "",
+            sortOrder: 0,
+            isPublic: true,
+          },
+        ],
+        devices: [
+          board("sw", "switch", {
+            name: "Loft switch",
+            uStart: 1,
+            specs: { kind: "network", poeBudgetW: 60 },
+          }),
+        ],
+        ports: Array.from({ length: 4 }, (_, i) => ({
+          id: `p${i}`,
+          deviceId: "sw",
+          label: `GbE ${i + 1}`,
+          kind: "rj45",
+          speedMbps: 1000,
+          poe: "at" as const,
+          face: "front" as const,
+          index: i,
+          groupLabel: "",
+          isUplink: false,
+          notes: "",
+        })),
+        cables: [],
+        workloads: [],
+        wanLinks: [],
+        pages: [],
+        media: [],
+      },
+      settings,
+    );
+
+    const report = computePower(content);
+    expect(report.warnings.some((w) => w.includes("Loft switch"))).toBe(true);
+  });
+
+  it("ignores a switch with no budget recorded, and ports with no PoE", () => {
+    // Nothing to measure against.
+    expect(poeSwitch("at", 8, undefined)).toHaveLength(0);
+    // A budget but nothing drawing on it.
+    expect(poeSwitch("none", 8, 400)).toHaveLength(0);
+  });
+});

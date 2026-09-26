@@ -6,7 +6,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { pages, snapshots } from "@/db/schema";
 import { adminAction } from "@/lib/auth/guard";
-import { applyLabFile } from "@/lib/lab/applyLabFile";
+import { applyLabFile, summarizeContent } from "@/lib/lab/applyLabFile";
 import { parseLabFile, serializeLab, labContentSchema } from "@/lib/lab/labFile";
 import { loadLab } from "@/lib/lab/query";
 import { publicPolicySchema } from "@/lib/lab/policy";
@@ -240,6 +240,8 @@ export const saveSettings = adminAction(
     defaultTheme: z.enum(["dark", "light"]),
     kioskEnabled: z.boolean(),
     kioskDwellMs: z.number().int().min(1000).max(120000),
+    /** 0 means the tour only ever starts by hand. */
+    kioskIdleMs: z.number().int().min(0).max(3_600_000),
     topologyExportEnabled: z.boolean(),
     energyCostPerKwh: z.number().min(0).max(100),
     currency: z.string().trim().min(3).max(3),
@@ -265,6 +267,52 @@ export const saveVisibility = adminAction(
 /* -------------------------------------------------------------------------- */
 /* Import, export and the demo lab                                            */
 /* -------------------------------------------------------------------------- */
+
+/**
+ * What a file would do, before it does it.
+ *
+ * `summarizeContent` was written for exactly this — its doc comment describes
+ * "the import screen's 'this will replace X with Y' summary" — and had no
+ * callers, so the screen replaced the whole lab on a single click with no idea
+ * what was in the file. Read-only: nothing here writes.
+ */
+export const previewLab = adminAction(
+  z.object({ json: z.string().max(20_000_000) }),
+  async (input) => {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(input.json);
+    } catch {
+      throw new Error("That file is not valid JSON.");
+    }
+
+    const parsed = parseLabFile(raw);
+    if (!parsed.ok || !parsed.file) {
+      throw new Error(
+        [parsed.error, ...(parsed.issues ?? [])].filter(Boolean).join(" — "),
+      );
+    }
+
+    const current = await loadLab();
+    const pageRows = await db.select().from(pages).all();
+
+    return {
+      incoming: summarizeContent(parsed.file.lab),
+      /** What is there now, so the summary can say "X with Y". */
+      existing: {
+        zones: current.zones.length,
+        racks: current.racks.length,
+        devices: current.racks.reduce((n, r) => n + r.devices.length, 0) +
+          current.looseDevices.length,
+        pages: pageRows.length,
+      },
+      images: parsed.file.lab.media.filter((m) => m.data).length,
+      hasSettings: parsed.file.settings != null,
+      exportedAt: parsed.file.exportedAt,
+    };
+  },
+  { name: "lab.preview", summary: () => "Previewed a backup before importing" },
+);
 
 export const importLab = adminAction(
   z.object({

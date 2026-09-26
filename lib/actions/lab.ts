@@ -1331,20 +1331,10 @@ export const deleteWorkload = adminAction(
 /* Helpers used by the editor UI                                              */
 /* -------------------------------------------------------------------------- */
 
-export const suggestRackDefaults = adminAction(
-  z.object({ formFactor: z.string() }),
-  async (input) => {
-    const form = rackFormFactor(input.formFactor);
-    return {
-      uHeight: form.defaultUHeight,
-      widthMm: form.outerWidthMm,
-      depthMm: form.defaultDepthMm,
-      holeTypes: form.supportsHoleTypes,
-      layout: form.layout,
-    };
-  },
-  { name: "rack.defaults" },
-);
+// `suggestRackDefaults` lived here, under "helpers used by the editor UI", with
+// no caller: the rack settings form works the same figures out from
+// `rackFormFactor` in the browser, which is a round trip cheaper. It is gone
+// rather than wired up, now that the client no longer forgets the width.
 
 export const setDeviceParent = adminAction(
   z.object({

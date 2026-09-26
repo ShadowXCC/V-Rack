@@ -34,6 +34,12 @@ export async function createSession(userId: string): Promise<void> {
   const token = randomBytes(32).toString("base64url");
   const h = await headers();
 
+  // Signing in is the natural moment to sweep: it is rare, it already writes to
+  // this table, and it is the only event guaranteed to happen on an instance
+  // nobody has set a cron job up for. Without this nothing ever called
+  // `purgeExpiredSessions`, so dead rows accumulated for the life of the volume.
+  await purgeExpiredSessions();
+
   await db.insert(sessions).values({
     id: newId(),
     userId,

@@ -22,6 +22,7 @@ export function SettingsForm({ settings }: { settings: LabSettings }) {
     defaultTheme: settings.defaultTheme,
     kioskEnabled: settings.kioskEnabled,
     kioskDwellMs: settings.kioskDwellMs,
+    kioskIdleMs: settings.kioskIdleMs,
     topologyExportEnabled: settings.topologyExportEnabled,
     energyCostPerKwh: settings.energyCostPerKwh,
     currency: settings.currency,
@@ -111,22 +112,40 @@ export function SettingsForm({ settings }: { settings: LabSettings }) {
             hint="Adds a play button to the rack page that cycles through everything — for a wall-mounted display."
           />
           {draft.kioskEnabled && (
-            <Field
-              label="Seconds on each item"
-              htmlFor="s-dwell"
-            >
-              <Input
-                id="s-dwell"
-                type="number"
-                min={1}
-                max={120}
-                mono
-                value={Math.round(draft.kioskDwellMs / 1000)}
-                onChange={(e) =>
-                  set("kioskDwellMs", Math.max(1, Number(e.target.value)) * 1000)
-                }
-              />
-            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Seconds on each item" htmlFor="s-dwell">
+                <Input
+                  id="s-dwell"
+                  type="number"
+                  min={1}
+                  max={120}
+                  mono
+                  value={Math.round(draft.kioskDwellMs / 1000)}
+                  onChange={(e) =>
+                    set("kioskDwellMs", Math.max(1, Number(e.target.value)) * 1000)
+                  }
+                />
+              </Field>
+              {/* The stored value has always been here with nothing reading it,
+                  so a wall display never started itself. */}
+              <Field
+                label="Start itself after"
+                htmlFor="s-idle"
+                hint="Seconds of no input. 0 to only ever start it by hand."
+              >
+                <Input
+                  id="s-idle"
+                  type="number"
+                  min={0}
+                  max={3600}
+                  mono
+                  value={Math.round(draft.kioskIdleMs / 1000)}
+                  onChange={(e) =>
+                    set("kioskIdleMs", Math.max(0, Number(e.target.value)) * 1000)
+                  }
+                />
+              </Field>
+            </div>
           )}
         </FieldGroup>
 
