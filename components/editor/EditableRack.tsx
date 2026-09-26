@@ -21,7 +21,11 @@ import type { DragSubject } from "@/lib/editor/dragSubject";
 import { subjectFromDevice } from "@/lib/editor/dragSubject";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
-import { AttachedBadge, ShelfContents } from "@/components/floor/DeviceSlot";
+import {
+  AttachedBadge,
+  ShelfContents,
+  shelfLayout,
+} from "@/components/floor/DeviceSlot";
 import { Faceplate, faceplateCounts } from "@/components/floor/Faceplate";
 import { rackGeometry } from "@/components/floor/geometry";
 import { Icon } from "@/components/ui/Icon";
@@ -258,9 +262,11 @@ export function EditableRack({
                       ? "border-accent bg-accent/10"
                       : "border-danger bg-danger/10",
                   )}
+                  // A loaded shelf previews with its contents, which stand
+                  // above the plate on screen whichever way the rack counts.
                   style={{
-                    top: unitTarget.topOffset * uPx,
-                    height: drag.subject.uHeight * uPx,
+                    top: (unitTarget.topOffset - drag.subject.clearance) * uPx,
+                    height: (drag.subject.uHeight + drag.subject.clearance) * uPx,
                   }}
                 >
                   <span
@@ -292,6 +298,12 @@ export function EditableRack({
                 const onKeyDown = keyHandler(device);
 
                 const hosting = hostingOf(device.typeSlug);
+                // A shelf sharing its unit shrinks to the tray its contents
+                // stand on, as it does in the viewer.
+                const lip =
+                  hosting?.render === "band" ? shelfLayout(device, uPx) : null;
+                const top = lip?.shared ? box.top + lip.plateTop : box.top;
+                const height = lip?.shared ? lip.plateHeight : box.height;
 
                 return (
                   <React.Fragment key={device.id}>
@@ -339,7 +351,9 @@ export function EditableRack({
                             asMountWidth(device.mountWidth),
                             rack.formFactor,
                           )
-                        : undefined
+                        : lip?.shared
+                          ? device.name
+                          : undefined
                     }
                     className={cn(
                       "vr-chassis absolute rounded-[3px] overflow-hidden text-left touch-none z-10",
@@ -359,8 +373,8 @@ export function EditableRack({
                       "cursor-grab active:cursor-grabbing",
                     )}
                     style={{
-                      top: box.top,
-                      height: box.height,
+                      top,
+                      height,
                       left: `${box.leftPct}%`,
                       width: `${box.widthPct}%`,
                     }}
@@ -373,7 +387,7 @@ export function EditableRack({
                       compact={uPx < 16}
                       {...faceplateCounts(device)}
                     />
-                    {uPx >= 18 && (
+                    {uPx >= 18 && !lip?.shared && (
                       <span className="absolute inset-x-0 bottom-0 px-1.5 pb-0.5 pt-2 truncate text-[10px] leading-none font-medium text-ink bg-gradient-to-t from-surface-0/85 to-transparent">
                         {device.name}
                       </span>

@@ -127,8 +127,7 @@ export default async function StatsPage() {
             <Panel className="p-4">
               <h2 className="text-sm font-medium text-ink mb-1">Rack capacity</h2>
               <p className="text-xs text-ink-muted mb-4 leading-relaxed">
-                How full each rack is. Devices sitting on a shelf are documented
-                without claiming units of their own.
+                How full each rack is. A shelf counts the space its contents fill.
               </p>
               <div className="flex flex-col gap-3">
                 {stats.rackCapacity.map((rack) => (

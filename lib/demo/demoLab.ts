@@ -324,7 +324,7 @@ export function buildDemoLab(): LabFile {
     uStart: 13,
     specs: { kind: "shelf", style: "vented", depthMm: 450, maxLoadKg: 35, sharesUnit: false },
     notesMarkdown:
-      "Everything on this shelf is documented without claiming rack units of its own.",
+      "Takes a unit to itself; everything on it stands in the unit above.",
   });
 
   device({

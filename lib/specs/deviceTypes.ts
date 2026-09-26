@@ -194,7 +194,7 @@ export const HOSTING: Record<HostingStyle, HostingDef> = {
     childMountStyle: "shelf",
     fieldLabel: "Sitting on a shelf",
     emptyOption: "Not on a shelf",
-    hint: "Devices on a shelf are documented in the rack without claiming a unit of their own.",
+    hint: "The shelf makes room for what sits on it.",
     childrenHeading: "On this shelf",
     relation: "on",
     render: "band",
@@ -506,7 +506,7 @@ export const DEVICE_TYPES = {
     hosting: "shelf",
     hue: 70,
     description:
-      "Rack shelf. Devices placed on it are documented in the rack without claiming rack units of their own.",
+      "Rack shelf. Holds devices, sharing its unit with them unless set otherwise.",
   }),
   pdu: def({
     slug: "pdu",

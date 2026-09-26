@@ -808,6 +808,10 @@ function SpecsSection({ device }: { device: LabDevice }) {
           <SpecRow label="Style" value={specs.style} />
           <SpecRow label="Depth" value={specs.depthMm ? `${specs.depthMm} mm` : null} />
           <SpecRow label="Max load" value={specs.maxLoadKg ? `${specs.maxLoadKg} kg` : null} />
+          <SpecRow
+            label="Shares its unit"
+            value={specs.sharesUnit === false ? "No" : "Yes"}
+          />
         </SpecList>
       </Section>
     );

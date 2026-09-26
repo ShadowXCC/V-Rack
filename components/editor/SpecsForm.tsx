@@ -1609,8 +1609,22 @@ function ShelfSpecs({
   return (
     <FieldGroup
       title="Shelf"
-      description="What it is and what it will hold. A shelf claims no rack unit of its own — what stands on it is recorded as being on it."
+      description="What it is and what it will hold."
     >
+      <label className="flex items-center gap-1.5 text-xs text-ink-secondary">
+        <input
+          type="checkbox"
+          // Absent means shared, so only an explicit "no" unticks it.
+          checked={specs.sharesUnit !== false}
+          onChange={(e) => set({ sharesUnit: e.target.checked })}
+        />
+        Shares its unit with contents
+      </label>
+      <p className="-mt-1 text-[11px] text-ink-muted">
+        {specs.sharesUnit !== false
+          ? "Contents stand inside the shelf's unit."
+          : "The shelf takes a unit; contents sit above it."}
+      </p>
       <Field label="Style" htmlFor="sh-style">
         <Select
           id="sh-style"

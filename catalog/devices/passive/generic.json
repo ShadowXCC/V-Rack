@@ -35,7 +35,7 @@
       "typeSlug": "shelf",
       "uHeight": 1,
       "depthMm": 250,
-      "notes": "Front-mounted shelf. Anything placed on it is documented without claiming rack units.",
+      "notes": "Front-mounted shelf. Holds devices, sharing its unit with them unless set otherwise.",
       "ports": [],
       "defaultSpecs": {
         "kind": "shelf",

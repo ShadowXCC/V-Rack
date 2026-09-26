@@ -17,6 +17,7 @@ import {
   buildOccupancy,
   checkAttachment,
   checkPlacement,
+  claimFor,
   describeBlockers,
   deviceBox,
   snapToUnit,
@@ -138,9 +139,24 @@ export function useRackDrag({
       const uStart = snapToUnit(rack, topOffsetU, subject.uHeight);
       const topOffset = uStartToTopOffset(rack, uStart, subject.uHeight);
       const occupancy = buildOccupancy(rack, devices, subject.id ?? undefined);
+      // The whole claim, not just the plate: a loaded shelf takes what stands
+      // on it along, and that is what `moveDevice` will check.
+      const claim = claimFor(
+        rack,
+        {
+          mountStyle: "rackmount",
+          parentDeviceId: null,
+          uStart,
+          uHeight: subject.uHeight,
+          widthFraction: subject.widthFraction,
+          mountWidth: subject.mountWidth,
+          face: subject.face ?? "both",
+        },
+        subject.clearance,
+      )!;
       const footprint = {
-        uStart,
-        uHeight: subject.uHeight,
+        uStart: claim.uStart,
+        uHeight: claim.uHeight,
         widthFraction: subject.widthFraction as WidthFraction,
         mountWidth: subject.mountWidth,
       };

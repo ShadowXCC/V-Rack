@@ -202,7 +202,7 @@ export function DeviceInspector({
     return {
       fieldLabel: "Carried by",
       emptyOption: "Not carried by anything",
-      hint: "A device on a shelf, or a board bolted to another board, is documented without claiming a rack unit of its own.",
+      hint: "A device on a shelf fills the shelf's space; a board bolted on shares its host's.",
     };
   }, [offerableHosts]);
 

@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { deviceType, hostingOf } from "@/lib/specs/deviceTypes";
+import { asWidthFraction, deviceType, hostingOf } from "@/lib/specs/deviceTypes";
 import type { WidthFraction } from "@/lib/specs/deviceTypes";
-import { uStartToTopOffset, widthBounds } from "@/lib/editor/occupancy";
+import { shelfBand, uStartToTopOffset, widthBounds } from "@/lib/editor/occupancy";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
 import { Icon } from "@/components/ui/Icon";
@@ -89,6 +89,11 @@ export function DeviceSlot({
   // A shelf holds things on its surface, so they are drawn above it. A board
   // carries things on its own footprint, so they cannot be — they get a badge.
   const hosting = hostingOf(device.typeSlug);
+  // A shelf sharing its unit shrinks to the tray its contents stand on.
+  const lip = hosting?.render === "band" ? shelfLayout(device, uPx) : null;
+  const box = lip?.shared
+    ? { top: topOffset * uPx + lip.plateTop, height: lip.plateHeight }
+    : { top: topOffset * uPx, height };
 
   return (
     <>
@@ -108,11 +113,11 @@ export function DeviceSlot({
           dimmed && "opacity-35",
         )}
         style={{
-          top: topOffset * uPx,
-          height,
+          ...box,
           left: `${bounds.left}%`,
           width: `${bounds.width}%`,
         }}
+        title={lip?.shared ? device.name : undefined}
       >
         <Faceplate
           style={type.faceplate}
@@ -131,14 +136,14 @@ export function DeviceSlot({
               "absolute inset-x-0 bottom-0 px-1.5 pb-0.5 pt-2 truncate",
               "text-[10px] leading-none font-medium text-ink",
               "bg-gradient-to-t from-surface-0/85 to-transparent",
-              height < 20 && "hidden",
+              box.height < 20 && "hidden",
             )}
           >
             {device.name}
           </span>
         )}
 
-        {device.status !== "active" && !compact && (
+        {device.status !== "active" && !compact && !lip?.shared && (
           <span
             className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-ink-muted"
             title={device.status}
@@ -157,8 +162,8 @@ export function DeviceSlot({
       </button>
 
       {/* Things sitting on a shelf. They claim no rack units of their own, so
-          they are drawn on the shelf's surface, extending up into the space
-          above it exactly as they would in the room. */}
+          they are drawn standing on the shelf, extending up from it exactly
+          as they would in the room. */}
       {hosting?.render === "band" && device.children.length > 0 && (
         <ShelfContents
           shelf={device}
@@ -232,6 +237,34 @@ function PortAnchors({ device }: { device: LabDevice }) {
   );
 }
 
+/**
+ * How a shelf and what stands on it are laid out, in pixels.
+ *
+ * A shelf that shares its unit is drawn as a thin tray along the bottom of its
+ * plate, with its contents standing on that tray and filling the rest. One
+ * that takes a unit to itself is drawn whole, with its contents in the band
+ * above. Both views ask here so the shelf and its contents cannot disagree.
+ */
+export function shelfLayout(shelf: LabDevice, uPx: number) {
+  const plate = Math.max(1, shelf.uHeight);
+  const { band, shared } = shelfBand(
+    shelf,
+    shelf.children.map((c) => c.uHeight),
+  );
+  // An empty shelf is drawn whole either way: there is nothing to stand in it.
+  const lip = shared && shelf.children.length > 0 ? Math.max(3, Math.round(uPx * 0.2)) : 0;
+  return {
+    shared: lip > 0,
+    lip,
+    /** Where the shelf's own button goes, relative to its plate's top edge. */
+    plateTop: lip ? plate * uPx - lip : 0,
+    plateHeight: lip || plate * uPx,
+    /** Where the contents stand, relative to the plate's top edge. */
+    bandBottom: lip ? plate * uPx - lip : 0,
+    bandHeight: band * uPx - lip,
+  };
+}
+
 export function ShelfContents({
   shelf,
   rack,
@@ -251,20 +284,19 @@ export function ShelfContents({
 
   const shelfTop = uStartToTopOffset(rack, shelf.uStart, shelf.uHeight);
   const bounds = widthBounds(shelf.widthFraction as WidthFraction);
-  // As tall as the tallest thing standing on it, which is exactly what the
-  // shelf has reserved in the occupancy map — so what is drawn here and what
-  // refuses a device up there are the same number.
-  const clearance = Math.max(1, ...shelf.children.map((c) => Math.max(1, c.uHeight)));
-  const bandHeight = clearance * uPx;
+  // As tall as the tallest thing standing on it, from the same `shelfBand`
+  // the occupancy map reserves with — so what is drawn here and what refuses
+  // a device up there are the same number.
+  const layout = shelfLayout(shelf, uPx);
 
   return (
     <div
       className="absolute flex items-end gap-1 px-1 pointer-events-none"
       style={{
-        // Above the plate on screen in either numbering, because the offset
-        // comes from `uStartToTopOffset` rather than from the unit numbers.
-        top: shelfTop * uPx - bandHeight,
-        height: bandHeight,
+        // Up from the shelf's floor on screen in either numbering, because the
+        // offset comes from `uStartToTopOffset` rather than the unit numbers.
+        top: shelfTop * uPx + layout.bandBottom - layout.bandHeight,
+        height: layout.bandHeight,
         left: `${bounds.left}%`,
         width: `${bounds.width}%`,
       }}
@@ -281,14 +313,18 @@ export function ShelfContents({
             onClick={() => onSelect(child.id)}
             aria-label={`${child.name} — ${type.label}, ${childU}U ${relation} ${shelf.name}${attachedSuffix(child)}`}
             className={cn(
-              "vr-chassis pointer-events-auto relative flex-1 min-w-0 rounded-[2px] overflow-hidden",
+              "vr-chassis pointer-events-auto relative shrink min-w-0 rounded-[2px] overflow-hidden",
               "border border-dashed border-chassis-edge/30 transition-colors",
               "hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent",
               selectedId === child.id && "border-accent ring-2 ring-accent/40",
             )}
             // Each to its own height, standing on the shelf rather than filling
-            // the band: a 1U Pi beside a 3U monitor should read as one.
-            style={{ height: childU * uPx - 2 }}
+            // the band: a 1U Pi beside a 3U monitor should read as one. Each to
+            // its own width too, shrinking together when the shelf is full.
+            style={{
+              height: childU * uPx - 2 - layout.lip,
+              width: `${widthBounds(asWidthFraction(child.widthFraction)).width}%`,
+            }}
             title={`${child.name} (${relation} ${shelf.name})`}
           >
             <Faceplate

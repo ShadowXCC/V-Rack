@@ -126,4 +126,31 @@ describe("a device picked up off the rails", () => {
     expect(subject.widthFraction).toBe("full");
     expect(subject.mountWidth).toBe("any");
   });
+
+  // Moving a shelf moves what stands on it, so the preview has to check the
+  // same claim `moveDevice` will, not just the plate.
+  it("brings a loaded shelf's clearance along", () => {
+    const ups = {
+      id: "ups",
+      typeSlug: "ups",
+      parentDeviceId: "shelf",
+      mountStyle: "shelf",
+      uStart: null,
+      uHeight: 5,
+      children: [],
+    } as unknown as LabDevice;
+    const shelf = (sharesUnit?: boolean) =>
+      ({
+        ...device,
+        id: "shelf",
+        typeSlug: "shelf",
+        uHeight: 1,
+        specs: { kind: "shelf", sharesUnit },
+        children: [ups],
+      }) as LabDevice;
+
+    expect(subjectFromDevice(shelf()).clearance).toBe(4);
+    expect(subjectFromDevice(shelf(false)).clearance).toBe(5);
+    expect(subjectFromDevice(device).clearance).toBe(0);
+  });
 });
