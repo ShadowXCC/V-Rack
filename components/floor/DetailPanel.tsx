@@ -535,8 +535,15 @@ function SpecsSection({ device }: { device: LabDevice }) {
             value={specs.wifiStandards?.filter(Boolean).join(", ")}
             mono={false}
           />
+          <SpecRow
+            label="Forwarding rate"
+            value={
+              specs.forwardingRateMpps ? `${specs.forwardingRateMpps} Mpps` : null
+            }
+          />
           <SpecRow label="Antennas" value={specs.antennaCount} />
           <SpecRow label="Fanless" value={specs.fanless ? "Yes" : null} />
+          <SpecRow label="Stackable" value={specs.stackable ? "Yes" : null} />
         </SpecList>
         {specs.ports && specs.ports.length > 0 && (
           <ul className="mt-2 flex flex-col gap-1">
@@ -627,7 +634,16 @@ function SpecsSection({ device }: { device: LabDevice }) {
                 : null
             }
           />
+          <SpecRow
+            label="Public address"
+            value={specs.publicIp ? "Yes" : null}
+          />
         </SpecList>
+        {specs.purpose && (
+          <p className="mt-2 text-xs text-ink-secondary leading-relaxed">
+            {specs.purpose}
+          </p>
+        )}
       </Section>
     );
   }
@@ -640,7 +656,16 @@ function SpecsSection({ device }: { device: LabDevice }) {
           <SpecRow label="Output" value={specs.capacityW ? `${specs.capacityW} W` : null} />
           <SpecRow label="Topology" value={specs.topology} />
           <SpecRow label="Batteries" value={specs.batteryCount} />
+          <SpecRow
+            label="Batteries fitted"
+            value={specs.batteryInstalledAt}
+            mono={false}
+          />
           <SpecRow label="Outlets" value={specs.outletCount} />
+          <SpecRow
+            label="Management card"
+            value={specs.networkCard ? "Yes" : null}
+          />
         </SpecList>
       </Section>
     );
@@ -665,6 +690,7 @@ function SpecsSection({ device }: { device: LabDevice }) {
                 <span className="font-mono text-ink-muted">{k.position}</span>
                 <span className="truncate text-ink-secondary">
                   {k.label || k.kind || "—"}
+                  {k.destination ? ` → ${k.destination}` : ""}
                 </span>
               </li>
             ))}
@@ -681,7 +707,12 @@ function SpecsSection({ device }: { device: LabDevice }) {
           <SpecRow label="Size" value={specs.sizeInches ? `${specs.sizeInches}"` : null} />
           <SpecRow label="Resolution" value={specs.resolution} />
           <SpecRow label="Refresh" value={specs.refreshHz ? `${specs.refreshHz} Hz` : null} />
+          <SpecRow label="Panel" value={specs.panelType} mono={false} />
           <SpecRow label="Mount" value={specs.mount} />
+          <SpecRow
+            label="Touchscreen"
+            value={specs.touchscreen ? "Yes" : null}
+          />
         </SpecList>
       </Section>
     );

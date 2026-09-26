@@ -13,10 +13,17 @@ import {
   pcieBandwidthGbps,
   totalRamGb,
   totalStorageTb,
+  type Storage,
 } from "@/lib/specs/common";
 import type { DeviceSpecs } from "@/lib/specs/schemas";
 import { Button } from "@/components/ui/Button";
-import { Field, FieldGroup, Input, Select } from "@/components/ui/Field";
+import {
+  Field,
+  FieldGroup,
+  Input,
+  Select,
+  Textarea,
+} from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 
 /**
@@ -28,13 +35,19 @@ import { Icon } from "@/components/ui/Icon";
  * because that is genuinely how the hardware is arranged.
  */
 
+/**
+ * The return type is annotated on purpose. With every kind handled and no
+ * `default:`, adding a twelfth spec kind makes this function fall through and
+ * return `undefined`, which is a compile error rather than a form that silently
+ * shows nothing — which is exactly how five kinds came to have no editor.
+ */
 export function SpecsForm({
   specs,
   onChange,
 }: {
   specs: DeviceSpecs;
   onChange: (specs: DeviceSpecs) => void;
-}) {
+}): React.ReactElement {
   switch (specs.kind) {
     case "compute":
       return <ComputeSpecs specs={specs} onChange={onChange} />;
@@ -48,8 +61,16 @@ export function SpecsForm({
       return <CloudSpecs specs={specs} onChange={onChange} />;
     case "generic":
       return <GenericSpecs specs={specs} onChange={onChange} />;
-    default:
-      return <SimpleSpecs specs={specs} onChange={onChange} />;
+    case "ups":
+      return <UpsSpecs specs={specs} onChange={onChange} />;
+    case "patch-panel":
+      return <PatchPanelSpecs specs={specs} onChange={onChange} />;
+    case "shelf":
+      return <ShelfSpecs specs={specs} onChange={onChange} />;
+    case "monitor":
+      return <MonitorSpecs specs={specs} onChange={onChange} />;
+    case "kvm":
+      return <KvmSpecs specs={specs} onChange={onChange} />;
   }
 }
 
@@ -365,152 +386,12 @@ function ComputeSpecs({
         )}
       />
 
-      <ListSection
+      <StorageList
         title={`Storage${totalStorageTb(storage) ? ` · ${totalStorageTb(storage).toFixed(1)} TB` : ""}`}
         description="Group drives that are the same — twelve identical disks are one entry, not twelve."
+        idPrefix="st"
         items={storage}
-        addLabel="Add drives"
-        onAdd={() => set({ storage: [...storage, {}] })}
-        onRemove={(i) => set({ storage: storage.filter((_, n) => n !== i) })}
-        render={(entry, i) => (
-          <div className="flex flex-col gap-3 pr-6">
-            <Field label="Label" htmlFor={`st-label-${i}`}>
-              <Input
-                id={`st-label-${i}`}
-                value={entry.label ?? ""}
-                placeholder="Front bays"
-                onChange={(e) => {
-                  const next = [...storage];
-                  next[i] = { ...entry, label: e.target.value };
-                  set({ storage: next });
-                }}
-              />
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Count" htmlFor={`st-count-${i}`}>
-                <Input
-                  id={`st-count-${i}`}
-                  type="number"
-                  min={1}
-                  mono
-                  value={entry.count ?? ""}
-                  onChange={(e) => {
-                    const next = [...storage];
-                    next[i] = { ...entry, count: num(e.target.value) };
-                    set({ storage: next });
-                  }}
-                />
-              </Field>
-              <Field label="TB each" htmlFor={`st-cap-${i}`}>
-                <Input
-                  id={`st-cap-${i}`}
-                  type="number"
-                  step="0.1"
-                  mono
-                  value={entry.capacityTb ?? ""}
-                  onChange={(e) => {
-                    const next = [...storage];
-                    next[i] = { ...entry, capacityTb: num(e.target.value) };
-                    set({ storage: next });
-                  }}
-                />
-              </Field>
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              <Field label="Protocol" htmlFor={`st-proto-${i}`}>
-                <Select
-                  id={`st-proto-${i}`}
-                  value={entry.protocol ?? ""}
-                  onChange={(e) => {
-                    const next = [...storage];
-                    next[i] = {
-                      ...entry,
-                      protocol: (e.target.value ||
-                        undefined) as (typeof STORAGE_PROTOCOLS)[number],
-                    };
-                    set({ storage: next });
-                  }}
-                >
-                  <option value="">—</option>
-                  {STORAGE_PROTOCOLS.map((p) => (
-                    <option key={p} value={p}>
-                      {p.toUpperCase()}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Medium" htmlFor={`st-med-${i}`}>
-                <Select
-                  id={`st-med-${i}`}
-                  value={entry.medium ?? ""}
-                  onChange={(e) => {
-                    const next = [...storage];
-                    next[i] = {
-                      ...entry,
-                      medium: (e.target.value ||
-                        undefined) as (typeof STORAGE_MEDIA)[number],
-                    };
-                    set({ storage: next });
-                  }}
-                >
-                  <option value="">—</option>
-                  {STORAGE_MEDIA.map((m) => (
-                    <option key={m} value={m}>
-                      {m.toUpperCase()}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Form factor" htmlFor={`st-ff-${i}`}>
-                <Select
-                  id={`st-ff-${i}`}
-                  value={entry.formFactor ?? ""}
-                  onChange={(e) => {
-                    const next = [...storage];
-                    next[i] = {
-                      ...entry,
-                      formFactor: (e.target.value ||
-                        undefined) as (typeof STORAGE_FORM_FACTORS)[number],
-                    };
-                    set({ storage: next });
-                  }}
-                >
-                  <option value="">—</option>
-                  {STORAGE_FORM_FACTORS.map((f) => (
-                    <option key={f} value={f}>
-                      {f}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Model" htmlFor={`st-model-${i}`}>
-                <Input
-                  id={`st-model-${i}`}
-                  value={entry.model ?? ""}
-                  onChange={(e) => {
-                    const next = [...storage];
-                    next[i] = { ...entry, model: e.target.value };
-                    set({ storage: next });
-                  }}
-                />
-              </Field>
-              <Field label="Arrangement" htmlFor={`st-arr-${i}`}>
-                <Input
-                  id={`st-arr-${i}`}
-                  value={entry.arrangement ?? ""}
-                  placeholder="RAIDZ2"
-                  onChange={(e) => {
-                    const next = [...storage];
-                    next[i] = { ...entry, arrangement: e.target.value };
-                    set({ storage: next });
-                  }}
-                />
-              </Field>
-            </div>
-          </div>
-        )}
+        onChange={(next) => set({ storage: next })}
       />
 
       <ListSection
@@ -738,6 +619,22 @@ function NetworkSpecs({
               }
             />
           </Field>
+          <Field
+            label="Forwarding rate (Mpps)"
+            htmlFor="net-fwd"
+            hint="The other half of the datasheet pair — capacity is bandwidth, this is packet rate."
+          >
+            <Input
+              id="net-fwd"
+              type="number"
+              step="0.1"
+              mono
+              value={specs.forwardingRateMpps ?? ""}
+              onChange={(e) => set({ forwardingRateMpps: num(e.target.value) })}
+            />
+          </Field>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
           <Field label="Antennas" htmlFor="net-antennas">
             <Input
               id="net-antennas"
@@ -748,6 +645,24 @@ function NetworkSpecs({
               onChange={(e) => set({ antennaCount: num(e.target.value) })}
             />
           </Field>
+          <Field
+            label="Wi-Fi standards"
+            htmlFor="net-wifi"
+            hint="Comma separated, e.g. 802.11ax, 802.11ac."
+          >
+            <Input
+              id="net-wifi"
+              value={(specs.wifiStandards ?? []).join(", ")}
+              onChange={(e) =>
+                set({
+                  wifiStandards: e.target.value
+                    .split(",")
+                    .map((part) => part.trim())
+                    .filter(Boolean),
+                })
+              }
+            />
+          </Field>
         </div>
         <Field label="Firmware" htmlFor="net-fw">
           <Input
@@ -756,14 +671,24 @@ function NetworkSpecs({
             onChange={(e) => set({ firmware: e.target.value })}
           />
         </Field>
-        <label className="flex items-center gap-1.5 text-xs text-ink-secondary">
-          <input
-            type="checkbox"
-            checked={specs.fanless ?? false}
-            onChange={(e) => set({ fanless: e.target.checked })}
-          />
-          Fanless
-        </label>
+        <div className="flex gap-4">
+          <label className="flex items-center gap-1.5 text-xs text-ink-secondary">
+            <input
+              type="checkbox"
+              checked={specs.fanless ?? false}
+              onChange={(e) => set({ fanless: e.target.checked })}
+            />
+            Fanless
+          </label>
+          <label className="flex items-center gap-1.5 text-xs text-ink-secondary">
+            <input
+              type="checkbox"
+              checked={specs.stackable ?? false}
+              onChange={(e) => set({ stackable: e.target.checked })}
+            />
+            Stackable
+          </label>
+        </div>
       </FieldGroup>
 
       <ListSection
@@ -909,6 +834,14 @@ function PduSpecs({
             />
           </Field>
         </div>
+        <label className="flex items-center gap-1.5 text-xs text-ink-secondary">
+          <input
+            type="checkbox"
+            checked={specs.surgeProtection ?? false}
+            onChange={(e) => set({ surgeProtection: e.target.checked })}
+          />
+          Surge protection
+        </label>
       </FieldGroup>
 
       <ListSection
@@ -989,8 +922,11 @@ function DiskShelfSpecs({
   onChange: (specs: DeviceSpecs) => void;
 }) {
   const set = useSetter(specs, onChange);
+  const populated = specs.populated ?? [];
+
   return (
-    <FieldGroup title="Disk shelf">
+    <div className="flex flex-col gap-6">
+      <FieldGroup title="Disk shelf">
       <div className="grid grid-cols-2 gap-3">
         <Field label="Bays" htmlFor="ds-bays">
           <Input
@@ -1037,6 +973,19 @@ function DiskShelfSpecs({
         />
       </Field>
     </FieldGroup>
+
+      {/* What is actually in the bays, which `computeStats` counts towards the
+          lab's raw storage — so leaving it unfillable understated the total. */}
+      <StorageList
+        title={`Populated bays${
+          totalStorageTb(populated) ? ` · ${totalStorageTb(populated).toFixed(1)} TB` : ""
+        }`}
+        description="Group drives that are the same — twelve identical disks are one entry, not twelve."
+        idPrefix="dsst"
+        items={populated}
+        onChange={(next) => set({ populated: next })}
+      />
+    </div>
   );
 }
 
@@ -1111,6 +1060,26 @@ function CloudSpecs({
           onChange={(e) => set({ monthlyCostCents: num(e.target.value) })}
         />
       </Field>
+      <Field
+        label="What it is for"
+        htmlFor="cl-purpose"
+        hint="Why this lives off-site rather than in the rack."
+      >
+        <Textarea
+          id="cl-purpose"
+          rows={2}
+          value={specs.purpose ?? ""}
+          onChange={(e) => set({ purpose: e.target.value })}
+        />
+      </Field>
+      <label className="flex items-center gap-1.5 text-xs text-ink-secondary">
+        <input
+          type="checkbox"
+          checked={specs.publicIp ?? false}
+          onChange={(e) => set({ publicIp: e.target.checked })}
+        />
+        Has a public address
+      </label>
     </FieldGroup>
   );
 }
@@ -1163,66 +1132,674 @@ function GenericSpecs({
   );
 }
 
-/** Smaller spec kinds share a compact key/value form. */
-function SimpleSpecs({
+
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A run of drives, however they are attached.
+ *
+ * Shared by a compute device's own disks and by a disk shelf's populated bays:
+ * both are `storageSchema`, both feed `totalStorageTb`, and the shelf's had no
+ * form at all until now. Duplicating thirty fields to say the same thing twice
+ * is how the two would drift apart.
+ */
+function StorageList({
+  title,
+  description,
+  idPrefix,
+  items,
+  onChange,
+}: {
+  title: string;
+  description: string;
+  idPrefix: string;
+  items: Storage[];
+  onChange: (items: Storage[]) => void;
+}) {
+  return (
+      <ListSection
+        title={title}
+        description={description}
+        items={items}
+        addLabel="Add drives"
+        onAdd={() => onChange([...items, {}])}
+        onRemove={(i) => onChange(items.filter((_, n) => n !== i))}
+        render={(entry, i) => (
+          <div className="flex flex-col gap-3 pr-6">
+            <Field label="Label" htmlFor={`${idPrefix}-label-${i}`}>
+              <Input
+                id={`${idPrefix}-label-${i}`}
+                value={entry.label ?? ""}
+                placeholder="Front bays"
+                onChange={(e) => {
+                  const next = [...items];
+                  next[i] = { ...entry, label: e.target.value };
+                  onChange(next);
+                }}
+              />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Count" htmlFor={`${idPrefix}-count-${i}`}>
+                <Input
+                  id={`${idPrefix}-count-${i}`}
+                  type="number"
+                  min={1}
+                  mono
+                  value={entry.count ?? ""}
+                  onChange={(e) => {
+                    const next = [...items];
+                    next[i] = { ...entry, count: num(e.target.value) };
+                    onChange(next);
+                  }}
+                />
+              </Field>
+              <Field label="TB each" htmlFor={`${idPrefix}-cap-${i}`}>
+                <Input
+                  id={`${idPrefix}-cap-${i}`}
+                  type="number"
+                  step="0.1"
+                  mono
+                  value={entry.capacityTb ?? ""}
+                  onChange={(e) => {
+                    const next = [...items];
+                    next[i] = { ...entry, capacityTb: num(e.target.value) };
+                    onChange(next);
+                  }}
+                />
+              </Field>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <Field label="Protocol" htmlFor={`${idPrefix}-proto-${i}`}>
+                <Select
+                  id={`${idPrefix}-proto-${i}`}
+                  value={entry.protocol ?? ""}
+                  onChange={(e) => {
+                    const next = [...items];
+                    next[i] = {
+                      ...entry,
+                      protocol: (e.target.value ||
+                        undefined) as (typeof STORAGE_PROTOCOLS)[number],
+                    };
+                    onChange(next);
+                  }}
+                >
+                  <option value="">—</option>
+                  {STORAGE_PROTOCOLS.map((p) => (
+                    <option key={p} value={p}>
+                      {p.toUpperCase()}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Medium" htmlFor={`${idPrefix}-med-${i}`}>
+                <Select
+                  id={`${idPrefix}-med-${i}`}
+                  value={entry.medium ?? ""}
+                  onChange={(e) => {
+                    const next = [...items];
+                    next[i] = {
+                      ...entry,
+                      medium: (e.target.value ||
+                        undefined) as (typeof STORAGE_MEDIA)[number],
+                    };
+                    onChange(next);
+                  }}
+                >
+                  <option value="">—</option>
+                  {STORAGE_MEDIA.map((m) => (
+                    <option key={m} value={m}>
+                      {m.toUpperCase()}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Form factor" htmlFor={`${idPrefix}-ff-${i}`}>
+                <Select
+                  id={`${idPrefix}-ff-${i}`}
+                  value={entry.formFactor ?? ""}
+                  onChange={(e) => {
+                    const next = [...items];
+                    next[i] = {
+                      ...entry,
+                      formFactor: (e.target.value ||
+                        undefined) as (typeof STORAGE_FORM_FACTORS)[number],
+                    };
+                    onChange(next);
+                  }}
+                >
+                  <option value="">—</option>
+                  {STORAGE_FORM_FACTORS.map((f) => (
+                    <option key={f} value={f}>
+                      {f}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Model" htmlFor={`${idPrefix}-model-${i}`}>
+                <Input
+                  id={`${idPrefix}-model-${i}`}
+                  value={entry.model ?? ""}
+                  onChange={(e) => {
+                    const next = [...items];
+                    next[i] = { ...entry, model: e.target.value };
+                    onChange(next);
+                  }}
+                />
+              </Field>
+              <Field label="Arrangement" htmlFor={`${idPrefix}-arr-${i}`}>
+                <Input
+                  id={`${idPrefix}-arr-${i}`}
+                  value={entry.arrangement ?? ""}
+                  placeholder="RAIDZ2"
+                  onChange={(e) => {
+                    const next = [...items];
+                    next[i] = { ...entry, arrangement: e.target.value };
+                    onChange(next);
+                  }}
+                />
+              </Field>
+            </div>
+          </div>
+        )}
+      />
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The five kinds below used to share a reflective key/value fallback, which
+ * could only edit keys that were already on the object. Since `emptySpecs`
+ * returns a bare `{ kind }` for most of them, a UPS created by hand offered
+ * nothing at all to fill in — while `DetailPanel` had a labelled section for
+ * every one of them, waiting for values no form could produce.
+ */
+
+function UpsSpecs({
   specs,
   onChange,
 }: {
-  specs: DeviceSpecs;
+  specs: Extract<DeviceSpecs, { kind: "ups" }>;
   onChange: (specs: DeviceSpecs) => void;
 }) {
-  const entries = Object.entries(specs).filter(([key]) => key !== "kind");
+  const set = useSetter(specs, onChange);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <FieldGroup
+        title="Capacity"
+        description="VA is what the label says; watts is what it will actually carry. Both are worth recording — the ratio is the unit's power factor."
+      >
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="VA rating" htmlFor="ups-va">
+            <Input
+              id="ups-va"
+              type="number"
+              mono
+              value={specs.capacityVa ?? ""}
+              onChange={(e) => set({ capacityVa: num(e.target.value) })}
+            />
+          </Field>
+          <Field label="Watts" htmlFor="ups-w">
+            <Input
+              id="ups-w"
+              type="number"
+              mono
+              value={specs.capacityW ?? ""}
+              onChange={(e) => set({ capacityW: num(e.target.value) })}
+            />
+          </Field>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Topology" htmlFor="ups-topology">
+            <Select
+              id="ups-topology"
+              value={specs.topology ?? ""}
+              onChange={(e) =>
+                set({
+                  topology: (e.target.value || undefined) as typeof specs.topology,
+                })
+              }
+            >
+              <option value="">—</option>
+              <option value="standby">Standby</option>
+              <option value="line-interactive">Line-interactive</option>
+              <option value="online">Online / double conversion</option>
+            </Select>
+          </Field>
+          <Field label="Outlets" htmlFor="ups-outlets">
+            <Input
+              id="ups-outlets"
+              type="number"
+              mono
+              value={specs.outletCount ?? ""}
+              onChange={(e) => set({ outletCount: num(e.target.value) })}
+            />
+          </Field>
+        </div>
+      </FieldGroup>
+
+      <FieldGroup
+        title="Batteries"
+        description="When they went in matters more than anything else here: a UPS with tired batteries fails at the one moment it is needed."
+      >
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Battery count" htmlFor="ups-batteries">
+            <Input
+              id="ups-batteries"
+              type="number"
+              mono
+              value={specs.batteryCount ?? ""}
+              onChange={(e) => set({ batteryCount: num(e.target.value) })}
+            />
+          </Field>
+          <Field
+            label="Installed"
+            htmlFor="ups-battery-date"
+            hint="Roughly is fine."
+          >
+            <Input
+              id="ups-battery-date"
+              value={specs.batteryInstalledAt ?? ""}
+              placeholder="March 2024"
+              onChange={(e) =>
+                set({ batteryInstalledAt: e.target.value || undefined })
+              }
+            />
+          </Field>
+        </div>
+        <label className="flex items-center gap-1.5 text-xs text-ink-secondary">
+          <input
+            type="checkbox"
+            checked={specs.networkCard ?? false}
+            onChange={(e) => set({ networkCard: e.target.checked })}
+          />
+          Network management card
+        </label>
+      </FieldGroup>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+
+function PatchPanelSpecs({
+  specs,
+  onChange,
+}: {
+  specs: Extract<DeviceSpecs, { kind: "patch-panel" }>;
+  onChange: (specs: DeviceSpecs) => void;
+}) {
+  const set = useSetter(specs, onChange);
+  const keystones = specs.keystones ?? [];
+
+  return (
+    <div className="flex flex-col gap-6">
+      <FieldGroup title="Panel">
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Style" htmlFor="pp-style">
+            <Select
+              id="pp-style"
+              value={specs.style}
+              onChange={(e) =>
+                set({ style: e.target.value as typeof specs.style })
+              }
+            >
+              <option value="fixed">Fixed</option>
+              <option value="keystone">Keystone</option>
+              <option value="fiber">Fibre</option>
+            </Select>
+          </Field>
+          <Field label="Positions" htmlFor="pp-count">
+            <Input
+              id="pp-count"
+              type="number"
+              mono
+              value={specs.portCount ?? ""}
+              onChange={(e) => set({ portCount: num(e.target.value) })}
+            />
+          </Field>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Connector" htmlFor="pp-kind">
+            <Select
+              id="pp-kind"
+              value={specs.portKind ?? ""}
+              onChange={(e) =>
+                set({
+                  portKind: (e.target.value || undefined) as typeof specs.portKind,
+                })
+              }
+            >
+              <option value="">—</option>
+              {PORT_KINDS.map((kind) => (
+                <option key={kind} value={kind}>
+                  {kind}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Category" htmlFor="pp-category" hint="Cat6, Cat6a, OS2…">
+            <Input
+              id="pp-category"
+              value={specs.category ?? ""}
+              onChange={(e) => set({ category: e.target.value || undefined })}
+            />
+          </Field>
+        </div>
+        <label className="flex items-center gap-1.5 text-xs text-ink-secondary">
+          <input
+            type="checkbox"
+            checked={specs.shielded ?? false}
+            onChange={(e) => set({ shielded: e.target.checked })}
+          />
+          Shielded
+        </label>
+      </FieldGroup>
+
+      {/* The whole point of a keystone panel is that every position can be
+          something different, so this is the one list that is worth filling in
+          position by position. The viewer has always drawn this grid; until now
+          nothing could put anything in it. */}
+      <ListSection
+        title="Keystone positions"
+        description="Only worth filling in for a keystone panel, where each position is whatever you put in it."
+        items={keystones}
+        addLabel="Add position"
+        onAdd={() =>
+          set({
+            keystones: [
+              ...keystones,
+              { position: keystones.length + 1, label: "", destination: "" },
+            ],
+          })
+        }
+        onRemove={(i) =>
+          set({ keystones: keystones.filter((_, n) => n !== i) })
+        }
+        render={(stone, i) => (
+          <div className="flex flex-col gap-3 pr-6">
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Position" htmlFor={`ks-pos-${i}`}>
+                <Input
+                  id={`ks-pos-${i}`}
+                  type="number"
+                  min={1}
+                  mono
+                  value={stone.position}
+                  onChange={(e) => {
+                    const next = [...keystones];
+                    next[i] = { ...stone, position: num(e.target.value) ?? 1 };
+                    set({ keystones: next });
+                  }}
+                />
+              </Field>
+              <Field label="Connector" htmlFor={`ks-kind-${i}`}>
+                <Select
+                  id={`ks-kind-${i}`}
+                  value={stone.kind ?? ""}
+                  onChange={(e) => {
+                    const next = [...keystones];
+                    next[i] = {
+                      ...stone,
+                      kind: (e.target.value || undefined) as typeof stone.kind,
+                    };
+                    set({ keystones: next });
+                  }}
+                >
+                  <option value="">—</option>
+                  {PORT_KINDS.map((kind) => (
+                    <option key={kind} value={kind}>
+                      {kind}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Label" htmlFor={`ks-label-${i}`}>
+                <Input
+                  id={`ks-label-${i}`}
+                  value={stone.label ?? ""}
+                  placeholder="Office"
+                  onChange={(e) => {
+                    const next = [...keystones];
+                    next[i] = { ...stone, label: e.target.value };
+                    set({ keystones: next });
+                  }}
+                />
+              </Field>
+              <Field
+                label="Goes to"
+                htmlFor={`ks-dest-${i}`}
+                hint="The other end of the run."
+              >
+                <Input
+                  id={`ks-dest-${i}`}
+                  value={stone.destination ?? ""}
+                  placeholder="Wall plate, study"
+                  onChange={(e) => {
+                    const next = [...keystones];
+                    next[i] = { ...stone, destination: e.target.value };
+                    set({ keystones: next });
+                  }}
+                />
+              </Field>
+            </div>
+          </div>
+        )}
+      />
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+
+function ShelfSpecs({
+  specs,
+  onChange,
+}: {
+  specs: Extract<DeviceSpecs, { kind: "shelf" }>;
+  onChange: (specs: DeviceSpecs) => void;
+}) {
+  const set = useSetter(specs, onChange);
 
   return (
     <FieldGroup
-      title="Specification"
-      description="Fields for this kind of device."
+      title="Shelf"
+      description="What it is and what it will hold. A shelf claims no rack unit of its own — what stands on it is recorded as being on it."
     >
-      {entries.length === 0 && (
-        <p className="text-xs text-ink-muted">
-          Nothing to configure for this type yet.
-        </p>
-      )}
-      {entries.map(([key, value]) => {
-        if (typeof value === "object" && value !== null) return null;
-        const isNumber = typeof value === "number";
-        return (
-          <Field key={key} label={humanise(key)} htmlFor={`s-${key}`}>
-            {typeof value === "boolean" ? (
-              <label className="flex items-center gap-1.5 text-xs text-ink-secondary">
-                <input
-                  type="checkbox"
-                  checked={value}
-                  onChange={(e) =>
-                    onChange({ ...specs, [key]: e.target.checked } as DeviceSpecs)
-                  }
-                />
-                Yes
-              </label>
-            ) : (
-              <Input
-                id={`s-${key}`}
-                type={isNumber ? "number" : "text"}
-                mono={isNumber}
-                value={value === undefined ? "" : String(value)}
-                onChange={(e) =>
-                  onChange({
-                    ...specs,
-                    [key]: isNumber ? num(e.target.value) : e.target.value,
-                  } as DeviceSpecs)
-                }
-              />
-            )}
-          </Field>
-        );
-      })}
+      <Field label="Style" htmlFor="sh-style">
+        <Select
+          id="sh-style"
+          value={specs.style ?? ""}
+          onChange={(e) =>
+            set({ style: (e.target.value || undefined) as typeof specs.style })
+          }
+        >
+          <option value="">—</option>
+          <option value="cantilever">Cantilever</option>
+          <option value="sliding">Sliding</option>
+          <option value="fixed">Fixed</option>
+          <option value="vented">Vented</option>
+          <option value="keyboard">Keyboard</option>
+        </Select>
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Depth (mm)" htmlFor="sh-depth">
+          <Input
+            id="sh-depth"
+            type="number"
+            mono
+            value={specs.depthMm ?? ""}
+            onChange={(e) => set({ depthMm: num(e.target.value) })}
+          />
+        </Field>
+        <Field label="Max load (kg)" htmlFor="sh-load">
+          <Input
+            id="sh-load"
+            type="number"
+            step="0.5"
+            mono
+            value={specs.maxLoadKg ?? ""}
+            onChange={(e) => set({ maxLoadKg: num(e.target.value) })}
+          />
+        </Field>
+      </div>
     </FieldGroup>
   );
 }
 
-function humanise(key: string): string {
-  return key
-    .replace(/([A-Z])/g, " $1")
-    .replace(/^./, (c) => c.toUpperCase())
-    .trim();
+/* -------------------------------------------------------------------------- */
+
+function MonitorSpecs({
+  specs,
+  onChange,
+}: {
+  specs: Extract<DeviceSpecs, { kind: "monitor" }>;
+  onChange: (specs: DeviceSpecs) => void;
+}) {
+  const set = useSetter(specs, onChange);
+
+  return (
+    <FieldGroup title="Display">
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Size (inches)" htmlFor="mon-size">
+          <Input
+            id="mon-size"
+            type="number"
+            step="0.1"
+            mono
+            value={specs.sizeInches ?? ""}
+            onChange={(e) => set({ sizeInches: num(e.target.value) })}
+          />
+        </Field>
+        <Field label="Resolution" htmlFor="mon-res">
+          <Input
+            id="mon-res"
+            value={specs.resolution ?? ""}
+            placeholder="1920x1080"
+            onChange={(e) => set({ resolution: e.target.value || undefined })}
+          />
+        </Field>
+      </div>
+      <div className="grid grid-cols-3 gap-3">
+        <Field label="Refresh (Hz)" htmlFor="mon-hz">
+          <Input
+            id="mon-hz"
+            type="number"
+            mono
+            value={specs.refreshHz ?? ""}
+            onChange={(e) => set({ refreshHz: num(e.target.value) })}
+          />
+        </Field>
+        <Field label="Panel" htmlFor="mon-panel">
+          <Input
+            id="mon-panel"
+            value={specs.panelType ?? ""}
+            placeholder="IPS"
+            onChange={(e) => set({ panelType: e.target.value || undefined })}
+          />
+        </Field>
+        <Field label="Mounting" htmlFor="mon-mount">
+          <Select
+            id="mon-mount"
+            value={specs.mount ?? ""}
+            onChange={(e) =>
+              set({ mount: (e.target.value || undefined) as typeof specs.mount })
+            }
+          >
+            <option value="">—</option>
+            <option value="rack">In the rack</option>
+            <option value="on-top">On top of the rack</option>
+            <option value="vesa">VESA arm</option>
+            <option value="desk">On a desk</option>
+            <option value="wall">On a wall</option>
+          </Select>
+        </Field>
+      </div>
+      <label className="flex items-center gap-1.5 text-xs text-ink-secondary">
+        <input
+          type="checkbox"
+          checked={specs.touchscreen ?? false}
+          onChange={(e) => set({ touchscreen: e.target.checked })}
+        />
+        Touchscreen
+      </label>
+    </FieldGroup>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+
+function KvmSpecs({
+  specs,
+  onChange,
+}: {
+  specs: Extract<DeviceSpecs, { kind: "kvm" }>;
+  onChange: (specs: DeviceSpecs) => void;
+}) {
+  const set = useSetter(specs, onChange);
+
+  return (
+    <FieldGroup
+      title="KVM"
+      description="A drawer with a screen in it, a networked board like a PiKVM, or a plain switch between machines."
+    >
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Style" htmlFor="kvm-style">
+          <Select
+            id="kvm-style"
+            value={specs.style ?? ""}
+            onChange={(e) =>
+              set({ style: (e.target.value || undefined) as typeof specs.style })
+            }
+          >
+            <option value="">—</option>
+            <option value="rack-console">Rack console</option>
+            <option value="ip-kvm">IP KVM</option>
+            <option value="usb-switch">USB switch</option>
+            <option value="kvm-switch">KVM switch</option>
+          </Select>
+        </Field>
+        <Field label="Machines it reaches" htmlFor="kvm-ports">
+          <Input
+            id="kvm-ports"
+            type="number"
+            mono
+            value={specs.portCount ?? ""}
+            onChange={(e) => set({ portCount: num(e.target.value) })}
+          />
+        </Field>
+      </div>
+      <Field label="Max resolution" htmlFor="kvm-res">
+        <Input
+          id="kvm-res"
+          value={specs.maxResolution ?? ""}
+          placeholder="1920x1200"
+          onChange={(e) => set({ maxResolution: e.target.value || undefined })}
+        />
+      </Field>
+      <div className="flex gap-4">
+        <label className="flex items-center gap-1.5 text-xs text-ink-secondary">
+          <input
+            type="checkbox"
+            checked={specs.hasIntegratedDisplay ?? false}
+            onChange={(e) => set({ hasIntegratedDisplay: e.target.checked })}
+          />
+          Built-in screen
+        </label>
+        <label className="flex items-center gap-1.5 text-xs text-ink-secondary">
+          <input
+            type="checkbox"
+            checked={specs.networked ?? false}
+            onChange={(e) => set({ networked: e.target.checked })}
+          />
+          Reachable over the network
+        </label>
+      </div>
+    </FieldGroup>
+  );
 }
