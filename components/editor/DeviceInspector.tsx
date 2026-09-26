@@ -133,6 +133,8 @@ export interface DeviceInspectorProps {
   allDevices: LabDevice[];
   saving: boolean;
   error: string | null;
+  /** Per-field messages from the last failed save. */
+  fieldError?: (name: string) => string[] | undefined;
   onSave: (draft: DeviceDraft) => void;
   onDelete: () => void;
   onClose: () => void;
@@ -151,6 +153,7 @@ export function DeviceInspector({
   allDevices,
   saving,
   error,
+  fieldError,
   onSave,
   onDelete,
   onClose,
@@ -278,7 +281,12 @@ export function DeviceInspector({
         {activeTab === "details" && (
           <>
             <FieldGroup title="Identity">
-              <Field label="Name" htmlFor="d-name" required>
+              <Field
+                label="Name"
+                htmlFor="d-name"
+                required
+                error={fieldError?.("name")}
+              >
                 <Input
                   id="d-name"
                   value={draft.name}
@@ -625,7 +633,11 @@ export function DeviceInspector({
               description="Used for the lab's power budget and the per-circuit warnings."
             >
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Idle draw (W)" htmlFor="d-idle">
+                <Field
+                  label="Idle draw (W)"
+                  htmlFor="d-idle"
+                  error={fieldError?.("powerIdleW")}
+                >
                   <Input
                     id="d-idle"
                     type="number"
@@ -640,7 +652,11 @@ export function DeviceInspector({
                     }
                   />
                 </Field>
-                <Field label="Peak draw (W)" htmlFor="d-max">
+                <Field
+                  label="Peak draw (W)"
+                  htmlFor="d-max"
+                  error={fieldError?.("powerMaxW")}
+                >
                   <Input
                     id="d-max"
                     type="number"

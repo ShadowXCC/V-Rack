@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import {
   deleteWanLink,
   reorderWanLinks,
@@ -11,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Badge, EmptyState, Notice } from "@/components/ui/Primitives";
+import { useAction } from "@/lib/admin/useAction";
 import { CABLE_MEDIA } from "@/lib/specs/common";
 
 /**
@@ -71,29 +71,11 @@ export function WanEditor({
   links: WanLinkRow[];
   ports: HandoffPort[];
 }) {
-  const router = useRouter();
-  const [pending, startTransition] = React.useTransition();
-  const [error, setError] = React.useState<string | null>(null);
+  const { pending, error, fieldError, run } = useAction();
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [adding, setAdding] = React.useState(false);
   const [draft, setDraft] = React.useState<Draft>(BLANK);
   const [confirmDelete, setConfirmDelete] = React.useState<string | null>(null);
-
-  function run<T>(
-    action: () => Promise<{ ok: true; data: T } | { ok: false; error: string }>,
-    onDone?: () => void,
-  ) {
-    setError(null);
-    startTransition(async () => {
-      const result = await action();
-      if (result.ok) {
-        onDone?.();
-        router.refresh();
-      } else {
-        setError(result.error);
-      }
-    });
-  }
 
   function startAdd() {
     setDraft(BLANK);
@@ -143,7 +125,12 @@ export function WanEditor({
       </h3>
 
       <div className="grid sm:grid-cols-2 gap-3">
-        <Field label="Name" htmlFor="w-name" required>
+        <Field
+          label="Name"
+          htmlFor="w-name"
+          required
+          error={fieldError("name")}
+        >
           <Input
             id="w-name"
             value={draft.name}

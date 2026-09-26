@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import {
   deleteCable,
   deletePort,
@@ -22,6 +21,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Badge, EmptyState, Notice } from "@/components/ui/Primitives";
+import { useAction } from "@/lib/admin/useAction";
 import { TabBar } from "@/components/ui/Tabs";
 
 /**
@@ -47,9 +47,7 @@ export function NetworkEditor({
   racks,
   initialDeviceId,
 }: NetworkEditorProps) {
-  const router = useRouter();
-  const [pending, startTransition] = React.useTransition();
-  const [error, setError] = React.useState<string | null>(null);
+  const { pending, error, fieldError, run } = useAction();
 
   /**
    * Devices this page has anything to say about.
@@ -105,22 +103,6 @@ export function NetworkEditor({
     }
     return ids;
   }, [cables]);
-
-  function run<T>(
-    action: () => Promise<{ ok: true; data: T } | { ok: false; error: string }>,
-    after?: () => void,
-  ) {
-    setError(null);
-    startTransition(async () => {
-      const result = await action();
-      if (result.ok) {
-        after?.();
-        router.refresh();
-      } else {
-        setError(result.error);
-      }
-    });
-  }
 
   if (wirable.length === 0) {
     return (
@@ -184,6 +166,7 @@ export function NetworkEditor({
                 device={device}
                 connectedPortIds={connectedPortIds}
                 pending={pending}
+                fieldError={fieldError}
                 onSave={(input) => run(() => savePort(input))}
                 onDelete={(id) => run(() => deletePort({ id }))}
               />
@@ -214,12 +197,15 @@ function PortsTab({
   device,
   connectedPortIds,
   pending,
+  fieldError,
   onSave,
   onDelete,
 }: {
   device: LabDevice;
   connectedPortIds: Set<string>;
   pending: boolean;
+  /** Per-field messages from the last failed save. */
+  fieldError: (name: string) => string[] | undefined;
   onSave: (input: Parameters<typeof savePort>[0]) => void;
   onDelete: (id: string) => void;
 }) {
@@ -308,7 +294,11 @@ function PortsTab({
       {open && (
         <div className="rounded-lg border border-hairline bg-surface-1 p-3 flex flex-col gap-3">
           <div className="grid sm:grid-cols-3 gap-3">
-            <Field label="Label" htmlFor="np-label">
+            <Field
+              label="Label"
+              htmlFor="np-label"
+              error={fieldError("label")}
+            >
               <Input
                 id="np-label"
                 value={draft.label}

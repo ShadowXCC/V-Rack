@@ -23,6 +23,7 @@ import { cn } from "@/lib/cn";
 import { Icon, iconForDeviceType } from "@/components/ui/Icon";
 import { Notice } from "@/components/ui/Primitives";
 import { TabBar } from "@/components/ui/Tabs";
+import { useAction } from "@/lib/admin/useAction";
 import { DevicePalette } from "./DevicePalette";
 import { DeviceInspector, type DeviceDraft } from "./DeviceInspector";
 import { DragChip } from "./DragChip";
@@ -122,8 +123,7 @@ export function LocationEditor({
   }
 
   const [onSettings, setOnSettings] = React.useState(false);
-  const [pending, startTransition] = React.useTransition();
-  const [error, setError] = React.useState<string | null>(null);
+  const { pending, error, fieldError, setError, run } = useAction();
   const [addHostId, setAddHostId] = React.useState<string | null>(null);
 
   const selected = devices.find((device) => device.id === selectedId) ?? null;
@@ -145,22 +145,6 @@ export function LocationEditor({
   // tiles, and the list's `<ul>`. The drag only ever asks it for a box and for
   // the elements marked as tiles inside it.
   const surfaceRef = React.useRef<HTMLElement>(null);
-
-  function run<T>(
-    action: () => Promise<{ ok: true; data: T } | { ok: false; error: string }>,
-    after?: (data: T) => void,
-  ) {
-    setError(null);
-    startTransition(async () => {
-      const result = await action();
-      if (result.ok) {
-        after?.(result.data);
-        router.refresh();
-      } else {
-        setError(result.error);
-      }
-    });
-  }
 
   function handleAdd(
     model: CatalogModel | null,
@@ -268,7 +252,10 @@ export function LocationEditor({
       >
         {note != null && <p className="text-sm text-ink-muted">{note}</p>}
 
-        {error && (
+        {/* Shown here only when the inspector is not open to show it instead:
+            a save that failed should say so beside the form you were filling
+            in, not at the top of a page you may have scrolled away from. */}
+        {error && !selected && (
           <Notice tone="warning">
             {error}
             <button
@@ -385,7 +372,8 @@ export function LocationEditor({
                 hosts={hosts}
                 allDevices={devices}
                 saving={pending}
-                error={null}
+                error={error}
+                fieldError={fieldError}
                 onSave={(draft: DeviceDraft) =>
                   run(() => saveDevice({ ...draft, rackId: location?.id ?? null }))
                 }

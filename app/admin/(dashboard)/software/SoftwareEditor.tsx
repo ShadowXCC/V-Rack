@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { deleteWorkload, saveWorkload } from "@/lib/actions/lab";
 import { SOFTWARE_KINDS, type CatalogSoftware } from "@/lib/catalog/schema";
 import { deviceType } from "@/lib/specs/deviceTypes";
@@ -16,6 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Toggle } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Badge, EmptyState, Notice } from "@/components/ui/Primitives";
+import { useAction } from "@/lib/admin/useAction";
 
 /**
  * The software stack, per device.
@@ -117,9 +117,7 @@ export function SoftwareEditor({
   catalog,
   initialDeviceId,
 }: SoftwareEditorProps) {
-  const router = useRouter();
-  const [pending, startTransition] = React.useTransition();
-  const [error, setError] = React.useState<string | null>(null);
+  const { pending, error, fieldError, run } = useAction();
 
   /**
    * Devices this page has anything to say about.
@@ -164,22 +162,6 @@ export function SoftwareEditor({
   const device = runnable.find((d) => d.id === deviceId) ?? null;
   const rackName = (id: string | null) =>
     racks.find((r) => r.id === id)?.name ?? "Not racked";
-
-  function run<T>(
-    action: () => Promise<{ ok: true; data: T } | { ok: false; error: string }>,
-    after?: () => void,
-  ) {
-    setError(null);
-    startTransition(async () => {
-      const result = await action();
-      if (result.ok) {
-        after?.();
-        router.refresh();
-      } else {
-        setError(result.error);
-      }
-    });
-  }
 
   if (runnable.length === 0) {
     return (
@@ -237,6 +219,7 @@ export function SoftwareEditor({
               device={device}
               catalog={catalog}
               pending={pending}
+              fieldError={fieldError}
               onSave={(input, after) => run(() => saveWorkload(input), after)}
               onDelete={(id) => run(() => deleteWorkload({ id }))}
             />
@@ -253,12 +236,15 @@ function SoftwareStack({
   device,
   catalog,
   pending,
+  fieldError,
   onSave,
   onDelete,
 }: {
   device: LabDevice;
   catalog: CatalogSoftware[];
   pending: boolean;
+  /** Per-field messages from the last failed save. */
+  fieldError: (name: string) => string[] | undefined;
   onSave: (
     input: Parameters<typeof saveWorkload>[0],
     after?: () => void,
@@ -336,6 +322,7 @@ function SoftwareStack({
       showMore={showMore}
       setShowMore={setShowMore}
       pending={pending}
+      fieldError={fieldError}
       submitLabel={editing?.mode === "edit" ? "Save changes" : "Add"}
       onCancel={() => setEditing(null)}
       onSubmit={submit}
@@ -430,6 +417,7 @@ function WorkloadForm({
   showMore,
   setShowMore,
   pending,
+  fieldError,
   submitLabel,
   onCancel,
   onSubmit,
@@ -441,6 +429,8 @@ function WorkloadForm({
   showMore: boolean;
   setShowMore: (value: boolean) => void;
   pending: boolean;
+  /** Per-field messages from the last failed save. */
+  fieldError: (name: string) => string[] | undefined;
   submitLabel: string;
   onCancel: () => void;
   onSubmit: () => void;
@@ -498,7 +488,12 @@ function WorkloadForm({
       </Field>
 
       <div className="grid sm:grid-cols-3 gap-3">
-        <Field label="Name" htmlFor="w-name" required>
+        <Field
+          label="Name"
+          htmlFor="w-name"
+          required
+          error={fieldError("name")}
+        >
           <Input
             id="w-name"
             value={draft.name}

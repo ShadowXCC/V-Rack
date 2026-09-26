@@ -28,6 +28,13 @@ export interface FloorCanvasProps {
   kioskDwellMs?: number;
   /** Idle time before the tour starts itself. 0 never starts it. */
   kioskIdleMs?: number;
+  /**
+   * Rack purposes and device notes, rendered from Markdown on the server.
+   *
+   * Both fields are Markdown and both were shown as plain text, because this is
+   * a client component and the renderer is server-only.
+   */
+  prose?: Record<string, string>;
 }
 
 type Selection =
@@ -49,6 +56,7 @@ export function FloorCanvas({
   kioskEnabled = false,
   kioskDwellMs = 6000,
   kioskIdleMs = 0,
+  prose,
 }: FloorCanvasProps) {
   const router = useRouter();
   const params = useSearchParams();
@@ -399,6 +407,7 @@ export function FloorCanvas({
             zoneOf={(rack) =>
               lab.zones.find((zone) => zone.id === rack.zoneId) ?? null
             }
+            prose={prose}
             onClose={clearSelection}
             onSelectDevice={selectDevice}
           />

@@ -4,6 +4,7 @@ import { FloorCanvas } from "@/components/floor/FloorCanvas";
 import { SiteShell } from "@/components/SiteShell";
 import { loadLab } from "@/lib/lab/query";
 import { publicLab } from "@/lib/lab/serializePublic";
+import { floorProse } from "@/lib/lab/prose";
 
 /**
  * Rendered per request: this reads the live lab from SQLite, so a
@@ -26,6 +27,9 @@ export default async function FloorPage() {
   // publicLab is the masking chokepoint: what it returns is what gets
   // serialised into the page, so nothing hidden is ever in the payload.
   const lab = publicLab(await loadLab());
+  // Rendered here rather than in the panel: the panel is a client component and
+  // the Markdown pipeline is server-only.
+  const prose = await floorProse(lab);
 
   return (
     <SiteShell
@@ -39,6 +43,7 @@ export default async function FloorPage() {
           kioskEnabled={lab.settings.kioskEnabled}
           kioskDwellMs={lab.settings.kioskDwellMs}
           kioskIdleMs={lab.settings.kioskIdleMs}
+          prose={prose}
         />
       </Suspense>
     </SiteShell>

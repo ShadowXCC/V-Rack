@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { deleteZone, reorderZones, saveZone } from "@/lib/actions/lab";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Textarea } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Badge, Notice } from "@/components/ui/Primitives";
+import { useAction } from "@/lib/admin/useAction";
 
 /**
  * Zones: which part of the building a rack stands in.
@@ -25,29 +25,11 @@ export interface ZoneRow {
 }
 
 export function ZoneEditor({ zones }: { zones: ZoneRow[] }) {
-  const router = useRouter();
-  const [pending, startTransition] = React.useTransition();
-  const [error, setError] = React.useState<string | null>(null);
+  const { pending, error, fieldError, run } = useAction();
   const [adding, setAdding] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [draft, setDraft] = React.useState({ name: "", description: "" });
   const [confirmDelete, setConfirmDelete] = React.useState<string | null>(null);
-
-  function run<T>(
-    action: () => Promise<{ ok: true; data: T } | { ok: false; error: string }>,
-    onDone?: () => void,
-  ) {
-    setError(null);
-    startTransition(async () => {
-      const result = await action();
-      if (result.ok) {
-        onDone?.();
-        router.refresh();
-      } else {
-        setError(result.error);
-      }
-    });
-  }
 
   function close() {
     setAdding(false);
@@ -68,7 +50,12 @@ export function ZoneEditor({ zones }: { zones: ZoneRow[] }) {
       <h3 className="text-xs font-medium text-ink">
         {editingId ? "Edit zone" : "Add a zone"}
       </h3>
-      <Field label="Name" htmlFor="z-name" required>
+      <Field
+        label="Name"
+        htmlFor="z-name"
+        required
+        error={fieldError("name")}
+      >
         <Input
           id="z-name"
           value={draft.name}

@@ -38,6 +38,7 @@ import { Button } from "@/components/ui/Button";
 import { Icon, iconForDeviceType } from "@/components/ui/Icon";
 import { Notice } from "@/components/ui/Primitives";
 import { TabBar } from "@/components/ui/Tabs";
+import { useAction } from "@/lib/admin/useAction";
 import { DevicePalette } from "./DevicePalette";
 import { DeviceInspector, type DeviceDraft } from "./DeviceInspector";
 import { DragChip } from "./DragChip";
@@ -117,8 +118,7 @@ export function RackEditor({
   // open — and so leaving them comes back to the face you left.
   const [onSettings, setOnSettings] = React.useState(false);
   const [uPx, setUPx] = React.useState(30);
-  const [pending, startTransition] = React.useTransition();
-  const [error, setError] = React.useState<string | null>(null);
+  const { pending, error, fieldError, setError, run } = useAction();
   const [addTarget, setAddTarget] = React.useState<AddTarget>(null);
   const addAtUnit = addTarget?.kind === "unit" ? addTarget.uStart : null;
 
@@ -314,23 +314,6 @@ export function RackEditor({
       ? null
       : describeBlockers(occupantsAt(occupancy, addAtUnit), devices);
 
-  function run<T>(
-    action: () => Promise<
-      { ok: true; data: T } | { ok: false; error: string }
-    >,
-    after?: (data: T) => void,
-  ) {
-    setError(null);
-    startTransition(async () => {
-      const result = await action();
-      if (result.ok) {
-        after?.(result.data);
-        router.refresh();
-      } else {
-        setError(result.error);
-      }
-    });
-  }
 
   /**
    * Adds a catalogue entry to a target.
@@ -542,7 +525,10 @@ export function RackEditor({
           </p>
         </div>
 
-        {error && (
+        {/* Shown here only when the inspector is not open to show it instead:
+            a save that failed should say so beside the form you were filling
+            in, not at the top of a page you may have scrolled away from. */}
+        {error && !selected && (
           <Notice tone="warning">
             {error}
             <button
@@ -725,7 +711,8 @@ export function RackEditor({
                 hosts={hosts}
                 allDevices={[...devices, ...topDevices]}
                 saving={pending}
-                error={null}
+                error={error}
+                fieldError={fieldError}
                 onSave={handleSave}
                 onDelete={handleDelete}
                 onClose={() => setSelectedId(null)}

@@ -14,6 +14,7 @@ import { labFromContent } from "@/lib/lab/hydrate";
 import { labContentSchema } from "@/lib/lab/labFile";
 import { loadLab } from "@/lib/lab/query";
 import { publicContent, publicLab } from "@/lib/lab/serializePublic";
+import { floorProse } from "@/lib/lab/prose";
 import { cn } from "@/lib/cn";
 
 /**
@@ -135,7 +136,11 @@ export default async function EraPage({
         </Notice>
 
         <div className="min-h-[28rem] flex flex-col">
-          <FloorCanvas lab={eraLab} kioskEnabled={false} />
+          <FloorCanvas
+            lab={eraLab}
+            kioskEnabled={false}
+            prose={await floorProse(eraLab)}
+          />
         </div>
 
         {era.summaryMarkdown && (

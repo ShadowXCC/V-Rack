@@ -39,6 +39,8 @@ export interface DetailPanelProps {
   deviceForPort?: (portId: string) => LabDevice | null;
   /** The zone a rack belongs to, already resolved from its id. */
   zoneOf?: (rack: LabRack) => { name: string; description: string } | null;
+  /** Rendered Markdown for rack purposes and device notes, keyed by id. */
+  prose?: Record<string, string>;
   onClose: () => void;
   onSelectDevice: (deviceId: string) => void;
 }
@@ -52,6 +54,7 @@ export function DetailPanel({
   hostOf,
   deviceForPort,
   zoneOf,
+  prose,
   onClose,
   onSelectDevice,
 }: DetailPanelProps) {
@@ -115,6 +118,7 @@ export function DetailPanel({
         {device ? (
           <DeviceDetails
             device={device}
+            prose={prose?.[device.id]}
             cables={cables}
             rackOf={rackOf}
             hostOf={hostOf}
@@ -124,6 +128,7 @@ export function DetailPanel({
           <RackDetails
             rack={rack}
             zone={zoneOf?.(rack) ?? null}
+            prose={prose?.[rack.id]}
             onSelectDevice={onSelectDevice}
           />
         ) : (
@@ -142,6 +147,31 @@ export function DetailPanel({
 /* Device                                                                     */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * A Markdown field, rendered.
+ *
+ * `html` has already been through the sanitising pipeline in `lib/markdown.ts`,
+ * which is why setting it here is safe. The fallback keeps the admin's own
+ * preview honest: that side renders the panel without a server pass, and plain
+ * text is a truthful degradation rather than a blank space.
+ */
+function Prose({ html, fallback }: { html?: string; fallback: string }) {
+  if (html) {
+    return (
+      <div
+        className="vr-prose text-xs text-ink-secondary leading-relaxed"
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    );
+  }
+  if (!fallback.trim()) return null;
+  return (
+    <p className="text-xs text-ink-secondary leading-relaxed whitespace-pre-line">
+      {fallback}
+    </p>
+  );
+}
+
 /** A stored date as something readable, in the viewer's own locale. */
 function formatDate(value: Date | null): string | null {
   if (!value) return null;
@@ -154,12 +184,15 @@ function formatDate(value: Date | null): string | null {
 
 function DeviceDetails({
   device,
+  prose,
   cables,
   rackOf,
   hostOf,
   onSelectDevice,
 }: {
   device: LabDevice;
+  /** This device's note, already rendered. */
+  prose?: string;
   cables: LabCable[];
   rackOf: (deviceId: string) => LabRack | null;
   hostOf: (deviceId: string) => LabDevice | null;
@@ -234,11 +267,7 @@ function DeviceDetails({
         </figure>
       )}
 
-      {device.notesMarkdown && (
-        <p className="text-xs text-ink-secondary leading-relaxed whitespace-pre-line">
-          {device.notesMarkdown}
-        </p>
-      )}
+      <Prose html={prose} fallback={device.notesMarkdown} />
 
       <Section title="Identity">
         <SpecList>
@@ -878,10 +907,13 @@ function WanDetails({
 function RackDetails({
   rack,
   zone,
+  prose,
   onSelectDevice,
 }: {
   rack: LabRack;
   zone: { name: string; description: string } | null;
+  /** This rack's purpose, already rendered. */
+  prose?: string;
   onSelectDevice: (id: string) => void;
 }) {
   const form = rackFormFactor(rack.formFactor);
@@ -920,11 +952,7 @@ function RackDetails({
         </figure>
       )}
 
-      {rack.purposeMarkdown && (
-        <p className="text-xs text-ink-secondary leading-relaxed whitespace-pre-line">
-          {rack.purposeMarkdown}
-        </p>
-      )}
+      <Prose html={prose} fallback={rack.purposeMarkdown} />
 
       <Section title="Specification">
         <SpecList>

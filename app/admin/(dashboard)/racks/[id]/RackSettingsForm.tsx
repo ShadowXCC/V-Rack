@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, FieldGroup, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
 import { Notice, SectionHeading } from "@/components/ui/Primitives";
 import { RackImagePicker } from "@/components/editor/RackImagePicker";
+import { useAction } from "@/lib/admin/useAction";
 
 /**
  * Rack properties.
@@ -37,8 +38,7 @@ export function RackSettingsForm({
   zones: Zone[];
 }) {
   const router = useRouter();
-  const [pending, startTransition] = React.useTransition();
-  const [error, setError] = React.useState<string | null>(null);
+  const { pending, error, fieldError, run } = useAction();
   const [confirmDelete, setConfirmDelete] = React.useState(false);
 
   const [draft, setDraft] = React.useState(() => ({
@@ -82,29 +82,18 @@ export function RackSettingsForm({
   }
 
   function submit() {
-    setError(null);
-    startTransition(async () => {
-      const result = await saveRack({ ...draft, id: rack?.id });
-      if (result.ok) {
-        router.push(`/admin/racks/${result.data.id}`);
-        router.refresh();
-      } else {
-        setError(result.error);
-      }
-    });
+    run(
+      () => saveRack({ ...draft, id: rack?.id }),
+      (data) => router.push(`/admin/racks/${data.id}`),
+    );
   }
 
   function remove() {
-    startTransition(async () => {
-      if (!rack) return;
-      const result = await deleteRack({ id: rack.id });
-      if (result.ok) {
-        router.push("/admin/racks");
-        router.refresh();
-      } else {
-        setError(result.error);
-      }
-    });
+    if (!rack) return;
+    run(
+      () => deleteRack({ id: rack.id }),
+      () => router.push("/admin/racks"),
+    );
   }
 
   return (
@@ -126,7 +115,12 @@ export function RackSettingsForm({
 
       <div className="flex flex-col gap-6">
         <FieldGroup title="Basics">
-          <Field label="Name" htmlFor="r-name" required>
+          <Field
+            label="Name"
+            htmlFor="r-name"
+            required
+            error={fieldError("name")}
+          >
             <Input
               id="r-name"
               value={draft.name}
@@ -192,7 +186,11 @@ export function RackSettingsForm({
             description="Drawn on the rails, so the rack looks like the one in your room."
           >
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Height in units" htmlFor="r-u">
+              <Field
+                label="Height in units"
+                htmlFor="r-u"
+                error={fieldError("uHeight")}
+              >
                 <Input
                   id="r-u"
                   type="number"
@@ -271,7 +269,12 @@ export function RackSettingsForm({
 
         <FieldGroup title="Dimensions">
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Width (mm)" htmlFor="r-w" hint="Leave blank for the standard width.">
+            <Field
+              label="Width (mm)"
+              htmlFor="r-w"
+              hint="Leave blank for the standard width."
+              error={fieldError("widthMm")}
+            >
               <Input
                 id="r-w"
                 type="number"
@@ -282,7 +285,11 @@ export function RackSettingsForm({
                 }
               />
             </Field>
-            <Field label="Depth (mm)" htmlFor="r-d">
+            <Field
+              label="Depth (mm)"
+              htmlFor="r-d"
+              error={fieldError("depthMm")}
+            >
               <Input
                 id="r-d"
                 type="number"
