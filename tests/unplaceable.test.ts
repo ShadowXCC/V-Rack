@@ -38,6 +38,28 @@ describe("devices a lab file cannot place", () => {
     expect(unplaceable.has(mounted.id)).toBe(false);
   });
 
+  it("lets a device sit right above a shelf that shares its unit", () => {
+    // The LackRack's shelf at U1 carries a 2U UPS inside its own unit, so it
+    // fills U1-U2 and U3 is free. Told to take a unit to itself, it grows to
+    // U3 and the newcomer there is the one that loses its place.
+    const lab = content();
+    const above = {
+      ...lab.devices.find((d) => d.id === "d-lack-sw")!,
+      id: "above",
+      uStart: 3,
+    };
+    expect(unplaceableDevices({ ...lab, devices: [...lab.devices, above] }).has("above"))
+      .toBe(false);
+
+    const own = lab.devices.map((d) =>
+      d.id === "d-lack-shelf" && d.specs.kind === "shelf"
+        ? { ...d, specs: { ...d.specs, sharesUnit: false } }
+        : d,
+    );
+    expect(unplaceableDevices({ ...lab, devices: [...own, above] }).has("above"))
+      .toBe(true);
+  });
+
   // Nothing is grandfathered: a file that mounts 19" gear on 10" rails is
   // describing something that cannot exist, so the device still arrives —
   // with its ports and specs — but without the position it could not have had.

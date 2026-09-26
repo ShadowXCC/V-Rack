@@ -535,6 +535,9 @@ type PendingDevice = Pick<
   | "widthFraction"
   | "mountWidth"
   | "face"
+  // A shelf's specs say whether its contents share its unit, which changes
+  // what it claims — so ticking that box is a placement change like any other.
+  | "specs"
 >;
 
 /**
@@ -708,6 +711,7 @@ export const saveDevice = adminAction(
         widthFraction: input.widthFraction,
         mountWidth: input.mountWidth,
         face: input.face,
+        specs: input.specs,
       });
     }
 
@@ -898,6 +902,7 @@ export const addDeviceFromCatalog = adminAction(
         widthFraction,
         mountWidth,
         face,
+        specs: model?.defaultSpecs ?? emptySpecs(type.specKind),
       });
     }
 
@@ -995,6 +1000,7 @@ export const moveDevice = adminAction(
         widthFraction,
         mountWidth,
         face,
+        specs: device.specs,
       });
     }
 
@@ -1365,6 +1371,7 @@ export const setDeviceParent = adminAction(
         widthFraction: device.widthFraction,
         mountWidth: device.mountWidth,
         face: device.face,
+        specs: device.specs,
       });
     }
 

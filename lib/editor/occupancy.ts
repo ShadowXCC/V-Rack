@@ -267,7 +267,11 @@ export type PlacementNode = Pick<
   | "widthFraction"
   | "mountWidth"
   | "face"
-> & { children?: PlacementNode[] };
+> & {
+  children?: PlacementNode[];
+  /** Only read for shelves, to tell whether contents share the shelf's unit. */
+  specs?: LabDevice["specs"] | null;
+};
 
 /**
  * One flat list of devices, however the caller happened to hold them.
@@ -293,16 +297,49 @@ function flatten(devices: PlacementNode[]): PlacementNode[] {
 }
 
 /**
+ * Whether a shelf's contents stand inside its own unit rather than above it.
+ *
+ * Absent means yes: most real shelves are a tray in the bottom of the space,
+ * and a 5U UPS on one fills 5U, not 6U.
+ */
+export function sharesUnit(host: Pick<PlacementNode, "specs">): boolean {
+  const specs = host.specs;
+  return specs?.kind !== "shelf" || specs.sharesUnit !== false;
+}
+
+/**
+ * The space a shelf's contents need, as drawn and as reserved.
+ *
+ * `band` is how tall the contents stand, measured from the shelf's floor —
+ * its bottom edge when it shares its unit, its top edge otherwise. `extra` is
+ * how much of that sits above the shelf's own plate, which is the figure the
+ * occupancy map adds to the shelf's claim.
+ */
+export function shelfBand(
+  host: Pick<PlacementNode, "uHeight" | "specs">,
+  childHeights: number[],
+): { band: number; extra: number; shared: boolean } {
+  const band = Math.max(1, ...childHeights.map((h) => Math.max(1, h)));
+  const shared = sharesUnit(host);
+  const extra = shared ? Math.max(0, band - Math.max(1, host.uHeight)) : band;
+  return { band, extra, shared };
+}
+
+/**
  * How much clear space above its own plate each host has to reserve.
  *
  * Only children drawn as their own chassis count. A HAT bolted to a Pi shares
  * the Pi's footprint — that is what makes it a badge rather than a box — so it
  * adds nothing, however many are stacked up.
+ *
+ * Every loaded shelf gets an entry, even a 0 one: a shelf sharing its unit
+ * with something no taller than itself reserves nothing extra, but is still a
+ * host, and `buildOccupancy` orders hosts first.
  */
 export function shelfClearance(devices: PlacementNode[]): Map<string, number> {
   const all = flatten(devices);
   const byId = new Map(all.map((device) => [device.id, device]));
-  const clearance = new Map<string, number>();
+  const heights = new Map<string, number[]>();
 
   for (const device of all) {
     if (!device.parentDeviceId) continue;
@@ -310,10 +347,15 @@ export function shelfClearance(devices: PlacementNode[]): Map<string, number> {
     if (!host) continue;
     if (hostingOf(host.typeSlug)?.render !== "band") continue;
 
-    const needed = Math.max(1, device.uHeight);
-    clearance.set(host.id, Math.max(clearance.get(host.id) ?? 0, needed));
+    const list = heights.get(host.id) ?? [];
+    list.push(device.uHeight);
+    heights.set(host.id, list);
   }
 
+  const clearance = new Map<string, number>();
+  for (const [id, list] of heights) {
+    clearance.set(id, shelfBand(byId.get(id)!, list).extra);
+  }
   return clearance;
 }
 

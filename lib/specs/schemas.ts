@@ -122,6 +122,12 @@ export const shelfSpecSchema = z.object({
   style: z.enum(["cantilever", "sliding", "fixed", "vented", "keyboard"]).optional(),
   depthMm: positiveInt.max(1200).optional(),
   maxLoadKg: z.number().positive().max(500).optional(),
+  /**
+   * Whether what stands on it shares the shelf's own unit — the tray sits in
+   * the bottom of the space rather than taking a unit to itself. Absent means
+   * yes, which is how most real shelves behave.
+   */
+  sharesUnit: z.boolean().optional(),
 });
 
 export const monitorSpecSchema = z.object({

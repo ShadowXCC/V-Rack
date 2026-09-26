@@ -41,6 +41,8 @@ export function unplaceableDevices(content: LabContent): Set<string> {
       widthFraction: asWidthFraction(device.widthFraction),
       mountWidth: device.mountWidth ?? inferredMountWidth(device),
       face: device.face,
+      // Whether a shelf shares its unit changes how much it claims.
+      specs: device.specs,
     }));
 
     // Worked out across the whole rack before the replay starts. A file lists

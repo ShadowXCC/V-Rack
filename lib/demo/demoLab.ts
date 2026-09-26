@@ -317,10 +317,12 @@ export function buildDemoLab(): LabFile {
     catalogModelId: "shelf-vented-1u",
     typeSlug: "shelf",
     name: "Equipment shelf",
-    // U13 rather than U14: the shelf reserves the unit its contents stand in,
-    // so a shelf at U13 spans U13-U14 and leaves U15 clear between it and the
-    // disk shelf at U16-17.
+    // U13 rather than U14: this shelf takes its unit to itself and reserves
+    // the one its contents stand in above it, so it spans U13-U14 and leaves
+    // U15 clear between it and the disk shelf at U16-17. The LackRack's shelf
+    // shows the other kind.
     uStart: 13,
+    specs: { kind: "shelf", style: "vented", depthMm: 450, maxLoadKg: 35, sharesUnit: false },
     notesMarkdown:
       "Everything on this shelf is documented without claiming rack units of its own.",
   });
@@ -511,6 +513,28 @@ export function buildDemoLab(): LabFile {
     uStart: 4,
     uHeight: 1,
     mountStyle: "rackmount",
+  });
+
+  // A shelf sharing its unit: the UPS stands in the shelf's own U1, so the
+  // pair fills U1-U2 and U3 stays free.
+  const lackShelf = device({
+    id: "d-lack-shelf",
+    rackId: "r-lack",
+    catalogModelId: "shelf-cantilever-1u",
+    typeSlug: "shelf",
+    name: "Lack shelf",
+    uStart: 1,
+  });
+
+  device({
+    id: "d-lack-ups",
+    parentDeviceId: lackShelf,
+    rackId: "r-lack",
+    catalogModelId: "apc-smart-ups-750va",
+    typeSlug: "ups",
+    name: "Lounge UPS",
+    uStart: null,
+    notesMarkdown: "Too deep to bolt to table legs, so it sits on a shelf instead.",
   });
 
   /* ---------------------------------------------------------------------- */

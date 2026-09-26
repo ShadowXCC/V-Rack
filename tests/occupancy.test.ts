@@ -345,7 +345,13 @@ describe("naming what is in the way", () => {
 });
 
 describe("shelf children", () => {
-  const shelf = device({ id: "shelf", typeSlug: "shelf", uStart: 5 });
+  // A shelf that takes a unit to itself; the default is covered below.
+  const shelf = device({
+    id: "shelf",
+    typeSlug: "shelf",
+    uStart: 5,
+    specs: { kind: "shelf", sharesUnit: false },
+  });
   const pi = (over = {}) =>
     device({
       id: "pi",
@@ -445,6 +451,56 @@ describe("shelf children", () => {
 
     expect(usedUnits(rack, nested)).toBe(3);
     expect(usedUnits(rack, flat)).toBe(3);
+  });
+});
+
+describe("shelves sharing their unit", () => {
+  const shelf = (over = {}) =>
+    device({
+      id: "shelf",
+      typeSlug: "shelf",
+      uStart: 2,
+      specs: { kind: "shelf" },
+      ...over,
+    });
+  const ups = (over = {}) =>
+    device({
+      id: "ups",
+      typeSlug: "ups",
+      parentDeviceId: "shelf",
+      mountStyle: "shelf",
+      uStart: null,
+      uHeight: 5,
+      ...over,
+    });
+  const units = (r: Parameters<typeof buildOccupancy>[0], list: Parameters<typeof buildOccupancy>[1]) =>
+    [...new Set([...buildOccupancy(r, list).keys()].map((c) => Number(c.split(":")[0])))]
+      .sort((a, b) => a - b);
+
+  it("share by default, so a 5U UPS on a 1U shelf fills 5U", () => {
+    expect(usedUnits(rack, [shelf(), ups()])).toBe(5);
+    expect(units(rack, [shelf(), ups()])).toEqual([2, 3, 4, 5, 6]);
+    // Specs missing entirely reads the same as not saying.
+    expect(usedUnits(rack, [shelf({ specs: undefined }), ups()])).toBe(5);
+  });
+
+  it("still claim their plate when empty or holding something shorter", () => {
+    expect(usedUnits(rack, [shelf()])).toBe(1);
+    const sliding = shelf({ uHeight: 2 });
+    expect(usedUnits(rack, [sliding, ups({ uHeight: 1 })])).toBe(2);
+    // Still recorded as a host, so `buildOccupancy` orders it first.
+    expect(shelfClearance([sliding, ups({ uHeight: 1 })])).toEqual(new Map([["shelf", 0]]));
+  });
+
+  it("grow upwards from the plate in a top-down rack", () => {
+    const down = { ...rack, uNumbering: "top-down" as const };
+    // U10 is the plate, and the UPS rises from it towards U6.
+    expect(units(down, [shelf({ uStart: 10 }), ups()])).toEqual([6, 7, 8, 9, 10]);
+  });
+
+  it("take the extra unit back when told not to share", () => {
+    const own = shelf({ specs: { kind: "shelf", sharesUnit: false } });
+    expect(usedUnits(rack, [own, ups()])).toBe(6);
   });
 });
 
