@@ -33,6 +33,7 @@ import { Field, FieldGroup, Input, Select, Textarea, Toggle } from "@/components
 import { Icon, iconForDeviceType } from "@/components/ui/Icon";
 import { Notice } from "@/components/ui/Primitives";
 import { TabBar } from "@/components/ui/Tabs";
+import { RackImagePicker } from "./RackImagePicker";
 import { SpecsForm } from "./SpecsForm";
 
 /**
@@ -68,11 +69,20 @@ export interface DeviceDraft {
   assetTag: string;
   firmwareVersion: string;
   priceCents: number | null;
+  /** `YYYY-MM-DD`, as a date input gives them. */
+  purchasedAt: string | null;
+  warrantyUntil: string | null;
+  imageId: string | null;
   status: "active" | "standby" | "offline" | "retired" | "planned";
   specs: DeviceSpecs;
   notesMarkdown: string;
   privateNotes: string;
   isPublic: boolean;
+}
+
+/** A stored timestamp as the `YYYY-MM-DD` a date input expects. */
+function asDateInput(value: Date | null): string | null {
+  return value ? value.toISOString().slice(0, 10) : null;
 }
 
 export function draftFromDevice(device: LabDevice): DeviceDraft {
@@ -101,6 +111,9 @@ export function draftFromDevice(device: LabDevice): DeviceDraft {
     assetTag: device.assetTag,
     firmwareVersion: device.firmwareVersion,
     priceCents: device.priceCents,
+    purchasedAt: asDateInput(device.purchasedAt),
+    warrantyUntil: asDateInput(device.warrantyUntil),
+    imageId: device.imageId,
     status: device.status,
     specs: device.specs,
     notesMarkdown: device.notesMarkdown,
@@ -707,6 +720,71 @@ export function DeviceInspector({
                   onChange={(e) => set("managementUrl", e.target.value)}
                 />
               </Field>
+            </FieldGroup>
+
+            {/* Money and dates. All three are masked for visitors by default —
+                `hideCosts` and `hidePurchaseDates` were guarding columns nothing
+                could fill, and the invested total was computed and shown
+                nowhere. */}
+            <FieldGroup
+              title="Ownership"
+              description="Hidden from visitors by default. The prices add up to the lab's total on the statistics page."
+            >
+              <div className="grid grid-cols-2 gap-3">
+                <Field
+                  label="Price"
+                  htmlFor="d-price"
+                  hint="In cents, so 129900 is 1,299.00."
+                >
+                  <Input
+                    id="d-price"
+                    type="number"
+                    min={0}
+                    mono
+                    value={draft.priceCents ?? ""}
+                    onChange={(e) =>
+                      set(
+                        "priceCents",
+                        e.target.value === "" ? null : Number(e.target.value),
+                      )
+                    }
+                  />
+                </Field>
+                <Field label="Bought" htmlFor="d-bought">
+                  <Input
+                    id="d-bought"
+                    type="date"
+                    mono
+                    value={draft.purchasedAt ?? ""}
+                    onChange={(e) =>
+                      set("purchasedAt", e.target.value || null)
+                    }
+                  />
+                </Field>
+              </div>
+              <Field label="Warranty until" htmlFor="d-warranty">
+                <Input
+                  id="d-warranty"
+                  type="date"
+                  mono
+                  value={draft.warrantyUntil ?? ""}
+                  onChange={(e) => set("warrantyUntil", e.target.value || null)}
+                />
+              </Field>
+            </FieldGroup>
+
+            {/* The column, the relation and the import path all existed; only
+                racks ever had a picker, so a device could never be
+                photographed. */}
+            <FieldGroup
+              title="Photograph"
+              description="Shown on this device's panel."
+            >
+              <RackImagePicker
+                value={draft.imageId}
+                onChange={(imageId) => set("imageId", imageId)}
+                subject="device"
+              />
             </FieldGroup>
 
             <FieldGroup title="Notes">

@@ -7,19 +7,25 @@ import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 
 /**
- * Picks (or uploads) the photograph shown on a rack's information panel.
+ * Picks (or uploads) the photograph shown on a rack's or device's panel.
  *
  * Uploading here goes through the same route as the media library, so the
  * image is re-encoded and its EXIF — including the GPS tag a phone attaches —
- * is dropped before it is ever stored.
+ * is dropped before it is ever stored. The description is sent with the upload:
+ * the route has always read an `altText` field that no client filled in, so
+ * every picture described itself by filename.
  */
 export function RackImagePicker({
   value,
   onChange,
+  subject = "rack",
 }: {
   value: string | null;
   onChange: (imageId: string | null) => void;
+  /** What the picture is of, for the hint and the upload's description. */
+  subject?: string;
 }) {
+  const [altText, setAltText] = React.useState("");
   const [uploading, setUploading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -33,6 +39,7 @@ export function RackImagePicker({
     try {
       const body = new FormData();
       body.append("file", file);
+      body.append("altText", altText.trim());
       const response = await fetch("/api/admin/upload", { method: "POST", body });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "Upload failed.");
@@ -56,7 +63,7 @@ export function RackImagePicker({
         {value ? (
           <Image
             src={`/api/media/${value}/thumb`}
-            alt="Rack photograph"
+            alt={altText.trim() || `Photograph of this ${subject}`}
             fill
             unoptimized
             sizes="112px"
@@ -83,9 +90,16 @@ export function RackImagePicker({
             </Button>
           )}
         </div>
+        <input
+          aria-label="Description of the picture"
+          value={altText}
+          placeholder={`Describe this ${subject}`}
+          onChange={(e) => setAltText(e.target.value)}
+          className="w-full rounded border border-hairline bg-surface-2 px-1.5 py-1 text-[11px] text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-accent"
+        />
         <p className="text-[11px] text-ink-muted leading-relaxed">
-          Shown on the rack&rsquo;s information panel. Location metadata is
-          stripped on upload.
+          Shown on the {subject}&rsquo;s information panel. Location metadata is
+          stripped on upload; the description is what a screen reader reads.
         </p>
         {error && <p className="text-[11px] text-danger">{error}</p>}
       </div>

@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { removeMedia } from "@/lib/actions/media";
+import { removeMedia, setMediaAltText } from "@/lib/actions/media";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { EmptyState, Notice } from "@/components/ui/Primitives";
@@ -51,6 +51,20 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
       setUploading(false);
       event.target.value = "";
     }
+  }
+
+  /**
+   * Save the description as the field loses focus.
+   *
+   * A picture with no alt text reads as its own filename to a screen reader,
+   * which is how every image in the lab has been described until now.
+   */
+  function saveAlt(id: string, altText: string) {
+    startTransition(async () => {
+      const result = await setMediaAltText({ id, altText });
+      if (result.ok) router.refresh();
+      else setError(result.error);
+    });
   }
 
   function remove(id: string) {
@@ -111,6 +125,18 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
                 <p className="text-[11px] text-ink truncate" title={item.originalName}>
                   {item.originalName}
                 </p>
+                <input
+                  aria-label={`Description of ${item.originalName}`}
+                  defaultValue={item.altText}
+                  placeholder="Describe this picture"
+                  disabled={pending}
+                  onBlur={(e) => {
+                    if (e.target.value !== item.altText) {
+                      saveAlt(item.id, e.target.value);
+                    }
+                  }}
+                  className="mt-1 w-full rounded border border-hairline bg-surface-2 px-1.5 py-1 text-[11px] text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-accent"
+                />
                 <div className="flex items-center gap-2 mt-1">
                   <span className="text-[10px] font-mono text-ink-muted flex-1">
                     {item.width}×{item.height} · {Math.round(item.bytes / 1024)} KB

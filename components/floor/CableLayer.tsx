@@ -168,8 +168,11 @@ export function CableLayer({
             <g key={segment.id}>
               {/* `label` was computed and never read, so "Inspect" thickened a
                   stroke and identified nothing. A <title> is what an SVG shape
-                  has instead of a tooltip, and it reaches assistive tech too. */}
-              <title>{segment.label}</title>
+                  has instead of a tooltip, and it reaches assistive tech too.
+                  Only while inspecting: the default label names both ends, and
+                  rendering it always would put every device's name into the
+                  page a second time. */}
+              {interactive && <title>{segment.label}</title>}
               {/* A wide transparent stroke makes hovering a 1px curve
                   practical without thickening the line — but only when cable
                   inspection is switched on, because it would otherwise cover

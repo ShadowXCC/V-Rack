@@ -306,7 +306,16 @@ export const devices = sqliteTable(
      * belongs in that rack at all.
      */
     mountWidth: text("mount_width").notNull().default("any"),
-    /** Free placement on surface-layout racks, as a percentage of the surface. */
+    /**
+     * Free placement on surface-layout racks, as a percentage of the surface.
+     *
+     * **Reserved, and not wired up.** No action writes these and no renderer
+     * reads them: a surface lays its contents out by `sortOrder`, which is what
+     * `EditableSurface` drags and what the public floor draws. They survive an
+     * export and an import so a future coordinate layout would not have to
+     * invent a new field, but nothing today will populate them — treat a
+     * non-null value as data from somewhere else, not as a position in use.
+     */
     surfaceX: real("surface_x"),
     surfaceY: real("surface_y"),
     sortOrder: integer("sort_order").notNull().default(0),

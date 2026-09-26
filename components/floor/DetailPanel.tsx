@@ -142,6 +142,16 @@ export function DetailPanel({
 /* Device                                                                     */
 /* -------------------------------------------------------------------------- */
 
+/** A stored date as something readable, in the viewer's own locale. */
+function formatDate(value: Date | null): string | null {
+  if (!value) return null;
+  return value.toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
 function DeviceDetails({
   device,
   cables,
@@ -211,6 +221,19 @@ function DeviceDetails({
         </button>
       )}
 
+      {device.imageId && (
+        <figure className="relative w-full overflow-hidden rounded-md border border-hairline bg-surface-2 aspect-4/3">
+          {/* eslint-disable-next-line @next/next/no-img-element -- served from
+              this instance's own upload route; the optimiser adds nothing. */}
+          <img
+            src={`/api/media/${device.imageId}/large`}
+            alt={`Photograph of ${device.name}`}
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        </figure>
+      )}
+
       {device.notesMarkdown && (
         <p className="text-xs text-ink-secondary leading-relaxed whitespace-pre-line">
           {device.notesMarkdown}
@@ -235,6 +258,20 @@ function DeviceDetails({
           />
         </SpecList>
       </Section>
+
+      {/* Masked out for visitors by default, so these rows simply vanish rather
+          than needing a second check here. */}
+      {(device.purchasedAt || device.warrantyUntil) && (
+        <Section title="Ownership">
+          <SpecList>
+            <SpecRow label="Bought" value={formatDate(device.purchasedAt)} />
+            <SpecRow
+              label="Warranty until"
+              value={formatDate(device.warrantyUntil)}
+            />
+          </SpecList>
+        </Section>
+      )}
 
       <SpecsSection device={device} />
 

@@ -89,6 +89,17 @@ export default async function StatsPage() {
                   value={money.format(power.monthlyCost)}
                   hint={`${money.format(power.yearlyCost)} a year`}
                 />
+                {/* What it cost to build, as opposed to what it costs to run.
+                    Computed from the start and rendered nowhere, because no form
+                    could set a price. Absent for a visitor while costs are
+                    hidden, which is the default. */}
+                {stats.investedCents != null && (
+                  <StatTile
+                    label="Invested"
+                    value={money.format(stats.investedCents / 100)}
+                    hint="Recorded purchase prices"
+                  />
+                )}
               </div>
 
               {power.unknownDrawDeviceIds.length > 0 && (

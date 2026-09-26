@@ -93,6 +93,13 @@ async function touchDevices(ids: (string | null | undefined)[]): Promise<void> {
     .where(inArray(devices.id, unique));
 }
 
+/** A `YYYY-MM-DD` from a date input, as a Date — or null for a cleared field. */
+function asDate(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 /** The devices a set of ports belong to. */
 async function devicesBehindPorts(portIds: string[]): Promise<string[]> {
   if (portIds.length === 0) return [];
@@ -646,6 +653,15 @@ const deviceInput = z.object({
   assetTag: z.string().trim().max(120).default(""),
   firmwareVersion: z.string().trim().max(80).default(""),
   priceCents: z.number().int().nonnegative().nullable().optional(),
+  /**
+   * Dates as `YYYY-MM-DD`, which is what `<input type="date">` gives.
+   *
+   * Both columns and the `hidePurchaseDates` toggle that masks them existed
+   * before anything could set them.
+   */
+  purchasedAt: z.string().trim().max(40).nullable().optional(),
+  warrantyUntil: z.string().trim().max(40).nullable().optional(),
+  imageId: z.string().nullable().optional(),
   status: z.enum(["active", "standby", "offline", "retired", "planned"]),
   specs: deviceSpecsSchema,
   notesMarkdown: z.string().max(20000).default(""),
@@ -719,6 +735,9 @@ export const saveDevice = adminAction(
       assetTag: input.assetTag,
       firmwareVersion: input.firmwareVersion,
       priceCents: input.priceCents ?? null,
+      purchasedAt: asDate(input.purchasedAt),
+      warrantyUntil: asDate(input.warrantyUntil),
+      imageId: input.imageId ?? null,
       status: input.status,
       specs: input.specs,
       notesMarkdown: input.notesMarkdown,
