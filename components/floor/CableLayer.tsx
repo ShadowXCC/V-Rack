@@ -38,6 +38,8 @@ interface Segment {
   medium: string;
   label: string;
   related: boolean;
+  /** The colour recorded for this run, when the hoster gave it one. */
+  colorHex: string | null;
 }
 
 const MEDIUM_COLOR: Record<string, string> = {
@@ -108,6 +110,7 @@ export function CableLayer({
         id: cable.id,
         path: `M ${ax} ${ay} C ${ax + bow} ${ay}, ${bx - bow} ${by}, ${bx} ${by}`,
         medium: cable.medium,
+        colorHex: cable.colorHex ?? null,
         label: cable.label || `${cable.a.deviceName} → ${cable.b.deviceName}`,
         related:
           selectedDeviceId != null &&
@@ -150,14 +153,23 @@ export function CableLayer({
       className="absolute inset-0 pointer-events-none overflow-visible"
       width={size.width}
       height={size.height}
-      aria-hidden="true"
+      // Not aria-hidden while cables are interactive: each run carries a
+      // <title> naming its ends, which is the only description of the cabling
+      // outside the topology view.
+      aria-hidden={interactive ? undefined : "true"}
+      role={interactive ? "group" : undefined}
+      aria-label={interactive ? "Cables between devices" : undefined}
     >
       <g>
         {segments.map((segment) => {
           const active = segment.related || hoveredCableId === segment.id;
-          const color = colorFor(segment.medium, null);
+          const color = colorFor(segment.medium, segment.colorHex);
           return (
             <g key={segment.id}>
+              {/* `label` was computed and never read, so "Inspect" thickened a
+                  stroke and identified nothing. A <title> is what an SVG shape
+                  has instead of a tooltip, and it reaches assistive tech too. */}
+              <title>{segment.label}</title>
               {/* A wide transparent stroke makes hovering a 1px curve
                   practical without thickening the line — but only when cable
                   inspection is switched on, because it would otherwise cover

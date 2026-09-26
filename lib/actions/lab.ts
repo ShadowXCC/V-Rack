@@ -1071,6 +1071,7 @@ export const savePort = adminAction(
     face: z.enum(["front", "rear"]),
     groupLabel: z.string().trim().max(40).default(""),
     isUplink: z.boolean().default(false),
+    notes: z.string().trim().max(500).default(""),
   }),
   async (input) => {
     const id = input.id ?? newId();
@@ -1083,6 +1084,7 @@ export const savePort = adminAction(
       face: input.face,
       groupLabel: input.groupLabel,
       isUplink: input.isUplink,
+      notes: input.notes,
     };
 
     if (input.id) {
@@ -1136,6 +1138,7 @@ export const saveCable = adminAction(
       .nullable()
       .optional(),
     label: z.string().trim().max(80).default(""),
+    notes: z.string().trim().max(500).default(""),
     isPublic: z.boolean().default(true),
   }),
   async (input) => {
@@ -1166,6 +1169,7 @@ export const saveCable = adminAction(
       colorHex: input.colorHex ?? null,
       negotiatedSpeedMbps: input.negotiatedSpeedMbps ?? null,
       label: input.label,
+      notes: input.notes,
       isPublic: input.isPublic,
     };
 
