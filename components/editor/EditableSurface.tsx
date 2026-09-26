@@ -8,7 +8,7 @@ import type { SurfaceDragState } from "@/lib/editor/useSurfaceDrag";
 import { cn } from "@/lib/cn";
 import { Icon } from "@/components/ui/Icon";
 import { AttachedBadge } from "@/components/floor/DeviceSlot";
-import { Faceplate } from "@/components/floor/Faceplate";
+import { Faceplate, faceplateCounts } from "@/components/floor/Faceplate";
 import { SurfaceBar } from "@/components/floor/SurfaceChrome";
 import { surfaceTileSize, surfaceWidthPx } from "@/components/floor/geometry";
 
@@ -219,12 +219,17 @@ function SurfaceTile({
       )}
       style={{ width, height }}
     >
+      {/* The counts matter: without them every plate falls back to zero ports,
+          zero bays and zero outlets, so the editor drew generic art where the
+          viewer draws the real thing — against this component's own claim to be
+          the same picture. */}
       <Faceplate
         style={type.faceplate}
         typeSlug={device.typeSlug}
         uHeight={1}
         face="front"
         compact={uPx < 16}
+        {...faceplateCounts(device)}
       />
       {/* A surface has no band above a device to draw children in, so both a
           shelf's contents and a board's HATs are badged here. */}

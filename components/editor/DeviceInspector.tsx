@@ -24,7 +24,6 @@ import {
 } from "@/lib/specs/mountWidth";
 import { checkAttachment } from "@/lib/editor/occupancy";
 import { rackFormFactor } from "@/lib/specs/rackTypes";
-import { PORT_KINDS, POE_MODES } from "@/lib/specs/common";
 import { emptySpecs, type DeviceSpecs } from "@/lib/specs/schemas";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
@@ -987,4 +986,3 @@ function WorkloadSummary({
   );
 }
 
-export { PORT_KINDS, POE_MODES };

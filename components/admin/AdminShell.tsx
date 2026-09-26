@@ -43,6 +43,10 @@ export function AdminShell({
       <aside
         className={cn(
           "lg:w-56 shrink-0 border-hairline bg-surface-1 lg:border-r",
+          // A flex column, so the `mt-auto` on the footer group below has
+          // something to push against: without it "Sign out" sat directly under
+          // the nav rather than at the bottom of the sidebar.
+          "lg:flex lg:flex-col lg:h-dvh lg:sticky lg:top-0",
           menuOpen ? "border-b" : "hidden lg:block",
         )}
       >
@@ -53,7 +57,9 @@ export function AdminShell({
           </span>
         </div>
 
-        <AdminNav recents={recents} onNavigate={() => setMenuOpen(false)} />
+        <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
+          <AdminNav recents={recents} onNavigate={() => setMenuOpen(false)} />
+        </div>
 
         <div className="p-2 mt-auto border-t border-hairline flex flex-col gap-0.5">
           <Link

@@ -347,6 +347,7 @@ export function FloorCanvas({
                   uPx={uPx}
                   selectedId={selection?.id ?? null}
                   dimOthers={Boolean(selectedDevice)}
+                  highlightedIds={highlightedIds}
                   onSelectDevice={selectDevice}
                 />
               ) : (

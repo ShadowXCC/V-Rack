@@ -293,6 +293,11 @@ export function LocationEditor({
               }
               disabled={pending}
               targetLabel={addHost?.name ?? location?.name ?? "Not in anything"}
+              // The only confirmation a keyboard user gets that arming a host
+              // worked: focus moves into the catalogue search. The rack editor
+              // has always passed this; this one did not, so arming from the
+              // `+` on a row gave no feedback at all.
+              focusToken={addHostId}
             />
           </aside>
 

@@ -80,6 +80,7 @@ function RackTopBand({
   uPx,
   selectedId,
   dimOthers,
+  highlightedIds,
   onSelectDevice,
   onSelectRack,
 }: RackViewProps & { top: LabRack }) {
@@ -91,8 +92,36 @@ function RackTopBand({
 
   return (
     <div className="flex items-stretch" style={{ paddingLeft: gutterPx }}>
+      {/*
+        The band itself is the control.
+        
+        It used to have an `sr-only` button beside it, so the comment below was
+        true for a screen reader and false for everyone else: clicking the
+        visible band did nothing. A button wrapping the tiles would swallow
+        their own clicks, so this is a plain region with a keyboard handler and
+        the tiles layered above it.
+      */}
       <div
-        className="flex items-end justify-center gap-1 rounded-t-md px-1 pt-1"
+        role="button"
+        tabIndex={0}
+        aria-label={`${top.name}, ${top.devices.length} on it`}
+        onClick={(event) => {
+          // A tile's own button handles its own click.
+          if ((event.target as HTMLElement).closest("button")) return;
+          onSelectRack(top.id);
+        }}
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget) return;
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onSelectRack(top.id);
+          }
+        }}
+        className={cn(
+          "flex items-end justify-center gap-1 rounded-t-md px-1 pt-1 cursor-pointer",
+          "focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2",
+          selectedId === top.id && "ring-1 ring-accent/40",
+        )}
         style={{ width: geo.totalWidthPx, minHeight: uPx * 1.4 }}
       >
         {top.devices.map((device) => (
@@ -102,18 +131,16 @@ function RackTopBand({
             face={face}
             uPx={uPx}
             selected={selectedId === device.id}
-            dimmed={dimOthers && selectedId !== device.id}
+            highlighted={highlightedIds?.has(device.id)}
+            dimmed={
+              dimOthers &&
+              selectedId !== device.id &&
+              !highlightedIds?.has(device.id)
+            }
             onSelect={onSelectDevice}
           />
         ))}
       </div>
-      {/* The band is the location, so it has to be selectable as one. */}
-      <button
-        type="button"
-        onClick={() => onSelectRack(top.id)}
-        aria-label={`${top.name}, ${top.devices.length} on it`}
-        className="sr-only"
-      />
     </div>
   );
 }
@@ -160,9 +187,27 @@ function RackFooter({ rack }: { rack: LabRack }) {
   const used = usedUnits(rack, rack.devices);
   const free = Math.max(0, rack.uHeight - used);
 
+  /**
+   * Devices in this rack that the frame cannot draw.
+   *
+   * `UnitRack` only renders what is on the rails with a position, so anything
+   * unplaced silently disappeared — the rack looked emptier than the lab is.
+   * Counted rather than drawn: there is nowhere to draw it, and saying it is
+   * here is more honest than saying nothing.
+   */
+  const undrawn = rack.devices.filter(
+    (d) => d.mountStyle === "rackmount" && d.uStart == null,
+  ).length;
+
   return (
     <p className="text-[10px] text-ink-muted font-mono tabular-nums">
       {used}/{rack.uHeight}U used · {free}U free
+      {undrawn > 0 && (
+        <span className="font-sans">
+          {" · "}
+          {undrawn} not yet positioned
+        </span>
+      )}
     </p>
   );
 }
@@ -230,7 +275,7 @@ function UnitRack({
         style={{ width: geo.totalWidthPx, padding: `${uPx * 0.3}px 0` }}
       >
       <div className="flex" style={{ height: geo.bodyHeightPx }}>
-        <Rail rack={rack} geo={geo} side="left" compact={compact} />
+        <Rail rack={rack} geo={geo} compact={compact} />
 
         <div
           className="relative shrink-0"
@@ -269,7 +314,7 @@ function UnitRack({
           ))}
         </div>
 
-        <Rail rack={rack} geo={geo} side="right" compact={compact} />
+        <Rail rack={rack} geo={geo} compact={compact} />
       </div>
       </div>
     </div>
@@ -290,7 +335,6 @@ function Rail({
 }: {
   rack: LabRack;
   geo: ReturnType<typeof rackGeometry>;
-  side: "left" | "right";
   compact: boolean;
 }) {
   const rows = Array.from({ length: rack.uHeight });
@@ -364,7 +408,14 @@ function SurfaceRack({
             uPx={uPx}
             selected={selectedId === device.id}
             highlighted={highlightedIds?.has(device.id)}
-            dimmed={dimOthers && selectedId !== device.id}
+            // The same rule the rails use: something at the other end of a
+            // cable is being pointed out, so dimming it at the same time as
+            // ringing it says two opposite things at once.
+            dimmed={
+              dimOthers &&
+              selectedId !== device.id &&
+              !highlightedIds?.has(device.id)
+            }
             onSelect={onSelectDevice}
           />
         ))}
@@ -513,6 +564,7 @@ export function LooseDeviceGroup({
   uPx,
   selectedId,
   dimOthers,
+  highlightedIds,
   onSelectDevice,
 }: {
   devices: LabDevice[];
@@ -520,6 +572,8 @@ export function LooseDeviceGroup({
   uPx: number;
   selectedId: string | null;
   dimOthers?: boolean;
+  /** Devices at the other end of the selected device's cables. */
+  highlightedIds?: Set<string>;
   onSelectDevice: (id: string) => void;
 }) {
   if (devices.length === 0) return null;
@@ -542,7 +596,12 @@ export function LooseDeviceGroup({
             face={face}
             uPx={uPx}
             selected={selectedId === device.id}
-            dimmed={dimOthers && selectedId !== device.id}
+            highlighted={highlightedIds?.has(device.id)}
+            dimmed={
+              dimOthers &&
+              selectedId !== device.id &&
+              !highlightedIds?.has(device.id)
+            }
             onSelect={onSelectDevice}
           />
         ))}

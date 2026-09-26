@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { loginAction, type AuthState } from "@/lib/actions/auth";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
+import { Icon } from "@/components/ui/Icon";
 import { Notice, Panel } from "@/components/ui/Primitives";
 
 const INITIAL: AuthState = {};
@@ -104,8 +105,9 @@ export function LoginForm() {
         <button
           type="button"
           onClick={() => setRecovery((on) => !on)}
-          className="text-xs text-ink-muted hover:text-accent transition-colors self-center"
+          className="text-xs text-ink-muted hover:text-accent transition-colors self-center inline-flex items-center gap-1.5"
         >
+          <Icon name={recovery ? "lock" : "key"} size={12} />
           {recovery ? "Use your authenticator" : "Lost your authenticator?"}
         </button>
       </form>

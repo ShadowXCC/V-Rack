@@ -30,8 +30,6 @@ export interface DeviceSlotProps {
   dimmed?: boolean;
   highlighted?: boolean;
   onSelect: (deviceId: string) => void;
-  onFocusDevice?: (deviceId: string) => void;
-  tabIndex?: number;
 }
 
 export function DeviceSlot({
@@ -44,8 +42,6 @@ export function DeviceSlot({
   dimmed,
   highlighted,
   onSelect,
-  onFocusDevice,
-  tabIndex,
 }: DeviceSlotProps) {
   const type = deviceType(device.typeSlug);
   const compact = isCompact(uPx);
@@ -100,9 +96,7 @@ export function DeviceSlot({
         type="button"
         data-device-id={device.id}
         data-selected={selected || undefined}
-        tabIndex={tabIndex}
         onClick={() => onSelect(device.id)}
-        onFocus={() => onFocusDevice?.(device.id)}
         aria-label={`${device.name} — ${type.label}, ${device.uHeight}U at U${device.uStart}${attachedSuffix(device)}`}
         aria-pressed={selected}
         className={cn(

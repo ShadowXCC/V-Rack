@@ -36,7 +36,7 @@ export default async function AdminHome() {
           title="Your lab is empty"
           description="Start by adding a rack, then drop hardware into it. You can also load the demo lab from Settings if you want something to look at first."
           action={
-            <ButtonLink href="/admin/racks" variant="primary">
+            <ButtonLink href="/admin/racks/new" variant="primary">
               Add your first rack
             </ButtonLink>
           }
