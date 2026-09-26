@@ -179,11 +179,14 @@ export function CapacityBar({
   used,
   total,
   unit = "U",
+  detail,
 }: {
   label: string;
   used: number;
   total: number;
   unit?: string;
+  /** A second figure for the same row, e.g. what the rack draws. */
+  detail?: string;
 }) {
   const pct = total > 0 ? (used / total) * 100 : 0;
 
@@ -202,6 +205,11 @@ export function CapacityBar({
           style={{ width: `${pct}%` }}
         />
       </div>
+      {detail && (
+        <span className="text-[10px] font-mono tabular-nums text-ink-muted">
+          {detail}
+        </span>
+      )}
     </div>
   );
 }

@@ -137,6 +137,14 @@ export default async function StatsPage() {
                     label={rack.name}
                     used={rack.usedU}
                     total={rack.uHeight}
+                    // Computed by the power roll-up from the start and read only
+                    // by its own test: how hard each rack is working is the
+                    // other half of how full it is.
+                    detail={
+                      power.perRack[rack.rackId]
+                        ? `${Math.round(power.perRack[rack.rackId]!.idleW)} W idle`
+                        : undefined
+                    }
                   />
                 ))}
               </div>
@@ -173,6 +181,18 @@ export default async function StatsPage() {
                           />
                         ))}
                       </div>
+                    )}
+                    {/* Populated from the start and read by nothing: something
+                        plugged into this unit that no declared circuit accounts
+                        for is missing from every figure above. */}
+                    {pdu.unassignedDeviceIds.length > 0 && (
+                      <p className="text-[11px] text-warning mt-3 leading-relaxed">
+                        {pdu.unassignedDeviceIds.length} device
+                        {pdu.unassignedDeviceIds.length === 1 ? " is" : "s are"}{" "}
+                        cabled to this unit but outside any circuit it declares,
+                        so {pdu.unassignedDeviceIds.length === 1 ? "it is" : "they are"}{" "}
+                        not counted above.
+                      </p>
                     )}
                   </Panel>
                 ))}

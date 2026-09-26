@@ -122,6 +122,20 @@ export default async function TimelinePage() {
                       {diff.summary.devicesChanged} changed
                     </Badge>
                   )}
+                  {/* Counted from the start beside the device figures, and
+                      shown nowhere: a rack appearing is the larger event. */}
+                  {diff && diff.summary.racksAdded > 0 && (
+                    <Badge tone="success">
+                      +{diff.summary.racksAdded}{" "}
+                      {diff.summary.racksAdded === 1 ? "rack" : "racks"}
+                    </Badge>
+                  )}
+                  {diff && diff.summary.racksRemoved > 0 && (
+                    <Badge tone="danger">
+                      −{diff.summary.racksRemoved}{" "}
+                      {diff.summary.racksRemoved === 1 ? "rack" : "racks"}
+                    </Badge>
+                  )}
                 </div>
               </Link>
             </li>
