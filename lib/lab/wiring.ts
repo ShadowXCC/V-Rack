@@ -1,8 +1,12 @@
 import {
   CABLE_CATEGORIES,
+  adapterThatFixes,
   cableCategory,
+  checkConnection,
+  checkEnd,
   portCapacity,
   portCategory,
+  type Adapter,
   type CableCategory,
   type CableEnd,
 } from "@/lib/specs/cabling";
@@ -96,4 +100,60 @@ export function mainCategory(device: LabDevice): CableCategory {
 /** Where to edit a device's ports. */
 export function portsHref(device: LabDevice): string {
   return `/admin/cabling/${mainCategory(device)}?device=${device.id}&tab=ports`;
+}
+
+/** The first end of a cable being run, remembered until the second is picked. */
+export interface RunStart {
+  portId: string;
+  portLabel: string;
+  kind: string;
+  deviceId: string;
+  deviceName: string;
+  deviceTypeSlug: string;
+  adapter: Adapter | null;
+}
+
+/** What a port would do with the cable being run. */
+export type PortOption =
+  | { state: "ok" }
+  | { state: "fix"; adapter: Adapter }
+  | { state: "full"; cable: LabCable }
+  | { state: "no"; reason: string }
+  | { state: "self" };
+
+/**
+ * Whether a port can take the armed cable, and if not, why not.
+ *
+ * With no first end yet, only the port itself is judged. Once there is one,
+ * the pair is — a DAC from a QSFP cage cannot land in an SFP one, whatever
+ * each would take alone.
+ */
+export function portOption(
+  type: string,
+  port: LabPort,
+  device: LabDevice,
+  byPort: Map<string, LabCable[]>,
+  from: RunStart | null,
+): PortOption {
+  if (from?.portId === port.id) return { state: "self" };
+  if (roomIn(port, device, byPort) <= 0) {
+    return { state: "full", cable: byPort.get(port.id)![0]! };
+  }
+
+  const judge = (adapter: Adapter | null) => {
+    const end = endFor(port, device, adapter);
+    return from
+      ? checkConnection(
+          type,
+          { kind: from.kind, deviceTypeSlug: from.deviceTypeSlug, adapter: from.adapter },
+          end,
+        )
+      : checkEnd(type, end);
+  };
+
+  const verdict = judge(null);
+  if (verdict.ok) return { state: "ok" };
+  const fix = adapterThatFixes(type, port.kind);
+  if (fix && judge(fix).ok) return { state: "fix", adapter: fix };
+  return { state: "no", reason: verdict.reason };
 }

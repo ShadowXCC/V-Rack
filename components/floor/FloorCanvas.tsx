@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { ToolButton, ToolToggle } from "@/components/ui/Toolbar";
 import { CableLayer, CableLegend } from "./CableLayer";
 import { DetailPanel } from "./DetailPanel";
-import { LooseDeviceGroup, RackView } from "./RackView";
+import { FloorStage, fitZoom } from "./FloorStage";
 import { clampZoom, DEFAULT_U_PX } from "./geometry";
 
 /**
@@ -73,7 +73,6 @@ export function FloorCanvas({
   const [kiosk, setKiosk] = React.useState(
     () => kioskEnabled && params.get("kiosk") === "1",
   );
-  const [dragging, setDragging] = React.useState(false);
 
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const contentRef = React.useRef<HTMLDivElement>(null);
@@ -146,56 +145,8 @@ export function FloorCanvas({
    */
   const revision = `${uPx}|${face}|${selection?.kind ?? ""}:${selection?.id ?? ""}|${lab.racks.length}|${showCables}`;
 
-  /* ----------------------------------------------------------------------- */
-  /* Zoom and pan                                                            */
-  /* ----------------------------------------------------------------------- */
-
-  React.useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-
-    function onWheel(event: WheelEvent) {
-      // Only hijack the wheel when a modifier is held; plain scrolling should
-      // still scroll the page, which is what people expect on a long floor.
-      if (!event.ctrlKey && !event.metaKey) return;
-      event.preventDefault();
-      setUPx((current) => clampZoom(current - Math.sign(event.deltaY) * 2));
-    }
-
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, []);
-
-  const drag = React.useRef<{ x: number; scrollLeft: number } | null>(null);
-
-  function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    // Dragging the background pans; dragging a device must not.
-    if ((event.target as HTMLElement).closest("button, a")) return;
-    const el = scrollRef.current;
-    if (!el) return;
-    drag.current = { x: event.clientX, scrollLeft: el.scrollLeft };
-    setDragging(true);
-    el.setPointerCapture(event.pointerId);
-  }
-
-  function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
-    const el = scrollRef.current;
-    if (!drag.current || !el) return;
-    el.scrollLeft = drag.current.scrollLeft - (event.clientX - drag.current.x);
-  }
-
-  function onPointerUp(event: React.PointerEvent<HTMLDivElement>) {
-    drag.current = null;
-    setDragging(false);
-    scrollRef.current?.releasePointerCapture(event.pointerId);
-  }
-
   function fitToWidth() {
-    const el = scrollRef.current;
-    const content = contentRef.current;
-    if (!el || !content) return;
-    const ratio = el.clientWidth / Math.max(1, content.scrollWidth);
-    setUPx((current) => clampZoom(Math.floor(current * ratio * 0.95)));
+    setUPx((current) => fitZoom(scrollRef.current, contentRef.current, current));
   }
 
   /* ----------------------------------------------------------------------- */
@@ -311,84 +262,34 @@ export function FloorCanvas({
       />
 
       <div className="flex flex-col lg:flex-row gap-4 min-h-0 flex-1">
-        <div
-          ref={scrollRef}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-          className={cn(
-            "relative flex-1 min-w-0 overflow-x-auto overflow-y-auto rounded-lg",
-            "bg-surface-0 border border-hairline",
-            dragging ? "cursor-grabbing" : "cursor-grab",
-          )}
-          style={{ ["--vr-u-px" as string]: `${uPx}px` }}
+        <FloorStage
+          lab={lab}
+          blocks={blocks}
+          scrollRef={scrollRef}
+          contentRef={contentRef}
+          face={face}
+          uPx={uPx}
+          onZoom={setUPx}
+          selectedId={selection?.id ?? null}
+          highlightedIds={highlightedIds}
+          dimOthers={Boolean(selectedDevice)}
+          onSelectDevice={selectDevice}
+          onSelectRack={selectRack}
+          // With nothing selected the floor centres itself; once a panel is
+          // open it shifts left so the racks and the panel share the space.
+          centred={!panelOpen}
         >
-          <div
-            ref={contentRef}
-            className={cn(
-              "relative flex items-start gap-8 p-6 min-h-full w-max",
-              // With nothing selected the floor centres itself; once a panel is
-              // open it shifts left so the racks and the panel share the space.
-              !panelOpen && "mx-auto justify-center",
-            )}
-            style={{ minWidth: "100%" }}
-          >
-            {/* One sequence, so the loose group stands where it was put rather
-                than always after everything else. A rack's top is drawn on the
-                rack it belongs to, so it is handed over rather than laid out as
-                a container of its own — `floorBlocks` leaves it out. */}
-            {blocks.map((block) =>
-              block.kind === "loose" ? (
-                <LooseDeviceGroup
-                  key={block.id}
-                  devices={block.devices}
-                  face={face}
-                  uPx={uPx}
-                  selectedId={selection?.id ?? null}
-                  dimOthers={Boolean(selectedDevice)}
-                  highlightedIds={highlightedIds}
-                  onSelectDevice={selectDevice}
-                />
-              ) : (
-                <RackView
-                  key={block.id}
-                  rack={block.rack}
-                  topLocation={
-                    lab.racks.find((r) => r.sitsOnRackId === block.rack.id) ??
-                    null
-                  }
-                  face={face}
-                  uPx={uPx}
-                  selectedId={selection?.id ?? null}
-                  highlightedIds={highlightedIds}
-                  dimOthers={Boolean(selectedDevice)}
-                  onSelectDevice={selectDevice}
-                  onSelectRack={selectRack}
-                />
-              ),
-            )}
-
-            <CableLayer
-              cables={lab.cables}
-              containerRef={contentRef}
-              revision={revision}
-              selectedDeviceId={selectedDevice?.id ?? null}
-              hoveredCableId={hoveredCable}
-              onHoverCable={setHoveredCable}
-              visible={showCables}
-              interactive={showCables && inspectCables}
-            />
-
-            {lab.racks.length === 0 && lab.looseDevices.length === 0 && (
-              <div className="flex-1 flex items-center justify-center py-20">
-                <p className="text-sm text-ink-muted">
-                  No racks have been set up yet.
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
+          <CableLayer
+            cables={lab.cables}
+            containerRef={contentRef}
+            revision={revision}
+            selectedDeviceId={selectedDevice?.id ?? null}
+            hoveredCableId={hoveredCable}
+            onHoverCable={setHoveredCable}
+            visible={showCables}
+            interactive={showCables && inspectCables}
+          />
+        </FloorStage>
 
         {panelOpen && (
           <DetailPanel

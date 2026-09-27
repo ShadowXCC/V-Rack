@@ -30,6 +30,11 @@ export interface CableLayerProps {
    * primary interaction and always wins; hovering individual cables is opt-in.
    */
   interactive: boolean;
+  /** Clicking a cable, when cables accept the pointer. */
+  onSelectCable?: (cableId: string) => void;
+  selectedCableId?: string | null;
+  /** Cables drawn faintly, e.g. those outside the category being worked on. */
+  mutedIds?: Set<string>;
 }
 
 interface Segment {
@@ -65,6 +70,9 @@ export function CableLayer({
   onHoverCable,
   visible,
   interactive,
+  onSelectCable,
+  selectedCableId = null,
+  mutedIds,
 }: CableLayerProps) {
   const [segments, setSegments] = React.useState<Segment[]>([]);
   const [size, setSize] = React.useState({ width: 0, height: 0 });
@@ -162,7 +170,9 @@ export function CableLayer({
     >
       <g>
         {segments.map((segment) => {
-          const active = segment.related || hoveredCableId === segment.id;
+          const selected = selectedCableId === segment.id;
+          const active = selected || segment.related || hoveredCableId === segment.id;
+          const muted = !active && mutedIds?.has(segment.id);
           const color = colorFor(segment.medium, segment.colorHex);
           return (
             <g key={segment.id}>
@@ -184,21 +194,23 @@ export function CableLayer({
                   strokeWidth={10}
                   fill="none"
                   className="pointer-events-auto cursor-pointer"
+                  data-cable-id={segment.id}
                   onMouseEnter={() => onHoverCable(segment.id)}
                   onMouseLeave={() => onHoverCable(null)}
+                  onClick={onSelectCable ? () => onSelectCable(segment.id) : undefined}
                 />
               )}
               <path
                 d={segment.path}
                 stroke={color}
-                strokeWidth={active ? 2 : 1.25}
+                strokeWidth={selected ? 3 : active ? 2 : 1.25}
                 fill="none"
                 strokeLinecap="round"
                 className={cn(
                   "transition-[opacity,stroke-width] duration-150",
                   segment.medium === "power" && "opacity-70",
                 )}
-                opacity={active ? 0.95 : anySelected ? 0.15 : 0.45}
+                opacity={active ? 0.95 : anySelected || muted ? 0.15 : 0.45}
                 strokeDasharray={segment.medium === "power" ? "4 3" : undefined}
               />
             </g>
