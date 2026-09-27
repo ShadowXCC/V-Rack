@@ -54,7 +54,8 @@ test("a connection can be recorded and reaches the public topology", async ({
     .filter({ has: page.getByRole("heading", { name: "Internet connections" }) })
     .last();
   await expect(panel.getByText("Backup LTE")).toBeVisible();
-  await expect(panel).toContainText("Acme Mobile");
+  // The provider is hidden from visitors until the hoster switches it on.
+  await expect(panel).not.toContainText("Acme Mobile");
 });
 
 test("it can be corrected rather than deleted and re-made", async ({ page }) => {
