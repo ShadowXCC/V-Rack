@@ -9,6 +9,8 @@ import { expect, test } from "@playwright/test";
  * while `hidePurchaseDates` sat in the settings guarding them. `devices.imageId`
  * had a column, a relation and an import path, but only racks ever had a picker.
  * `media.altText` was read by the upload route and sent by nobody.
+ *
+ * Racks had none of these at all: no vendor, model, price or purchase date.
  */
 
 const USERNAME = "e2e-admin";
@@ -96,6 +98,62 @@ test("purchase dates show unless they are hidden", async ({ page }) => {
 
   await page.goto("/?sel=device:d-switch");
   await expect(page.getByRole("complementary")).not.toContainText("Ownership");
+});
+
+async function openRackSettings(
+  page: import("@playwright/test").Page,
+  id: string,
+) {
+  await page.goto(`/admin/racks/${id}`);
+  await page.getByRole("tab", { name: "Settings" }).click();
+}
+
+test("a rack records its make, frame and what it cost", async ({ page }) => {
+  await openRackSettings(page, "r-main");
+
+  await page.fill("#r-vendor", "StarTech");
+  await page.fill("#r-model", "4POSTRACK25U");
+  await page.selectOption("#r-frame", "4-post");
+  await page.fill("#r-price", "24900");
+  await page.fill("#r-bought", "2022-09-01");
+  await page.getByRole("button", { name: /^Save rack$/ }).click();
+  await expect(page.getByText(/Some fields need fixing/i)).toHaveCount(0);
+
+  await openRackSettings(page, "r-main");
+  await expect(page.locator("#r-vendor")).toHaveValue("StarTech");
+  await expect(page.locator("#r-model")).toHaveValue("4POSTRACK25U");
+  await expect(page.locator("#r-frame")).toHaveValue("4-post");
+  await expect(page.locator("#r-price")).toHaveValue("24900");
+  await expect(page.locator("#r-bought")).toHaveValue("2022-09-01");
+});
+
+test("a visitor sees a rack's make, and its purchase date only if allowed", async ({
+  page,
+}) => {
+  await setHidden(page, /Hide purchase dates/i, false);
+
+  await page.goto("/?sel=rack:r-main");
+  const panel = page.getByRole("complementary");
+  await expect(panel).toContainText("StarTech 4POSTRACK25U");
+  await expect(panel).toContainText("Open frame, 4-post");
+  await expect(panel).toContainText("Ownership");
+
+  await setHidden(page, /Hide purchase dates/i, true);
+
+  await page.goto("/?sel=rack:r-main");
+  await expect(page.getByRole("complementary")).not.toContainText("Ownership");
+});
+
+test("only a rack has a frame, and a rack's top has no make", async ({
+  page,
+}) => {
+  await openRackSettings(page, "r-cloud");
+  await expect(page.locator("#r-vendor")).toBeVisible();
+  await expect(page.locator("#r-frame")).toHaveCount(0);
+
+  await openRackSettings(page, "r-main-top");
+  await expect(page.locator("#r-name")).toBeVisible();
+  await expect(page.locator("#r-vendor")).toHaveCount(0);
 });
 
 test("a device can be photographed, not just a rack", async ({ page }) => {

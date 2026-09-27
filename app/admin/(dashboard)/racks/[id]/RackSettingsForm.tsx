@@ -10,12 +10,15 @@ import {
   MOUNTING_HARDWARE_LABELS,
   MOUNTING_HOLE_LABELS,
   RACK_FORM_FACTORS_BY_KIND,
+  RACK_FRAME_STYLES,
+  RACK_FRAME_STYLE_LABELS,
   RACK_KINDS,
   RACK_KIND_LABELS,
   RACK_TOP_FORM_FACTOR,
   rackFormFactor,
   type MountingHardware,
   type MountingHoleType,
+  type RackFrameStyle,
 } from "@/lib/specs/rackTypes";
 import { Button } from "@/components/ui/Button";
 import { Field, FieldGroup, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
@@ -43,6 +46,8 @@ export function RackSettingsForm({
 
   const [draft, setDraft] = React.useState(() => ({
     name: rack?.name ?? "",
+    vendor: rack?.vendor ?? "",
+    model: rack?.model ?? "",
     formFactor: rack?.formFactor ?? "19in",
     uHeight: rack?.uHeight ?? 42,
     uNumbering: rack?.uNumbering ?? ("bottom-up" as const),
@@ -50,7 +55,11 @@ export function RackSettingsForm({
     mountingHardware: rack?.mountingHardware ?? ("cagenut" as MountingHardware),
     widthMm: rack?.widthMm ?? null,
     depthMm: rack?.depthMm ?? null,
+    frameStyle: rack?.frameStyle ?? (null as RackFrameStyle | null),
     purposeMarkdown: rack?.purposeMarkdown ?? "",
+    priceCents: rack?.priceCents ?? null,
+    // A date input speaks `YYYY-MM-DD`, not Date.
+    purchasedAt: rack?.purchasedAt?.toISOString().slice(0, 10) ?? null,
     zoneId: rack?.zoneId ?? null,
     sitsOnRackId: rack?.sitsOnRackId ?? null,
     imageId: rack?.imageId ?? null,
@@ -59,6 +68,8 @@ export function RackSettingsForm({
 
   const form = rackFormFactor(draft.formFactor);
   const allowedHardware = HARDWARE_FOR_HOLE[draft.holeType];
+  // A rack's lid is part of the rack, so it has no make or price of its own.
+  const isLid = draft.formFactor === RACK_TOP_FORM_FACTOR;
 
   function set<K extends keyof typeof draft>(key: K, value: (typeof draft)[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -179,6 +190,47 @@ export function RackSettingsForm({
             </Field>
           )}
         </FieldGroup>
+
+        {!isLid && (
+          <FieldGroup title="Make and model">
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Vendor" htmlFor="r-vendor" error={fieldError("vendor")}>
+                <Input
+                  id="r-vendor"
+                  value={draft.vendor}
+                  placeholder="StarTech"
+                  onChange={(e) => set("vendor", e.target.value)}
+                />
+              </Field>
+              <Field label="Model" htmlFor="r-model" error={fieldError("model")}>
+                <Input
+                  id="r-model"
+                  value={draft.model}
+                  placeholder="4POSTRACK25U"
+                  onChange={(e) => set("model", e.target.value)}
+                />
+              </Field>
+            </div>
+            {form.kind === "rack" && (
+              <Field label="Frame style" htmlFor="r-frame">
+                <Select
+                  id="r-frame"
+                  value={draft.frameStyle ?? ""}
+                  onChange={(e) =>
+                    set("frameStyle", (e.target.value || null) as RackFrameStyle | null)
+                  }
+                >
+                  <option value="">Not set</option>
+                  {RACK_FRAME_STYLES.map((style) => (
+                    <option key={style} value={style}>
+                      {RACK_FRAME_STYLE_LABELS[style]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
+          </FieldGroup>
+        )}
 
         {form.kind === "rack" && (
           <FieldGroup
@@ -302,6 +354,45 @@ export function RackSettingsForm({
             </Field>
           </div>
         </FieldGroup>
+
+        {!isLid && (
+          <FieldGroup
+            title="Ownership"
+            description="Hidden from visitors by default. Prices add to the lab's total on the statistics page."
+          >
+            <div className="grid grid-cols-2 gap-3">
+              <Field
+                label="Price"
+                htmlFor="r-price"
+                hint="In cents, so 129900 is 1,299.00."
+                error={fieldError("priceCents")}
+              >
+                <Input
+                  id="r-price"
+                  type="number"
+                  min={0}
+                  mono
+                  value={draft.priceCents ?? ""}
+                  onChange={(e) =>
+                    set(
+                      "priceCents",
+                      e.target.value === "" ? null : Number(e.target.value),
+                    )
+                  }
+                />
+              </Field>
+              <Field label="Bought" htmlFor="r-bought">
+                <Input
+                  id="r-bought"
+                  type="date"
+                  mono
+                  value={draft.purchasedAt ?? ""}
+                  onChange={(e) => set("purchasedAt", e.target.value || null)}
+                />
+              </Field>
+            </div>
+          </FieldGroup>
+        )}
 
         <FieldGroup
           title="Purpose"

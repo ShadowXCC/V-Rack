@@ -3,7 +3,12 @@
 import * as React from "react";
 import { deviceType, hostingOf } from "@/lib/specs/deviceTypes";
 import { MOUNT_WIDTH_LABELS, asMountWidth } from "@/lib/specs/mountWidth";
-import { rackFormFactor, MOUNTING_HARDWARE_LABELS, MOUNTING_HOLE_LABELS } from "@/lib/specs/rackTypes";
+import {
+  rackFormFactor,
+  MOUNTING_HARDWARE_LABELS,
+  MOUNTING_HOLE_LABELS,
+  RACK_FRAME_STYLE_LABELS,
+} from "@/lib/specs/rackTypes";
 import {
   formatSpeed,
   pcieBandwidthGbps,
@@ -82,7 +87,8 @@ export function DetailPanel({
     ? [device.vendor, device.model].filter(Boolean).join(" ") ||
       deviceType(device.typeSlug).label
     : rack
-      ? rackFormFactor(rack.formFactor).label
+      ? [rack.vendor, rack.model].filter(Boolean).join(" ") ||
+        rackFormFactor(rack.formFactor).label
       : "Internet connection";
 
   return (
@@ -961,6 +967,16 @@ function RackDetails({
       <Section title="Specification">
         <SpecList>
           <SpecRow label="Form factor" value={form.label} mono={false} />
+          <SpecRow
+            label="Make"
+            value={[rack.vendor, rack.model].filter(Boolean).join(" ")}
+            mono={false}
+          />
+          <SpecRow
+            label="Frame"
+            value={rack.frameStyle && RACK_FRAME_STYLE_LABELS[rack.frameStyle]}
+            mono={false}
+          />
           {form.layout === "u" && (
             <>
               <SpecRow label="Capacity" value={`${used} of ${rack.uHeight}U used`} />
@@ -985,6 +1001,15 @@ function RackDetails({
           <SpecRow label="Depth" value={rack.depthMm ? `${rack.depthMm} mm` : null} />
         </SpecList>
       </Section>
+
+      {/* Masked out for visitors by default, like a device's. */}
+      {rack.purchasedAt && (
+        <Section title="Ownership">
+          <SpecList>
+            <SpecRow label="Bought" value={formatDate(rack.purchasedAt)} />
+          </SpecList>
+        </Section>
+      )}
 
       {rack.devices.length > 0 && (
         <Section title="Contents">
