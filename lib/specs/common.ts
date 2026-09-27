@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PORT_KINDS, portCategory, portKindDef } from "./cabling";
 
 /**
  * Shared vocabulary for hardware specs.
@@ -89,34 +90,12 @@ export const PCIE_LANE_GBPS: Record<(typeof PCIE_GENERATIONS)[number], number> =
     "6": 7.563,
   };
 
-export const PORT_KINDS = [
-  "rj45",
-  "sfp",
-  "sfp+",
-  "sfp28",
-  "qsfp+",
-  "qsfp28",
-  "qsfp-dd",
-  "lc",
-  "sc",
-  "st",
-  "c13",
-  "c14",
-  "c19",
-  "c20",
-  "nema-5-15",
-  "nema-5-20",
-  "usb-a",
-  "usb-c",
-  "hdmi",
-  "displayport",
-  "vga",
-  "dvi",
-  "serial-db9",
-  "serial-rj45",
-  "bnc",
-  "other",
-] as const;
+/**
+ * Connector and cable vocabularies live with the rules that relate them, in
+ * ./cabling. Re-exported here because every spec schema already reads them
+ * from this file.
+ */
+export { PORT_KINDS, CABLE_TYPES as CABLE_MEDIA } from "./cabling";
 
 export const POE_MODES = ["none", "passive", "af", "at", "bt"] as const;
 
@@ -128,26 +107,6 @@ export const POE_PORT_WATTS: Record<(typeof POE_MODES)[number], number> = {
   at: 30,
   bt: 60,
 };
-
-export const CABLE_MEDIA = [
-  "cat5e",
-  "cat6",
-  "cat6a",
-  "cat7",
-  "cat8",
-  "dac",
-  "aoc",
-  "fiber-om3",
-  "fiber-om4",
-  "fiber-os2",
-  "power",
-  "usb",
-  "hdmi",
-  "displayport",
-  "serial",
-  "wireless",
-  "other",
-] as const;
 
 export const PORT_FACES = ["front", "rear"] as const;
 
@@ -284,43 +243,24 @@ export function totalThreads(cpu: Cpu | undefined): number {
   return cpu.threads * (cpu.count ?? 1);
 }
 
-const POWER_PORT_KINDS = new Set<string>([
-  "c13",
-  "c14",
-  "c19",
-  "c20",
-  "nema-5-15",
-  "nema-5-20",
-]);
-
-/** Port kinds that actually carry network traffic. */
-const NETWORK_PORT_KINDS = new Set<string>([
-  "rj45",
-  "sfp",
-  "sfp+",
-  "sfp28",
-  "qsfp+",
-  "qsfp28",
-  "qsfp-dd",
-  "lc",
-  "sc",
-  "st",
-  "bnc",
-]);
-
+/** Outlets, inlets and DC jacks: anything a power cable lands on. */
 export function isPowerPortKind(kind: string): boolean {
-  return POWER_PORT_KINDS.has(kind);
+  return portCategory(kind) === "power";
 }
+
+/** Network ports with a physical jack, as opposed to a radio or a punch block. */
+const WIRED_NETWORK_FAMILIES = new Set(["twisted-pair", "sfp-cage", "qsfp-cage", "fiber", "coax"]);
 
 /**
  * Distinguishes a network port from a console, display or peripheral port.
  *
  * Counting "free ports" only means something for ports you could plug a machine
  * into — lumping HDMI, USB and SAS connectors into the same tally as RJ45 makes
- * the capacity numbers meaningless.
+ * the capacity numbers meaningless. A Wi-Fi radio and the punch block on the
+ * back of a patch panel are left out for the same reason.
  */
 export function isNetworkPortKind(kind: string): boolean {
-  return NETWORK_PORT_KINDS.has(kind);
+  return WIRED_NETWORK_FAMILIES.has(portKindDef(kind).family);
 }
 
 /** Human label for a link speed, e.g. 10000 -> "10G", 2500 -> "2.5G". */
