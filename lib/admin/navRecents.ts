@@ -1,9 +1,13 @@
 import { iconForDeviceType, type IconName } from "@/components/ui/Icon";
 import {
+  CABLE_CATEGORIES,
+  CABLE_CATEGORY_INFO,
+  cableCategory,
+} from "@/lib/specs/cabling";
+import {
   flattenDevices,
   flattenWorkloads,
   isRunnable,
-  isWirable,
   type Lab,
   type LabDevice,
 } from "@/lib/lab/types";
@@ -15,11 +19,11 @@ import {
  * pays for one `loadLab()` the pages were making anyway, and the rule below
  * can be tested without standing up SQLite.
  *
- * Only the three sections with a deep link get one. The rest of the nav has
- * nowhere for a row to point.
+ * Racks and software list what was touched most recently; cabling lists its
+ * own pages. The rest of the nav has nowhere for a row to point.
  */
 
-export type NavSectionKey = "racks" | "network" | "software";
+export type NavSectionKey = "racks" | "cabling" | "software";
 
 export interface NavRecentItem {
   id: string;
@@ -73,26 +77,6 @@ function plural(n: number, one: string, many = `${one}s`): string {
 export function buildNavRecents(lab: Lab): NavRecents {
   const devices = flattenDevices(lab);
 
-  /* Cables resolve their endpoints at load time, so reaching the device a
-     cable touches is a lookup rather than a walk back through ports. */
-  const cableTouch = new Map<string, number>();
-  for (const cable of lab.cables) {
-    const when = at(cable.createdAt);
-    for (const end of [cable.a, cable.b]) {
-      const seen = cableTouch.get(end.deviceId) ?? 0;
-      if (when > seen) cableTouch.set(end.deviceId, when);
-    }
-  }
-
-  /* Network: the device row, the ports on it, and any cable plugged into one
-     of them. Ports and cables only carry `createdAt` — there is no updated
-     column to read — which is why the actions bump the device as well. */
-  const wiringScore = (device: LabDevice): number => {
-    let score = Math.max(at(device.updatedAt), cableTouch.get(device.id) ?? 0);
-    for (const port of device.ports) score = Math.max(score, at(port.createdAt));
-    return score;
-  };
-
   /* Racks: a rack row only moves when its own settings are saved, so the
      devices inside it have to count too — otherwise filling a rack with
      hardware would leave it at the bottom of the list. */
@@ -133,16 +117,27 @@ export function buildNavRecents(lab: Lab): NavRecents {
     racks.splice(LIMIT);
   }
 
-  const network = take(
-    devices.filter(isWirable).map((device) => ({
-      id: device.id,
-      label: device.name,
-      href: `/admin/network?device=${device.id}`,
-      icon: iconForDeviceType(device.typeSlug),
-      hint: device.ports.length ? plural(device.ports.length, "port") : "",
-      at: wiringScore(device),
-    })),
-  );
+  /* Cabling lists its pages rather than devices: each category is a page of
+     its own, so the menu is where one is chosen. The count says which have
+     anything in them. */
+  const perCategory = new Map<string, number>();
+  for (const cable of lab.cables) {
+    const category = cableCategory(cable.medium);
+    perCategory.set(category, (perCategory.get(category) ?? 0) + 1);
+  }
+  const cabling: NavRecentItem[] = [
+    { id: "editor", label: "Editor", href: "/admin/cabling", icon: "cable", hint: "" },
+    ...CABLE_CATEGORIES.map((category) => {
+      const n = perCategory.get(category) ?? 0;
+      return {
+        id: category,
+        label: CABLE_CATEGORY_INFO[category].label,
+        href: `/admin/cabling/${category}`,
+        icon: CABLE_CATEGORY_INFO[category].icon,
+        hint: n ? plural(n, "cable") : "",
+      };
+    }),
+  ];
 
   const software = take(
     devices.filter(isRunnable).map((device) => {
@@ -166,7 +161,7 @@ export function buildNavRecents(lab: Lab): NavRecents {
 
   return {
     racks: strip(racks),
-    network: strip(network),
+    cabling,
     software: strip(software),
   };
 }

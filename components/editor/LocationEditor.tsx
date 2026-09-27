@@ -11,6 +11,7 @@ import {
 } from "@/lib/actions/lab";
 import type { CatalogModel } from "@/lib/catalog/schema";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
+import { portsHref } from "@/lib/lab/wiring";
 import { canHostChildren, deviceType } from "@/lib/specs/deviceTypes";
 import { rackFormFactor } from "@/lib/specs/rackTypes";
 import type { DragSubject } from "@/lib/editor/dragSubject";
@@ -394,9 +395,7 @@ export function LocationEditor({
                 onDetach={(deviceId) =>
                   run(() => setDeviceParent({ id: deviceId, parentDeviceId: null }))
                 }
-                onEditPorts={() =>
-                  router.push(`/admin/network?device=${selected.id}`)
-                }
+                onEditPorts={() => router.push(portsHref(selected))}
                 onEditSoftware={() =>
                   router.push(`/admin/software?device=${selected.id}`)
                 }

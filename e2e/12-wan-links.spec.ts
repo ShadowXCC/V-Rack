@@ -31,7 +31,7 @@ test.beforeEach(async ({ page }) => {
 test("a connection can be recorded and reaches the public topology", async ({
   page,
 }) => {
-  await page.goto("/admin/network");
+  await page.goto("/admin/cabling/network");
 
   await page.getByRole("button", { name: /Add a connection/i }).click();
   await page.fill("#w-name", "Backup LTE");
@@ -58,7 +58,7 @@ test("a connection can be recorded and reaches the public topology", async ({
 });
 
 test("it can be corrected rather than deleted and re-made", async ({ page }) => {
-  await page.goto("/admin/network");
+  await page.goto("/admin/cabling/network");
 
   await page.getByRole("button", { name: "Edit Backup LTE" }).click();
   await page.fill("#w-name", "Backup LTE 5G");
@@ -70,7 +70,7 @@ test("it can be corrected rather than deleted and re-made", async ({ page }) => 
 });
 
 test("two connections cannot hand off to the same port", async ({ page }) => {
-  await page.goto("/admin/network");
+  await page.goto("/admin/cabling/network");
 
   // The demo's fibre line already lands on the gateway's first port.
   await page.getByRole("button", { name: /Add a connection/i }).click();
@@ -102,7 +102,7 @@ test("the monthly bill follows the cost setting", async ({ page }) => {
 });
 
 test("a connection can be deleted", async ({ page }) => {
-  await page.goto("/admin/network");
+  await page.goto("/admin/cabling/network");
 
   await page.getByRole("button", { name: "Delete Backup LTE 5G" }).click();
   await page.getByRole("button", { name: /^Delete$/ }).click();

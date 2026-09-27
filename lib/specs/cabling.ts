@@ -653,6 +653,11 @@ export function isAdapter(value: string): value is Adapter {
   return value in ADAPTER_DEFS;
 }
 
+/** An adapter slug from a row, or null if it is not one this build knows. */
+export function asAdapter(value: string | null | undefined): Adapter | null {
+  return value && isAdapter(value) ? value : null;
+}
+
 export function adapterLabel(slug: string | null | undefined): string {
   return slug && isAdapter(slug) ? ADAPTER_DEFS[slug].label : "";
 }

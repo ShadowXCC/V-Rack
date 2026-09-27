@@ -28,13 +28,13 @@ test.beforeEach(async ({ page }) => {
   await expect(page).toHaveURL(/\/admin$/, { timeout: 30_000 });
 });
 
-test("the network page is only about ports and cabling now", async ({
+test("the cabling pages are only about ports and cables", async ({
   page,
 }) => {
-  await page.goto("/admin/network");
+  await page.goto("/admin/cabling/network");
 
-  await expect(page.getByRole("tab", { name: /^Ports/ })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Cabling" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: /^Cables/ })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Ports" })).toBeVisible();
   await expect(page.getByRole("tab", { name: /^Software/ })).toHaveCount(0);
 });
 

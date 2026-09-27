@@ -4,7 +4,7 @@ import { labContentSchema } from "@/lib/lab/labFile";
 import { labFromContent } from "@/lib/lab/hydrate";
 import { LOOSE_LAST } from "@/lib/lab/floor";
 import { DEFAULT_PUBLIC_POLICY } from "@/lib/lab/policy";
-import { flattenDevices, isRunnable, isWirable } from "@/lib/lab/types";
+import { flattenDevices, isRunnable } from "@/lib/lab/types";
 import type { Lab, LabSettings } from "@/lib/lab/types";
 
 const settings: LabSettings = {
@@ -75,77 +75,35 @@ function deviceIn(lab: Lab, id: string) {
 }
 
 describe("buildNavRecents", () => {
-  it("counts a new port as working on the device, not just the device row", () => {
+  it("lists the cabling pages, counting what each one holds", () => {
     const lab = labOf({
       racks: [{ id: "r1", name: "Rack" }],
       devices: [
-        { id: "old", rackId: "r1", typeSlug: "switch", name: "Old switch" },
-        { id: "fresh", rackId: "r1", typeSlug: "switch", name: "Fresh switch" },
-      ],
-      ports: [{ id: "p1", deviceId: "fresh", label: "1", kind: "rj45" }],
-    });
-
-    // The device row says it is the stale one; the port says otherwise.
-    deviceIn(lab, "old").updatedAt = ago(30);
-    deviceIn(lab, "fresh").updatedAt = ago(365);
-    deviceIn(lab, "fresh").ports[0]!.createdAt = ago(1);
-
-    expect(buildNavRecents(lab).network.map((i) => i.id)).toEqual([
-      "fresh",
-      "old",
-    ]);
-  });
-
-  it("lifts both devices a cable is plugged into", () => {
-    const lab = labOf({
-      racks: [{ id: "r1", name: "Rack" }],
-      devices: [
-        { id: "a", rackId: "r1", typeSlug: "switch", name: "A" },
-        { id: "b", rackId: "r1", typeSlug: "server", name: "B" },
-        { id: "c", rackId: "r1", typeSlug: "switch", name: "C" },
+        { id: "sw", rackId: "r1", typeSlug: "switch", name: "Switch" },
+        { id: "srv", rackId: "r1", typeSlug: "server", name: "Server" },
+        { id: "pdu", rackId: "r1", typeSlug: "pdu", name: "PDU" },
       ],
       ports: [
-        { id: "pa", deviceId: "a", label: "1", kind: "rj45" },
-        { id: "pb", deviceId: "b", label: "1", kind: "rj45" },
-        { id: "pc", deviceId: "c", label: "1", kind: "rj45" },
+        { id: "p1", deviceId: "sw", label: "1", kind: "rj45" },
+        { id: "p2", deviceId: "srv", label: "1", kind: "rj45" },
+        { id: "p3", deviceId: "pdu", label: "1", kind: "c13" },
+        { id: "p4", deviceId: "srv", label: "PSU", kind: "c14" },
       ],
-      cables: [{ id: "c1", aPortId: "pa", bPortId: "pb", medium: "cat6" }],
-    });
-
-    for (const id of ["a", "b", "c"]) {
-      deviceIn(lab, id).updatedAt = ago(100);
-      deviceIn(lab, id).ports[0]!.createdAt = ago(100);
-    }
-    lab.cables[0]!.createdAt = ago(1);
-
-    const ids = buildNavRecents(lab).network.map((i) => i.id);
-    expect(ids.slice(0, 2).sort()).toEqual(["a", "b"]);
-    expect(ids[2]).toBe("c");
-  });
-
-  it("keeps devices with nothing to wire out of the network list", () => {
-    const lab = labOf({
-      racks: [{ id: "r1", name: "Rack" }],
-      devices: [
-        { id: "blank", rackId: "r1", typeSlug: "blank-panel", name: "Blank" },
-        { id: "sw", rackId: "r1", typeSlug: "switch", name: "Switch" },
+      cables: [
+        { id: "c1", aPortId: "p1", bPortId: "p2", medium: "cat6" },
+        { id: "c2", aPortId: "p3", bPortId: "p4", medium: "power" },
       ],
     });
 
-    expect(buildNavRecents(lab).network.map((i) => i.id)).toEqual(["sw"]);
-  });
-
-  it("keeps a portless type that already has ports on it", () => {
-    const lab = labOf({
-      racks: [{ id: "r1", name: "Rack" }],
-      devices: [
-        { id: "blank", rackId: "r1", typeSlug: "blank-panel", name: "Blank" },
-      ],
-      ports: [{ id: "p1", deviceId: "blank", label: "1", kind: "rj45" }],
-    });
-
-    // Hiding it would strand a port the cable layer still draws.
-    expect(buildNavRecents(lab).network.map((i) => i.id)).toEqual(["blank"]);
+    const cabling = buildNavRecents(lab).cabling;
+    expect(cabling.map((i) => i.href)).toEqual([
+      "/admin/cabling",
+      "/admin/cabling/network",
+      "/admin/cabling/power",
+      "/admin/cabling/display",
+      "/admin/cabling/other",
+    ]);
+    expect(cabling.map((i) => i.hint)).toEqual(["", "1 cable", "1 cable", "", ""]);
   });
 
   it("reads a nested workload's timestamp, not just the top-level ones", () => {
@@ -232,13 +190,8 @@ describe("buildNavRecents", () => {
     });
 
     const recents = buildNavRecents(lab);
-    expect(recents.network.length).toBeGreaterThan(0);
     expect(recents.software.length).toBeGreaterThan(0);
 
-    for (const item of recents.network) {
-      expect(item.href).toBe(`/admin/network?device=${item.id}`);
-      expect(isWirable(deviceIn(lab, item.id))).toBe(true);
-    }
     for (const item of recents.software) {
       expect(item.href).toBe(`/admin/software?device=${item.id}`);
       expect(isRunnable(deviceIn(lab, item.id))).toBe(true);

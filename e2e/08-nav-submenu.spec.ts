@@ -3,8 +3,9 @@ import { expect, test } from "@playwright/test";
 /**
  * The sidebar's recent-items submenus.
  *
- * Three of the nav links carry a list of what you last worked on, so getting
- * back to a rack or a device is one hop rather than two. What matters here is
+ * Racks and software carry a list of what you last worked on, so getting
+ * back to a rack or a device is one hop rather than two; cabling lists its
+ * pages. What matters here is
  * that only one opens at a time, that the rows are reachable and dismissable
  * from the keyboard, that the collapsed ones are not silently tabbable — and,
  * above all, that following a row while already on the destination page
@@ -34,7 +35,7 @@ test("only one submenu is open at a time", async ({ page }) => {
 
   const nav = page.getByRole("navigation", { name: "Config tool" });
   const racks = page.locator('[data-nav-panel="nav-sub-racks"]');
-  const network = page.locator('[data-nav-panel="nav-sub-network"]');
+  const cabling = page.locator('[data-nav-panel="nav-sub-cabling"]');
 
   await expect(racks).not.toBeVisible();
 
@@ -42,29 +43,29 @@ test("only one submenu is open at a time", async ({ page }) => {
   await expect(racks).toBeVisible();
 
   // Moving along the nav hands the menu over rather than stacking a second.
-  await nav.getByRole("link", { name: "Network", exact: true }).hover();
-  await expect(network).toBeVisible();
+  await nav.getByRole("link", { name: "Cabling", exact: true }).hover();
+  await expect(cabling).toBeVisible();
   await expect(racks).not.toBeVisible();
 
   // Leaving the sidebar entirely puts it away.
   await page.getByRole("main").hover();
-  await expect(network).not.toBeVisible();
+  await expect(cabling).not.toBeVisible();
 });
 
 test("a submenu row re-selects the device on a page already open", async ({
   page,
 }) => {
-  await page.goto("/admin/network");
+  await page.goto("/admin/software");
 
-  await page.getByRole("button", { name: "Recent network" }).click();
-  const rows = page.locator("#nav-sub-network a[href*='?device=']");
+  await page.getByRole("button", { name: "Recent software" }).click();
+  const rows = page.locator("#nav-sub-software a[href*='?device=']");
   await expect(rows.first()).toBeVisible();
 
   const first = rows.nth(0);
   const second = rows.nth(1);
   const firstHref = await first.getAttribute("href");
   const secondHref = await second.getAttribute("href");
-  // The label span only — the row also carries a trailing port count.
+  // The label span only — the row also carries a trailing service count.
   const secondName = (await second.locator("span").first().textContent())?.trim();
   expect(firstHref).not.toBe(secondHref);
 
@@ -73,8 +74,8 @@ test("a submenu row re-selects the device on a page already open", async ({
 
   // Now the part that used to silently do nothing: the editor is already
   // mounted, so only following the changed prop keeps it honest.
-  await page.getByRole("button", { name: "Recent network" }).click();
-  await page.locator(`#nav-sub-network a[href='${secondHref}']`).click();
+  await page.getByRole("button", { name: "Recent software" }).click();
+  await page.locator(`#nav-sub-software a[href='${secondHref}']`).click();
 
   await expect(page).toHaveURL(new RegExp(escapeRe(secondHref!)));
   await expect(
@@ -117,7 +118,7 @@ test("a closed submenu is not in the tab order", async ({ page }) => {
   await expect(
     page
       .getByRole("navigation", { name: "Config tool" })
-      .getByRole("link", { name: "Network", exact: true }),
+      .getByRole("link", { name: "Cabling", exact: true }),
   ).toBeFocused();
 });
 

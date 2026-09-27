@@ -12,6 +12,7 @@ import {
 } from "@/lib/actions/lab";
 import type { CatalogModel } from "@/lib/catalog/schema";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
+import { portsHref } from "@/lib/lab/wiring";
 import { canHostChildren } from "@/lib/specs/deviceTypes";
 import {
   MOUNT_WIDTH_LABELS,
@@ -719,7 +720,7 @@ export function RackEditor({
                 onSelectDevice={setSelectedId}
                 onAddTo={(deviceId) => setAddTarget({ kind: "host", deviceId })}
                 onDetach={handleDetach}
-                onEditPorts={() => router.push(`/admin/network?device=${selected.id}`)}
+                onEditPorts={() => router.push(portsHref(selected))}
                 onEditSoftware={() =>
                   router.push(`/admin/software?device=${selected.id}`)
                 }

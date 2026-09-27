@@ -9,7 +9,8 @@ import { NavSection } from "./NavSection";
 /**
  * The admin sidebar's list of destinations.
  *
- * Three of them carry a submenu of what you touched most recently. Which
+ * Three of them carry a submenu: what you touched most recently, or for
+ * cabling, its pages. Which
  * section is open is state for the list rather than the row, because only one
  * may be open at a time — expanding a second while the first is still down
  * would push the nav around under the pointer.
@@ -21,15 +22,20 @@ const NAV: {
   icon: IconName;
   section?: NavSectionKey;
   allLabel?: string;
+  /** Names the submenu's toggle; "Recent …" when not given. */
+  menuLabel?: string;
+  /** A trailing "All …" row. Off where the menu already lists every page. */
+  showAll?: boolean;
 }[] = [
   { href: "/admin", label: "Overview", icon: "grid" },
   { href: "/admin/racks", label: "Racks", icon: "rack", section: "racks" },
   {
-    href: "/admin/network",
-    label: "Network",
-    icon: "network",
-    section: "network",
-    allLabel: "All devices",
+    href: "/admin/cabling",
+    label: "Cabling",
+    icon: "cable",
+    section: "cabling",
+    menuLabel: "Cabling pages",
+    showAll: false,
   },
   {
     href: "/admin/software",
@@ -116,6 +122,8 @@ export function AdminNav({
             active={active}
             items={key ? recents[key] : undefined}
             allLabel={item.allLabel}
+            menuLabel={item.menuLabel}
+            showAll={item.showAll}
             open={key !== undefined && open?.key === key}
             onOpenHover={() => {
               if (!key) {

@@ -29,16 +29,16 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("a port can be renamed without unplugging it", async ({ page }) => {
-  await page.goto("/admin/network?device=d-switch");
+  await page.goto("/admin/cabling/network?device=d-switch&tab=ports");
 
   // A patched port, so the cable is what is at stake.
   const patched = page
     .locator("li")
-    .filter({ hasText: "Patched" })
+    .filter({ hasText: "→" })
     .first();
   const before = (await patched.locator("span").first().textContent())!.trim();
   const cablesBefore = await page
-    .getByRole("tab", { name: /^Cabling$/ })
+    .getByRole("tab", { name: /^Cables/ })
     .textContent();
 
   await patched.getByRole("button", { name: /^Edit port / }).click();
@@ -47,18 +47,18 @@ test("a port can be renamed without unplugging it", async ({ page }) => {
 
   await expect(
     page.locator("li").filter({ hasText: `${before}x` }).first(),
-  ).toContainText("Patched");
+  ).toContainText("→");
 
   // The cable count is unchanged, which is the whole point.
-  await expect(page.getByRole("tab", { name: /^Cabling$/ })).toHaveText(
+  await expect(page.getByRole("tab", { name: /^Cables/ })).toHaveText(
     cablesBefore!,
   );
 });
 
 test("a port's group and uplink flag can finally be set", async ({ page }) => {
-  await page.goto("/admin/network?device=d-switch");
+  await page.goto("/admin/cabling/network?device=d-switch&tab=ports");
 
-  const row = page.locator("li").filter({ hasText: "Patched" }).first();
+  const row = page.locator("li").filter({ hasText: "→" }).first();
   await row.getByRole("button", { name: /^Edit port / }).click();
 
   await page.fill("#np-group", "Management");
@@ -72,8 +72,7 @@ test("a port's group and uplink flag can finally be set", async ({ page }) => {
 });
 
 test("a cable takes a label and a colour, and keeps them", async ({ page }) => {
-  await page.goto("/admin/network?device=d-switch");
-  await page.getByRole("tab", { name: /^Cabling$/ }).click();
+  await page.goto("/admin/cabling/network?device=d-switch");
 
   await page
     .locator("li")
@@ -82,9 +81,9 @@ test("a cable takes a label and a colour, and keeps them", async ({ page }) => {
     .getByRole("button", { name: /^Edit the cable from / })
     .click();
 
-  await page.fill("#ce-label", "Run 14");
-  await page.locator("#ce-color").fill("#ff8800");
-  await page.fill("#ce-notes", "Through the wall.");
+  await page.getByLabel("Label", { exact: true }).fill("Run 14");
+  await page.getByLabel("Colour", { exact: true }).fill("#ff8800");
+  await page.getByLabel("Notes", { exact: true }).fill("Through the wall.");
   await page.getByRole("button", { name: /^Save cable$/ }).click();
 
   await expect(page.getByText("Run 14")).toBeVisible();
@@ -96,14 +95,13 @@ test("a cable takes a label and a colour, and keeps them", async ({ page }) => {
     .first()
     .getByRole("button", { name: /^Edit the cable from / })
     .click();
-  await expect(page.locator("#ce-label")).toHaveValue("Run 14");
-  await expect(page.locator("#ce-color")).toHaveValue("#ff8800");
-  await expect(page.locator("#ce-notes")).toHaveValue("Through the wall.");
+  await expect(page.getByLabel("Label", { exact: true })).toHaveValue("Run 14");
+  await expect(page.getByLabel("Colour", { exact: true })).toHaveValue("#ff8800");
+  await expect(page.getByLabel("Notes", { exact: true })).toHaveValue("Through the wall.");
 });
 
 test("a cable can be hidden from visitors", async ({ page }) => {
-  await page.goto("/admin/network?device=d-switch");
-  await page.getByRole("tab", { name: /^Cabling$/ }).click();
+  await page.goto("/admin/cabling/network?device=d-switch");
 
   await page
     .locator("li")

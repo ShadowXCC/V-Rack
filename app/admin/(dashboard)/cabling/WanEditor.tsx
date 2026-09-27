@@ -11,7 +11,7 @@ import { Field, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Badge, EmptyState, Notice } from "@/components/ui/Primitives";
 import { useAction } from "@/lib/admin/useAction";
-import { CABLE_TYPE_DEFS, typesIn } from "@/lib/specs/cabling";
+import { CABLE_TYPE_DEFS, cableTypeLabel, typesIn } from "@/lib/specs/cabling";
 
 /**
  * The lab's internet connections.
@@ -301,7 +301,7 @@ export function WanEditor({
                         {link.provider}
                       </span>
                     )}
-                    <Badge>{link.medium}</Badge>
+                    <Badge>{cableTypeLabel(link.medium)}</Badge>
                     {link.staticIp && <Badge tone="accent">Static</Badge>}
                     {!link.isPublic && <Badge tone="neutral">Hidden</Badge>}
                   </div>

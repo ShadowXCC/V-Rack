@@ -27,6 +27,9 @@ export interface NavSectionProps {
   /** Absent for the sections that have no deep link to offer. */
   items?: NavRecentItem[];
   allLabel?: string;
+  /** Accessible name for the submenu toggle. */
+  menuLabel?: string;
+  showAll?: boolean;
   open: boolean;
   onOpenHover: () => void;
   onToggle: () => void;
@@ -41,6 +44,8 @@ export function NavSection({
   active,
   items,
   allLabel,
+  menuLabel,
+  showAll = true,
   open,
   onOpenHover,
   onToggle,
@@ -105,7 +110,7 @@ export function NavSection({
           onClick={onToggle}
           aria-expanded={open}
           aria-controls={panelId}
-          aria-label={`Recent ${label.toLowerCase()}`}
+          aria-label={menuLabel ?? `Recent ${label.toLowerCase()}`}
           className="shrink-0 rounded p-1 -mr-0.5 hover:bg-surface-2 hover:text-ink transition-colors"
         >
           <Icon
@@ -159,16 +164,18 @@ export function NavSection({
                 </Link>
               </li>
             ))}
-            <li className="mt-0.5 pt-1 border-t border-hairline">
-              <Link
-                href={href}
-                onClick={onNavigate}
-                className="flex items-center gap-2 rounded px-2 py-1.5 text-xs text-ink-muted hover:text-accent transition-colors"
-              >
-                <span className="flex-1 truncate">{allLabel ?? `All ${label.toLowerCase()}`}</span>
-                <Icon name="chevronRight" size={12} className="shrink-0" />
-              </Link>
-            </li>
+            {showAll && (
+              <li className="mt-0.5 pt-1 border-t border-hairline">
+                <Link
+                  href={href}
+                  onClick={onNavigate}
+                  className="flex items-center gap-2 rounded px-2 py-1.5 text-xs text-ink-muted hover:text-accent transition-colors"
+                >
+                  <span className="flex-1 truncate">{allLabel ?? `All ${label.toLowerCase()}`}</span>
+                  <Icon name="chevronRight" size={12} className="shrink-0" />
+                </Link>
+              </li>
+            )}
           </ul>
         </div>
       </div>
