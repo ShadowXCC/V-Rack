@@ -18,6 +18,7 @@ import {
 import { usedUnits } from "@/lib/editor/occupancy";
 import type { WanLink } from "@/db/schema";
 import type { LabCable, LabDevice, LabRack } from "@/lib/lab/types";
+import { adapterLabel, cableTypeLabel } from "@/lib/specs/cabling";
 import { cn } from "@/lib/cn";
 import { WorkloadTree } from "@/components/software/WorkloadTree";
 import { Icon, iconForDeviceType } from "@/components/ui/Icon";
@@ -347,8 +348,11 @@ function DeviceDetails({
                     </span>
                     <span className="flex items-center gap-1.5 mt-1 text-[10px] text-ink-muted">
                       <span className="uppercase tracking-wide">
-                        {cable.medium}
+                        {cableTypeLabel(cable.medium)}
                       </span>
+                      {[cable.aAdapter, cable.bAdapter].filter(Boolean).map((adapter) => (
+                        <span key={adapter}>+ {adapterLabel(adapter)}</span>
+                      ))}
                       {cable.negotiatedSpeedMbps && (
                         <span className="font-mono">
                           {formatSpeed(cable.negotiatedSpeedMbps)}
@@ -886,7 +890,7 @@ function WanDetails({
           <SpecRow label="Provider" value={link.provider} mono={false} />
           <SpecRow label="Download" value={formatSpeed(link.downMbps)} />
           <SpecRow label="Upload" value={formatSpeed(link.upMbps)} />
-          <SpecRow label="Medium" value={link.medium} mono={false} />
+          <SpecRow label="Medium" value={cableTypeLabel(link.medium)} mono={false} />
         </SpecList>
       </Section>
 

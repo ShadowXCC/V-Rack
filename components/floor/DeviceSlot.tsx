@@ -218,7 +218,10 @@ function attachedSuffix(device: LabDevice): string {
 }
 
 function PortAnchors({ device }: { device: LabDevice }) {
-  const rearPorts = device.ports.filter((p) => p.face === "rear").slice(0, 32);
+  // A radio has no jack to draw, so a Wi-Fi link meets the device itself.
+  const rearPorts = device.ports
+    .filter((p) => p.face === "rear" && p.kind !== "wifi")
+    .slice(0, 32);
   if (rearPorts.length === 0) return null;
 
   return (

@@ -1,4 +1,10 @@
 import type { Topology } from "@/lib/lab/topology";
+import {
+  CABLE_TYPES,
+  cableColorToken,
+  cableTypeLabel,
+  isDashed,
+} from "@/lib/specs/cabling";
 import { iconForDeviceType, iconPath } from "@/components/ui/Icon";
 import {
   NODE_H,
@@ -39,15 +45,6 @@ export interface ExportPalette {
   cableDefault: string;
 }
 
-const CABLE_TOKEN: Record<string, string> = {
-  power: "--vr-cable-power",
-  dac: "--vr-cable-dac",
-  aoc: "--vr-cable-dac",
-  "fiber-om3": "--vr-cable-fiber",
-  "fiber-om4": "--vr-cable-fiber",
-  "fiber-os2": "--vr-cable-fiber",
-};
-
 /**
  * Resolves a design token to a hex colour.
  *
@@ -87,8 +84,8 @@ function resolveColor(token: string, fallback: string): string {
 /** Reads the palette out of the page, so an export matches the current theme. */
 export function readPalette(): ExportPalette {
   const cable: Record<string, string> = {};
-  for (const [medium, token] of Object.entries(CABLE_TOKEN)) {
-    cable[medium] = resolveColor(token, "#888888");
+  for (const type of CABLE_TYPES) {
+    cable[type] = resolveColor(cableColorToken(type), "#888888");
   }
 
   return {
@@ -182,8 +179,9 @@ export function buildExportSvg(
   parts.push(`<g fill="none" stroke-linecap="round">`);
   for (const placed of layout.edges) {
     const stroke = palette.cable[placed.edge.medium] ?? palette.cableDefault;
+    const dash = isDashed(placed.edge.medium) ? ` stroke-dasharray="1.5 3"` : "";
     parts.push(
-      `<path d="${edgePath(placed)}" stroke="${stroke}" stroke-width="1.25" opacity="0.55"/>`,
+      `<path d="${edgePath(placed)}" stroke="${stroke}" stroke-width="1.25" opacity="0.55"${dash}/>`,
     );
   }
   parts.push(`</g>`);
@@ -248,13 +246,14 @@ export function buildExportSvg(
     );
     for (const medium of media) {
       const stroke = palette.cable[medium] ?? palette.cableDefault;
+      const label = cableTypeLabel(medium);
       parts.push(
         `<line x1="${x}" y1="${y}" x2="${x + 16}" y2="${y}" stroke="${stroke}" ` +
           `stroke-width="2" stroke-linecap="round"/>`,
         `<text x="${x + 22}" y="${y + 3}" font-size="9" fill="${palette.textMuted}">` +
-          `${esc(medium)}</text>`,
+          `${esc(label)}</text>`,
       );
-      x += 30 + medium.length * 5.2 + 12;
+      x += 30 + label.length * 5.2 + 12;
     }
   }
 

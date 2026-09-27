@@ -9,6 +9,7 @@ import {
   Panel,
   SectionHeading,
 } from "@/components/ui/Primitives";
+import { cableTypeLabel } from "@/lib/specs/cabling";
 import { formatSpeed } from "@/lib/specs/common";
 import { loadLab } from "@/lib/lab/query";
 import { publicLab } from "@/lib/lab/serializePublic";
@@ -109,7 +110,7 @@ export default async function TopologyPage() {
                         {edge.label}
                       </span>
                       <span className="flex items-center gap-1.5 shrink-0">
-                        <Badge>{edge.medium}</Badge>
+                        <Badge>{cableTypeLabel(edge.medium)}</Badge>
                         {edge.speedMbps && (
                           <span className="text-xs font-mono text-ink-muted">
                             {edge.speedLabel}

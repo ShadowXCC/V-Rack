@@ -2,6 +2,13 @@
 
 import * as React from "react";
 import type { LabCable } from "@/lib/lab/types";
+import {
+  CABLE_CATEGORY_INFO,
+  cableCategory,
+  cableColor,
+  isDashed,
+  type CableCategory,
+} from "@/lib/specs/cabling";
 import { cn } from "@/lib/cn";
 
 /**
@@ -47,18 +54,10 @@ interface Segment {
   colorHex: string | null;
 }
 
-const MEDIUM_COLOR: Record<string, string> = {
-  power: "var(--vr-cable-power)",
-  dac: "var(--vr-cable-dac)",
-  aoc: "var(--vr-cable-dac)",
-  "fiber-om3": "var(--vr-cable-fiber)",
-  "fiber-om4": "var(--vr-cable-fiber)",
-  "fiber-os2": "var(--vr-cable-fiber)",
-};
-
-function colorFor(medium: string, colorHex: string | null): string {
-  if (colorHex) return colorHex;
-  return MEDIUM_COLOR[medium] ?? "var(--vr-cable-copper)";
+/** Power runs dash long; a Wi-Fi link, which is no run at all, dots. */
+function dashFor(medium: string): string | undefined {
+  if (!isDashed(medium)) return undefined;
+  return cableCategory(medium) === "power" ? "4 3" : "1.5 3";
 }
 
 export function CableLayer({
@@ -173,7 +172,9 @@ export function CableLayer({
           const selected = selectedCableId === segment.id;
           const active = selected || segment.related || hoveredCableId === segment.id;
           const muted = !active && mutedIds?.has(segment.id);
-          const color = colorFor(segment.medium, segment.colorHex);
+          const color = cableColor(segment.medium, segment.colorHex);
+          // Power sits a step back from data, so the network reads first.
+          const recede = cableCategory(segment.medium) === "power" ? 0.75 : 1;
           return (
             <g key={segment.id}>
               {/* `label` was computed and never read, so "Inspect" thickened a
@@ -206,12 +207,11 @@ export function CableLayer({
                 strokeWidth={selected ? 3 : active ? 2 : 1.25}
                 fill="none"
                 strokeLinecap="round"
-                className={cn(
-                  "transition-[opacity,stroke-width] duration-150",
-                  segment.medium === "power" && "opacity-70",
-                )}
-                opacity={active ? 0.95 : anySelected || muted ? 0.15 : 0.45}
-                strokeDasharray={segment.medium === "power" ? "4 3" : undefined}
+                className="transition-[opacity,stroke-width] duration-150"
+                // An attribute, not a class: a CSS opacity would override it,
+                // and power runs then never dimmed with everything else.
+                opacity={active ? 0.95 : (anySelected || muted ? 0.15 : 0.45) * recede}
+                strokeDasharray={dashFor(segment.medium)}
               />
             </g>
           );
@@ -221,24 +221,47 @@ export function CableLayer({
   );
 }
 
-/** Legend explaining the cable colours, shown beside the floor controls. */
-export function CableLegend({ media }: { media: string[] }) {
-  const unique = [...new Set(media)];
-  if (unique.length === 0) return null;
+/**
+ * The legend, which doubles as the filter: one chip per category on the
+ * floor, each showing or hiding that category's cables.
+ */
+export function CableLegend({
+  categories,
+  hidden,
+  onToggle,
+}: {
+  /** Only the categories that have cables; an empty one is not worth a chip. */
+  categories: CableCategory[];
+  hidden: ReadonlySet<CableCategory>;
+  onToggle: (category: CableCategory) => void;
+}) {
+  if (categories.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      {unique.map((medium) => (
-        <span key={medium} className="inline-flex items-center gap-1.5">
-          <span
-            className="h-0.5 w-4 rounded-full"
-            style={{ background: colorFor(medium, null) }}
-          />
-          <span className="text-[10px] text-ink-muted uppercase tracking-wide">
-            {medium.replace("fiber-", "")}
-          </span>
-        </span>
-      ))}
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Cable categories">
+      {categories.map((category) => {
+        const shown = !hidden.has(category);
+        return (
+          <button
+            key={category}
+            type="button"
+            aria-pressed={shown}
+            onClick={() => onToggle(category)}
+            className={cn(
+              "inline-flex items-center gap-1.5 h-7 px-2 rounded-md border text-[10px] uppercase tracking-wide transition-colors",
+              shown
+                ? "border-hairline bg-surface-1 text-ink-secondary hover:bg-surface-2"
+                : "border-dashed border-hairline text-ink-muted/70 hover:text-ink-muted",
+            )}
+          >
+            <span
+              className={cn("h-0.5 w-4 rounded-full", !shown && "opacity-30")}
+              style={{ background: `var(${CABLE_CATEGORY_INFO[category].color})` }}
+            />
+            {CABLE_CATEGORY_INFO[category].label}
+          </button>
+        );
+      })}
     </div>
   );
 }

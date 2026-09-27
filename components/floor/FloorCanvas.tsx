@@ -7,6 +7,11 @@ import type { Lab, LabDevice, LabRack } from "@/lib/lab/types";
 import { flattenDevices } from "@/lib/lab/types";
 import { cn } from "@/lib/cn";
 import { ToolButton, ToolToggle } from "@/components/ui/Toolbar";
+import {
+  CABLE_CATEGORIES,
+  cableCategory,
+  type CableCategory,
+} from "@/lib/specs/cabling";
 import { CableLayer, CableLegend } from "./CableLayer";
 import { DetailPanel } from "./DetailPanel";
 import { FloorStage, fitZoom } from "./FloorStage";
@@ -65,6 +70,9 @@ export function FloorCanvas({
   const [face, setFace] = React.useState<"front" | "rear">("front");
   const [uPx, setUPx] = React.useState(DEFAULT_U_PX);
   const [showCables, setShowCables] = React.useState(true);
+  const [hiddenCategories, setHiddenCategories] = React.useState<ReadonlySet<CableCategory>>(
+    () => new Set(),
+  );
   const [inspectCables, setInspectCables] = React.useState(false);
   const [hoveredCable, setHoveredCable] = React.useState<string | null>(null);
   // Seeded from the URL, because the tour writes `kiosk=1` into it on every
@@ -241,7 +249,22 @@ export function FloorCanvas({
   }, [selection]);
 
   const panelOpen = Boolean(selectedDevice || selectedRack);
-  const cableMedia = lab.cables.map((c) => c.medium);
+  // In the order the categories are always listed, and only those with cables.
+  const cableCategories = CABLE_CATEGORIES.filter((category) =>
+    lab.cables.some((c) => cableCategory(c.medium) === category),
+  );
+  // Memoised: the cable layer re-measures whenever it is handed a new array.
+  const shownCables = React.useMemo(
+    () => lab.cables.filter((c) => !hiddenCategories.has(cableCategory(c.medium))),
+    [lab.cables, hiddenCategories],
+  );
+  const toggleCategory = (category: CableCategory) =>
+    setHiddenCategories((current) => {
+      const next = new Set(current);
+      if (next.has(category)) next.delete(category);
+      else next.add(category);
+      return next;
+    });
 
   return (
     <div className="flex flex-col gap-3 min-h-0 flex-1">
@@ -258,7 +281,9 @@ export function FloorCanvas({
         kioskEnabled={kioskEnabled}
         kiosk={kiosk}
         onToggleKiosk={() => setKiosk((v) => !v)}
-        cableMedia={cableMedia}
+        cableCategories={cableCategories}
+        hiddenCategories={hiddenCategories}
+        onToggleCategory={toggleCategory}
       />
 
       <div className="flex flex-col lg:flex-row gap-4 min-h-0 flex-1">
@@ -280,7 +305,7 @@ export function FloorCanvas({
           centred={!panelOpen}
         >
           <CableLayer
-            cables={lab.cables}
+            cables={shownCables}
             containerRef={contentRef}
             revision={revision}
             selectedDeviceId={selectedDevice?.id ?? null}
@@ -334,7 +359,9 @@ function FloorToolbar({
   kioskEnabled,
   kiosk,
   onToggleKiosk,
-  cableMedia,
+  cableCategories,
+  hiddenCategories,
+  onToggleCategory,
 }: {
   face: "front" | "rear";
   onFaceChange: (face: "front" | "rear") => void;
@@ -348,7 +375,9 @@ function FloorToolbar({
   kioskEnabled: boolean;
   kiosk: boolean;
   onToggleKiosk: () => void;
-  cableMedia: string[];
+  cableCategories: CableCategory[];
+  hiddenCategories: ReadonlySet<CableCategory>;
+  onToggleCategory: (category: CableCategory) => void;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -411,7 +440,13 @@ function FloorToolbar({
       )}
 
       <div className="ml-auto">
-        <CableLegend media={cableMedia} />
+        {showCables && (
+          <CableLegend
+            categories={cableCategories}
+            hidden={hiddenCategories}
+            onToggle={onToggleCategory}
+          />
+        )}
       </div>
     </div>
   );

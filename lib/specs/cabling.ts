@@ -24,7 +24,7 @@ export const CABLE_CATEGORY_INFO: Record<
   {
     label: string;
     icon: "network" | "power" | "monitor" | "cable";
-    /** Colour of the category's swatch in legends. */
+    /** CSS custom property for the category's swatch in legends. */
     color: string;
     blurb: string;
   }
@@ -32,25 +32,25 @@ export const CABLE_CATEGORY_INFO: Record<
   network: {
     label: "Networking",
     icon: "network",
-    color: "var(--vr-cable-copper)",
+    color: "--vr-cable-copper",
     blurb: "Copper, fiber and Wi-Fi.",
   },
   power: {
     label: "Power",
     icon: "power",
-    color: "var(--vr-cable-power)",
+    color: "--vr-cable-power",
     blurb: "Cords and bricks, from outlet to inlet.",
   },
   display: {
     label: "Display",
     icon: "monitor",
-    color: "var(--vr-cable-display)",
+    color: "--vr-cable-display",
     blurb: "HDMI, DisplayPort, DVI and VGA.",
   },
   other: {
     label: "Other",
     icon: "cable",
-    color: "var(--vr-cable-other)",
+    color: "--vr-cable-other",
     blurb: "USB, serial, SAS and the rest.",
   },
 };
@@ -400,6 +400,7 @@ export interface CableTypeDef {
   defaultKind: PortKind;
   /** Drawn dashed: power, and anything that is not a physical run. */
   dashed?: boolean;
+  /** CSS custom property it is drawn in. */
   color: string;
 }
 
@@ -417,7 +418,7 @@ const copper = (label: string): CableTypeDef => ({
   accepts: inFamily("twisted-pair", "punch-down", ...CAGES),
   fields: [FIELD.shielding],
   defaultKind: "rj45",
-  color: "var(--vr-cable-copper)",
+  color: "--vr-cable-copper",
 });
 
 const fiber = (label: string): CableTypeDef => ({
@@ -427,7 +428,7 @@ const fiber = (label: string): CableTypeDef => ({
   accepts: inFamily("fiber", ...CAGES),
   fields: [FIELD.strands],
   defaultKind: "lc",
-  color: "var(--vr-cable-fiber)",
+  color: "--vr-cable-fiber",
 });
 
 const direct = (label: string): CableTypeDef => ({
@@ -438,7 +439,7 @@ const direct = (label: string): CableTypeDef => ({
     a.family === b.family ? null : `${label} can't join QSFP to SFP. Add a QSA.`,
   fields: [],
   defaultKind: "sfp+",
-  color: "var(--vr-cable-dac)",
+  color: "--vr-cable-dac",
 });
 
 const same = (
@@ -453,7 +454,7 @@ const same = (
   accepts: inFamily(family),
   fields,
   defaultKind,
-  color: category === "display" ? "var(--vr-cable-display)" : "var(--vr-cable-other)",
+  color: category === "display" ? "--vr-cable-display" : "--vr-cable-other",
 });
 
 export const CABLE_TYPE_DEFS: Record<CableType, CableTypeDef> = {
@@ -473,7 +474,7 @@ export const CABLE_TYPE_DEFS: Record<CableType, CableTypeDef> = {
     accepts: inFamily("coax"),
     fields: [],
     defaultKind: "bnc",
-    color: "var(--vr-cable-copper)",
+    color: "--vr-cable-copper",
   },
   wireless: {
     label: "Wi-Fi",
@@ -486,7 +487,7 @@ export const CABLE_TYPE_DEFS: Record<CableType, CableTypeDef> = {
     fields: [FIELD.band, FIELD.wifiStandard],
     defaultKind: "wifi",
     dashed: true,
-    color: "var(--vr-cable-wireless)",
+    color: "--vr-cable-wireless",
   },
   power: {
     label: "Power cord",
@@ -499,7 +500,7 @@ export const CABLE_TYPE_DEFS: Record<CableType, CableTypeDef> = {
     fields: [FIELD.gauge],
     defaultKind: "c14",
     dashed: true,
-    color: "var(--vr-cable-power)",
+    color: "--vr-cable-power",
   },
   dc: {
     label: "Power brick",
@@ -513,7 +514,7 @@ export const CABLE_TYPE_DEFS: Record<CableType, CableTypeDef> = {
     fields: [FIELD.wattage],
     defaultKind: "dc-barrel",
     dashed: true,
-    color: "var(--vr-cable-power)",
+    color: "--vr-cable-power",
   },
   hdmi: same("HDMI", "display", "hdmi", "hdmi", [versionField("Version", VERSIONS.hdmi)]),
   displayport: same("DisplayPort", "display", "displayport", "displayport", [
@@ -528,7 +529,7 @@ export const CABLE_TYPE_DEFS: Record<CableType, CableTypeDef> = {
     accepts: inFamily("usb", "thunderbolt"),
     fields: [versionField("Version", VERSIONS.usb)],
     defaultKind: "usb-a",
-    color: "var(--vr-cable-other)",
+    color: "--vr-cable-other",
   },
   thunderbolt: same("Thunderbolt", "other", "thunderbolt", "thunderbolt", [
     versionField("Version", VERSIONS.thunderbolt),
@@ -544,7 +545,7 @@ export const CABLE_TYPE_DEFS: Record<CableType, CableTypeDef> = {
         : "A USB console cable joins USB to a serial port.",
     fields: [],
     defaultKind: "serial-rj45",
-    color: "var(--vr-cable-other)",
+    color: "--vr-cable-other",
   },
   sas: same("Mini-SAS", "other", "sas", "sff-8644"),
   other: same("Other", "other", "other", "other"),
@@ -579,8 +580,14 @@ export const DEFAULT_TYPE: Record<CableCategory, CableType> = {
   other: "usb",
 };
 
+/** The CSS custom property a type is drawn in, e.g. `--vr-cable-fiber`. */
+export function cableColorToken(slug: string): string {
+  return cableType(slug).color;
+}
+
+/** What to stroke a cable with: the colour recorded for it, else its type's. */
 export function cableColor(slug: string, colorHex?: string | null): string {
-  return colorHex || cableType(slug).color;
+  return colorHex || `var(${cableColorToken(slug)})`;
 }
 
 export function isDashed(slug: string): boolean {

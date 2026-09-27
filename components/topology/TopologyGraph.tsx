@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { cableColor, isDashed } from "@/lib/specs/cabling";
 import { cn } from "@/lib/cn";
 import { Icon, iconForDeviceType } from "@/components/ui/Icon";
 import { NODE_H, NODE_W, edgePath, type TopologyLayout } from "./layout";
@@ -12,15 +13,6 @@ import { NODE_H, NODE_W, edgePath, type TopologyLayout } from "./layout";
  * is selected is decided by whoever renders this. Keeping state out means the
  * exporter can lay out the same graph without mounting a component.
  */
-
-const MEDIUM_COLOR: Record<string, string> = {
-  power: "var(--vr-cable-power)",
-  dac: "var(--vr-cable-dac)",
-  aoc: "var(--vr-cable-dac)",
-  "fiber-om3": "var(--vr-cable-fiber)",
-  "fiber-om4": "var(--vr-cable-fiber)",
-  "fiber-os2": "var(--vr-cable-fiber)",
-};
 
 export interface TopologyGraphProps {
   layout: TopologyLayout;
@@ -60,7 +52,9 @@ export function TopologyGraph({
                 key={edge.id}
                 d={edgePath(placed)}
                 fill="none"
-                stroke={MEDIUM_COLOR[edge.medium] ?? "var(--vr-cable-copper)"}
+                stroke={cableColor(edge.medium)}
+                // Wi-Fi is a link without a cable, and is drawn as one.
+                strokeDasharray={isDashed(edge.medium) ? "1.5 3" : undefined}
                 strokeWidth={active ? 2 : 1.25}
                 opacity={active ? 0.95 : selectedId ? 0.12 : 0.4}
                 strokeLinecap="round"

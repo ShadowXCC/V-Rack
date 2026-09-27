@@ -117,7 +117,9 @@ export function faceplateCounts(device: LabDevice): {
   antennaCount: number;
 } {
   const specs = device.specs;
-  let portCount = device.ports.filter((p) => !isPowerPortKind(p.kind)).length;
+  let portCount = device.ports.filter(
+    (p) => !isPowerPortKind(p.kind) && p.kind !== "wifi",
+  ).length;
   let bayCount = 0;
   let outletCount = 0;
   let antennaCount = 0;
