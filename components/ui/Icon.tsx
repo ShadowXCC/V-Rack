@@ -139,6 +139,7 @@ export function iconForDeviceType(typeSlug: string): IconName {
     case "access-point":
       return "network";
     case "nas":
+    case "tower-nas":
     case "disk-shelf":
       return "storage";
     case "pdu":

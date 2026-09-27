@@ -80,7 +80,10 @@ export interface SurfaceTileSize {
  * made would not be the arrangement they got.
  */
 export function surfaceTileSize(typeSlug: string, uPx: number): SurfaceTileSize {
-  const tall = typeSlug === "tower-pc" || typeSlug === "tower-server";
+  const tall =
+    typeSlug === "tower-pc" ||
+    typeSlug === "tower-server" ||
+    typeSlug === "tower-nas";
   return {
     tall,
     width: tall ? uPx * 2 : uPx * 3.2,

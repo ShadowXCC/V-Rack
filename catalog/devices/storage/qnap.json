@@ -5,7 +5,7 @@
       "vendor": "QNAP",
       "model": "TS-453D",
       "aliases": ["TS-453D"],
-      "typeSlug": "nas",
+      "typeSlug": "tower-nas",
       "uHeight": 0,
       "depthMm": 226,
       "powerIdleW": 20,

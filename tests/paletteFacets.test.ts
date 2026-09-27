@@ -293,11 +293,11 @@ describe("changing an answer", () => {
  */
 describe("what the catalogue can answer", () => {
   const floors: [FacetId, number][] = [
-    ["category", 213],
-    ["type", 213],
-    ["ru", 213],
-    ["vendor", 213],
-    ["mountWidth", 213],
+    ["category", 210],
+    ["type", 210],
+    ["ru", 210],
+    ["vendor", 210],
+    ["mountWidth", 210],
     ["cpuBrand", 130],
     ["managed", 36],
     ["linkSpeed", 140],

@@ -379,7 +379,23 @@ export const DEVICE_TYPES = {
     hasSoftware: true,
     hosting: null,
     hue: 200,
-    description: "Turnkey network storage appliance — Synology, QNAP, TrueNAS Mini.",
+    description: "Rack-mount network storage appliance — Synology RackStation, QNAP, UniFi UNVR.",
+  }),
+  "tower-nas": def({
+    slug: "tower-nas",
+    label: "Tower NAS",
+    group: "storage",
+    specKind: "compute",
+    faceplate: "disk-shelf",
+    // A desktop 2–4 bay unit stands about 165mm tall, so that is the clearance
+    // it needs above a shelf.
+    defaultUHeight: 4,
+    consumesU: false,
+    hasPorts: true,
+    hasSoftware: true,
+    hosting: null,
+    hue: 202,
+    description: "Desktop NAS on a shelf or beside the rack — Synology DS, QNAP TS, TrueNAS Mini.",
   }),
   switch: def({
     slug: "switch",
