@@ -30,7 +30,7 @@ const KIND_LABELS: Record<LabWorkload["kind"], string> = {
   os: "Operating system",
   hypervisor: "Hypervisor",
   vm: "Virtual machine",
-  container: "Container runtime",
+  container: "Container",
   service: "Service",
 };
 
