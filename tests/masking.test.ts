@@ -118,8 +118,18 @@ describe("public masking", () => {
     expect(JSON.stringify(masked)).not.toContain("Core switch");
   });
 
-  it("keeps hostnames, which are shown by default", () => {
+  it("hides hostnames by default", () => {
     const lab = labFromContent(demo, settingsWith());
+    expect(JSON.stringify(publicLab(lab))).not.toContain("pve-01");
+  });
+
+  it("shows hostnames once the toggle is off", () => {
+    const lab = labFromContent(
+      demo,
+      settingsWith({
+        publicPolicy: publicPolicySchema.parse({ hideHostnames: false }),
+      }),
+    );
     expect(JSON.stringify(publicLab(lab))).toContain("pve-01");
   });
 
@@ -178,9 +188,9 @@ describe("public masking", () => {
         .find((w) => w.name === "Proxmox VE")!;
     };
 
-    // Shown by default — the version is half the point of naming the thing.
-    expect(pve({}).version).toBe("8.3");
-    expect(pve({ hideFirmwareVersions: true }).version).toBe("");
+    // Hidden by default, like everything else, until the hoster opts in.
+    expect(pve({}).version).toBe("");
+    expect(pve({ hideFirmwareVersions: false }).version).toBe("8.3");
   });
 
   it("strips a cloud service's monthly bill when costs are hidden", () => {
@@ -311,14 +321,7 @@ describe("wan links", () => {
   });
 
   it("redacts the provider by default but keeps the link", () => {
-    const masked = publicLab(
-      labFromContent(
-        demo,
-        settingsWith({
-          publicPolicy: publicPolicySchema.parse({ hideWanProvider: true }),
-        }),
-      ),
-    );
+    const masked = publicLab(raw);
     expect(masked.wanLinks).toHaveLength(1);
     expect(masked.wanLinks[0]!.provider).toBe("");
     expect(masked.wanLinks[0]!.name).toBe("Fibre");

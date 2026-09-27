@@ -9,21 +9,21 @@ import { z } from "zod";
  * only help someone casing the place — serials for warranty fraud, addresses
  * for scanning, prices for burglary.
  *
- * Defaults lean private: a field starts hidden if leaking it has a real cost
- * and showing it adds little to the story.
+ * Everything starts hidden: what the public sees is the hoster's call alone,
+ * made by switching a field on, never a default they have to discover.
  */
 export const publicPolicySchema = z.object({
   hideSerials: z.boolean().default(true),
   hideAssetTags: z.boolean().default(true),
   hideIpAddresses: z.boolean().default(true),
   hideMacAddresses: z.boolean().default(true),
-  hideHostnames: z.boolean().default(false),
+  hideHostnames: z.boolean().default(true),
   hideManagementUrls: z.boolean().default(true),
   hideCosts: z.boolean().default(true),
-  hidePurchaseDates: z.boolean().default(false),
-  hideFirmwareVersions: z.boolean().default(false),
+  hidePurchaseDates: z.boolean().default(true),
+  hideFirmwareVersions: z.boolean().default(true),
   /** ISP name and account-identifying details on WAN links. */
-  hideWanProvider: z.boolean().default(false),
+  hideWanProvider: z.boolean().default(true),
   /** Free-text notes flagged private on individual devices and racks. */
   hidePrivateNotes: z.boolean().default(true),
 });
@@ -54,7 +54,7 @@ export const PUBLIC_POLICY_LABELS: Record<
   },
   hideHostnames: {
     label: "Hostnames",
-    help: "Usually harmless and part of the fun, so shown by default.",
+    help: "Usually harmless and part of the fun.",
   },
   hideManagementUrls: {
     label: "Management URLs",
@@ -66,7 +66,7 @@ export const PUBLIC_POLICY_LABELS: Record<
   },
   hidePurchaseDates: {
     label: "Purchase dates",
-    help: "Useful context for an evolution story, so shown by default.",
+    help: "Useful context for an evolution story.",
   },
   hideFirmwareVersions: {
     label: "Firmware versions",
