@@ -30,6 +30,23 @@ test.beforeEach(async ({ page }) => {
 const popover = (page: Page) => page.locator("[data-port-popover]");
 const status = (page: Page) => page.locator("aside [aria-live]");
 
+/**
+ * Opens the editor once it is live.
+ *
+ * The shortcuts are a window listener that only exists after hydration, so a
+ * key pressed the moment the page loads can go nowhere. Switching category
+ * until it takes is proof the page is running.
+ */
+async function openEditor(page: Page) {
+  await page.goto("/admin/cabling");
+  const power = page.getByRole("radio", { name: "Power" });
+  await expect(async () => {
+    await power.click();
+    await expect(power).toHaveAttribute("aria-checked", "true", { timeout: 500 });
+  }).toPass();
+  await page.getByRole("radio", { name: "Networking" }).click();
+}
+
 /** Opens a device's ports and picks one, the first that fits unless named. */
 async function pickPort(page: Page, deviceId: string, port?: string) {
   await page.locator(`[data-device-id="${deviceId}"]`).first().click();
@@ -38,7 +55,7 @@ async function pickPort(page: Page, deviceId: string, port?: string) {
 }
 
 test("a run made on the floor is a real cable", async ({ page }) => {
-  await page.goto("/admin/cabling");
+  await openEditor(page);
 
   await page.fill("#armed-label", "E2E floor run");
   await pickPort(page, "d-lab-switch");
@@ -48,12 +65,12 @@ test("a run made on the floor is a real cable", async ({ page }) => {
 
   await page.goto("/admin/cabling/network");
   await expect(
-    page.locator("li").filter({ hasText: "E2E floor run" }).first(),
+    page.locator("li[data-cable-id]").filter({ hasText: "E2E floor run" }).first(),
   ).toContainText("Lab switch");
 });
 
 test("copper goes straight into an SFP+ cage", async ({ page }) => {
-  await page.goto("/admin/cabling");
+  await openEditor(page);
 
   await pickPort(page, "d-lab-switch", "SFP+ 1");
   await pickPort(page, "d-r730");
@@ -62,7 +79,7 @@ test("copper goes straight into an SFP+ cage", async ({ page }) => {
 });
 
 test("a DAC is never offered an RJ45 jack", async ({ page }) => {
-  await page.goto("/admin/cabling");
+  await openEditor(page);
   await page.selectOption("#armed-type", "dac");
 
   await page.locator('[data-device-id="d-r630"]').first().click();
@@ -73,7 +90,7 @@ test("a DAC is never offered an RJ45 jack", async ({ page }) => {
 });
 
 test("a DisplayPort output takes HDMI through an adapter", async ({ page }) => {
-  await page.goto("/admin/cabling");
+  await openEditor(page);
   await page.keyboard.press("3");
   await page.selectOption("#armed-type", "hdmi");
 
@@ -88,13 +105,14 @@ test("a DisplayPort output takes HDMI through an adapter", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
 
   await page.goto("/admin/cabling/display");
+  // Cable rows only: the sidebar lists recent devices by name too.
   await expect(
-    page.locator("li").filter({ hasText: "backup-target" }).first(),
+    page.locator("li[data-cable-id]").filter({ hasText: "backup-target" }).first(),
   ).toContainText("DP→HDMI");
 });
 
 test("sticky keeps the cable armed and counts the label on", async ({ page }) => {
-  await page.goto("/admin/cabling");
+  await openEditor(page);
   await page.keyboard.press("s");
   await expect(page.getByRole("button", { name: "Sticky" })).toHaveAttribute(
     "aria-pressed",
@@ -114,7 +132,7 @@ test("sticky keeps the cable armed and counts the label on", async ({ page }) =>
 });
 
 test("Escape puts down a half-made cable", async ({ page }) => {
-  await page.goto("/admin/cabling");
+  await openEditor(page);
 
   await pickPort(page, "d-lab-switch");
   await expect(status(page)).toContainText("Pick the other end");
