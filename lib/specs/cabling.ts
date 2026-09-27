@@ -241,6 +241,12 @@ export const cableDetailsSchema = z.object({
 });
 
 export type CableDetails = z.infer<typeof cableDetailsSchema>;
+
+/** Details read from a file or an old row: whatever does not parse is dropped. */
+export function parseDetails(raw: unknown): CableDetails {
+  const parsed = cableDetailsSchema.safeParse(raw ?? {});
+  return parsed.success ? parsed.data : {};
+}
 export type DetailKey = keyof CableDetails;
 
 export interface DetailFieldDef {
@@ -691,6 +697,9 @@ export function checkEnd(slug: string, end: CableEnd): Verdict {
   const seen = view(end);
   if (typeof seen === "string") return no(seen);
   if (type.accepts(seen)) return OK;
+  if (end.adapter) {
+    return no(`${portKindLabel(end.kind)} with ${adapterLabel(end.adapter)} can't take ${type.label}.`);
+  }
 
   const reason = `${portKindLabel(end.kind)} can't take ${type.label}.`;
   const fix = adapterThatFixes(slug, end.kind);

@@ -10,6 +10,7 @@ import {
 } from "drizzle-orm/sqlite-core";
 import { LOOSE_LAST } from "@/lib/lab/floor";
 import type { PublicPolicy } from "@/lib/lab/policy";
+import type { CableDetails } from "@/lib/specs/cabling";
 import { RACK_FRAME_STYLES } from "@/lib/specs/rackTypes";
 import type { DeviceSpecs } from "@/lib/specs/schemas";
 
@@ -413,7 +414,19 @@ export const cables = sqliteTable(
     bPortId: text("b_port_id")
       .notNull()
       .references(() => ports.id, { onDelete: "cascade" }),
+    /** Cable type slug from lib/specs/cabling. Named before there were types. */
     medium: text("medium").notNull().default("cat6"),
+    /**
+     * Adapter fitted at each end, e.g. DP→HDMI, when the port cannot take this
+     * cable as it stands. Null when the cable plugs straight in.
+     */
+    aAdapter: text("a_adapter"),
+    bAdapter: text("b_adapter"),
+    /** Type-specific settings — shielding, gauge, HDMI version and so on. */
+    details: text("details", { mode: "json" })
+      .$type<CableDetails>()
+      .notNull()
+      .default(sql`'{}'`),
     lengthCm: integer("length_cm"),
     /** Physical cable colour, so the drawing matches the room. */
     colorHex: text("color_hex"),

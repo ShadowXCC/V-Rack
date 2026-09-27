@@ -1,3 +1,4 @@
+import { cableCategory } from "@/lib/specs/cabling";
 import { POE_PORT_WATTS } from "@/lib/specs/common";
 import type { Lab, LabDevice } from "./types";
 import { flattenDevices } from "./types";
@@ -134,7 +135,8 @@ export function computePower(lab: Lab): PowerReport {
   const poweredDevices = new Set<string>();
 
   for (const cable of lab.cables) {
-    if (cable.medium !== "power") continue;
+    // A cord or a brick: either way the device draws through that outlet.
+    if (cableCategory(cable.medium) !== "power") continue;
     const aDevice = cable.a.deviceId;
     const bDevice = cable.b.deviceId;
 

@@ -175,7 +175,8 @@
       "releaseYear": 2021,
       "sourceUrl": "https://techspecs.ui.com/unifi/wifi/u6-pro",
       "ports": [
-        { "labelPrefix": "Uplink", "kind": "rj45", "count": 1, "speedMbps": 1000, "poe": "af", "face": "rear", "uplink": true }
+        { "labelPrefix": "Uplink", "kind": "rj45", "count": 1, "speedMbps": 1000, "poe": "af", "face": "rear", "uplink": true },
+        { "labelPrefix": "Wi-Fi", "kind": "wifi", "count": 1, "face": "front" }
       ],
       "defaultSpecs": {
         "kind": "network",

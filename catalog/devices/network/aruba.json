@@ -95,6 +95,12 @@
           "count": 1,
           "speedMbps": 1000,
           "face": "rear"
+        },
+        {
+          "labelPrefix": "Wi-Fi",
+          "kind": "wifi",
+          "count": 1,
+          "face": "front"
         }
       ],
       "defaultSpecs": {

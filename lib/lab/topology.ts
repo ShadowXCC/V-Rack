@@ -1,4 +1,5 @@
 import { deviceType } from "@/lib/specs/deviceTypes";
+import { cableCategory, portCategory } from "@/lib/specs/cabling";
 import { formatSpeed, isNetworkPortKind } from "@/lib/specs/common";
 import type { Lab, LabDevice } from "./types";
 import { flattenDevices } from "./types";
@@ -65,7 +66,9 @@ export function computeTopology(lab: Lab): Topology {
 
   const dataCables = lab.cables.filter(
     (c) =>
-      c.medium !== "power" &&
+      // Network links only: an HDMI or USB run joins two devices without
+      // putting either on the network.
+      cableCategory(c.medium) === "network" &&
       deviceIds.has(c.a.deviceId) &&
       deviceIds.has(c.b.deviceId) &&
       c.a.deviceId !== c.b.deviceId,
@@ -187,8 +190,9 @@ function tierFor(device: LabDevice, degree: number): TopologyTier {
   return "endpoint";
 }
 
+/** On the network at all — a laptop with only a Wi-Fi radio still is. */
 function hasNetworkPorts(device: LabDevice): boolean {
-  return device.ports.some((p) => isNetworkPortKind(p.kind));
+  return device.ports.some((p) => portCategory(p.kind) === "network");
 }
 
 

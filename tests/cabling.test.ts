@@ -14,6 +14,7 @@ import {
   type CableEnd,
 } from "@/lib/specs/cabling";
 import { isNetworkPortKind, isPowerPortKind } from "@/lib/specs/common";
+import { buildDemoLab } from "@/lib/demo/demoLab";
 
 const end = (kind: string, adapter: string | null = null, deviceTypeSlug = "server"): CableEnd => ({
   kind,
@@ -179,5 +180,35 @@ describe("nextLabel", () => {
   it("numbers a label that has none, and leaves an empty one alone", () => {
     expect(nextLabel("Uplink")).toBe("Uplink 2");
     expect(nextLabel("")).toBe("");
+  });
+});
+
+describe("the demo lab", () => {
+  const { lab } = buildDemoLab();
+  const typeOf = new Map(lab.devices.map((d) => [d.id, d.typeSlug]));
+  const portOf = new Map(lab.ports.map((p) => [p.id, p]));
+  const endOf = (portId: string, adapter: string | null | undefined): CableEnd => {
+    const port = portOf.get(portId)!;
+    return { kind: port.kind, deviceTypeSlug: typeOf.get(port.deviceId)!, adapter };
+  };
+
+  it("breaks none of its own rules", () => {
+    for (const c of lab.cables) {
+      const verdict = checkConnection(c.medium, endOf(c.aPortId, c.aAdapter), endOf(c.bPortId, c.bAdapter));
+      expect(verdict, `${c.id}: ${c.aPortId} → ${c.bPortId}`).toEqual({ ok: true });
+    }
+  });
+
+  it("never puts more in a port than it can hold", () => {
+    const used = new Map<string, number>();
+    for (const c of lab.cables) {
+      for (const id of [c.aPortId, c.bPortId]) used.set(id, (used.get(id) ?? 0) + 1);
+    }
+    for (const [id, count] of used) {
+      const port = portOf.get(id)!;
+      expect(count, port.label).toBeLessThanOrEqual(
+        portCapacity(port.kind, typeOf.get(port.deviceId)!),
+      );
+    }
   });
 });

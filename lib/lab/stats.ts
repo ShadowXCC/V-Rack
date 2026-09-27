@@ -1,3 +1,4 @@
+import { cableCategory } from "@/lib/specs/cabling";
 import { deviceType } from "@/lib/specs/deviceTypes";
 import {
   isNetworkPortKind,
@@ -165,7 +166,7 @@ export function computeStats(lab: Lab): LabStats {
     }))
     .sort((a, b) => (b.speedMbps ?? 0) - (a.speedMbps ?? 0));
 
-  const dataCables = lab.cables.filter((c) => c.medium !== "power");
+  const dataCables = lab.cables.filter((c) => cableCategory(c.medium) === "network");
   const cableLengthM =
     dataCables.reduce((sum, c) => sum + (c.lengthCm ?? 0), 0) / 100;
 

@@ -20,7 +20,16 @@ import { LOOSE_BLOCK_ID } from "@/lib/lab/floor";
 import { updateSettings } from "@/lib/settings";
 import { wouldCycle } from "@/lib/lab/workloadCycle";
 import { deviceSpecsSchema, emptySpecs } from "@/lib/specs/schemas";
-import { CABLE_MEDIA } from "@/lib/specs/common";
+import {
+  ADAPTERS,
+  CABLE_TYPES,
+  PORT_KINDS,
+  cableCategory,
+  cableDetailsSchema,
+  checkConnection,
+  detailsFor,
+  portCapacity,
+} from "@/lib/specs/cabling";
 import {
   asWidthFraction,
   DEVICE_TYPE_SLUGS,
@@ -1104,7 +1113,7 @@ export const savePort = adminAction(
     id: z.string().optional(),
     deviceId: z.string(),
     label: z.string().trim().min(1).max(40),
-    kind: z.string().max(30),
+    kind: z.enum(PORT_KINDS),
     speedMbps: z.number().int().positive().max(1_600_000).nullable().optional(),
     poe: z.enum(["none", "passive", "af", "at", "bt"]),
     face: z.enum(["front", "rear"]),
@@ -1127,6 +1136,9 @@ export const savePort = adminAction(
     };
 
     if (input.id) {
+      // Changing what a port is must not leave a cable in it that no longer
+      // fits — the same rule `saveCable` applies, checked from this end.
+      await assertCablesStillFit(input.id, input.kind);
       await db.update(ports).set(values).where(eq(ports.id, input.id));
     } else {
       const existing = await db
@@ -1157,12 +1169,78 @@ export const deletePort = adminAction(
   { name: "port.delete", targetType: "port", targetId: (i) => i.id },
 );
 
+/** Ports with what the cabling rules need: their kind and their device's type. */
+async function cableEnds(portIds: string[]) {
+  if (portIds.length === 0) return [];
+  return db
+    .select({
+      id: ports.id,
+      label: ports.label,
+      kind: ports.kind,
+      typeSlug: devices.typeSlug,
+    })
+    .from(ports)
+    .innerJoin(devices, eq(devices.id, ports.deviceId))
+    .where(inArray(ports.id, portIds))
+    .all();
+}
+
+/**
+ * Refuses a port change that would strand a cable.
+ *
+ * Every cable in the port is re-checked as if the port were already the new
+ * kind, and the port must still have room for all of them — a radio turned
+ * back into a jack cannot keep five clients.
+ */
+async function assertCablesStillFit(portId: string, kind: string) {
+  const attached = await db
+    .select()
+    .from(cables)
+    .where(sql`${cables.aPortId} = ${portId} OR ${cables.bPortId} = ${portId}`)
+    .all();
+  if (attached.length === 0) return;
+
+  const [self] = await cableEnds([portId]);
+  if (!self) return;
+  if (attached.length > portCapacity(kind, self.typeSlug)) {
+    throw new Error("Unplug its cables first.");
+  }
+
+  const others = await cableEnds(
+    attached.map((c) => (c.aPortId === portId ? c.bPortId : c.aPortId)),
+  );
+  for (const cable of attached) {
+    const mineIsA = cable.aPortId === portId;
+    const other = others.find(
+      (p) => p.id === (mineIsA ? cable.bPortId : cable.aPortId),
+    );
+    if (!other) continue;
+    const verdict = checkConnection(
+      cable.medium,
+      {
+        kind,
+        deviceTypeSlug: self.typeSlug,
+        adapter: mineIsA ? cable.aAdapter : cable.bAdapter,
+      },
+      {
+        kind: other.kind,
+        deviceTypeSlug: other.typeSlug,
+        adapter: mineIsA ? cable.bAdapter : cable.aAdapter,
+      },
+    );
+    if (!verdict.ok) throw new Error("Unplug its cable first.");
+  }
+}
+
 export const saveCable = adminAction(
   z.object({
     id: z.string().optional(),
     aPortId: z.string(),
     bPortId: z.string(),
-    medium: z.string().max(30),
+    medium: z.enum(CABLE_TYPES),
+    aAdapter: z.enum(ADAPTERS).nullable().optional(),
+    bAdapter: z.enum(ADAPTERS).nullable().optional(),
+    details: cableDetailsSchema.default({}),
     lengthCm: z.number().int().positive().max(100000).nullable().optional(),
     colorHex: z
       .string()
@@ -1182,21 +1260,38 @@ export const saveCable = adminAction(
   }),
   async (input) => {
     if (input.aPortId === input.bPortId) {
-      throw new Error("A cable cannot connect a port to itself.");
+      throw new Error("A cable can't join a port to itself.");
     }
 
-    // A port takes one cable. Silently allowing two would make the free-port
-    // count and the topology view lie.
-    const clash = await db
-      .select({ id: cables.id })
-      .from(cables)
-      .where(
-        sql`(${cables.aPortId} IN (${input.aPortId}, ${input.bPortId}) OR ${cables.bPortId} IN (${input.aPortId}, ${input.bPortId}))`,
-      )
-      .all();
-    const conflicting = clash.filter((row) => row.id !== input.id);
-    if (conflicting.length > 0) {
-      throw new Error("One of those ports already has a cable in it.");
+    const ends = await cableEnds([input.aPortId, input.bPortId]);
+    const a = ends.find((p) => p.id === input.aPortId);
+    const b = ends.find((p) => p.id === input.bPortId);
+    if (!a || !b) throw new Error("That port is gone.");
+
+    // The editor only offers what fits, but the rule lives here: a request
+    // that skipped the editor gets the same answer.
+    const verdict = checkConnection(
+      input.medium,
+      { kind: a.kind, deviceTypeSlug: a.typeSlug, adapter: input.aAdapter },
+      { kind: b.kind, deviceTypeSlug: b.typeSlug, adapter: input.bAdapter },
+    );
+    if (!verdict.ok) throw new Error(verdict.reason);
+
+    // Most ports take one cable. Silently allowing two would make the
+    // free-port count and the topology view lie. An access point's radio is
+    // the exception, and `portCapacity` is where that is decided.
+    for (const end of [a, b]) {
+      if (portCapacity(end.kind, end.typeSlug) === Infinity) continue;
+      const clash = await db
+        .select({ id: cables.id })
+        .from(cables)
+        .where(
+          sql`(${cables.aPortId} = ${end.id} OR ${cables.bPortId} = ${end.id})`,
+        )
+        .all();
+      if (clash.some((row) => row.id !== input.id)) {
+        throw new Error(`${end.label} already has a cable.`);
+      }
     }
 
     const id = input.id ?? newId();
@@ -1204,9 +1299,16 @@ export const saveCable = adminAction(
       aPortId: input.aPortId,
       bPortId: input.bPortId,
       medium: input.medium,
+      aAdapter: input.aAdapter ?? null,
+      bAdapter: input.bAdapter ?? null,
+      details: detailsFor(input.medium, input.details),
       lengthCm: input.lengthCm ?? null,
       colorHex: input.colorHex ?? null,
-      negotiatedSpeedMbps: input.negotiatedSpeedMbps ?? null,
+      // Only a network link negotiates a speed.
+      negotiatedSpeedMbps:
+        cableCategory(input.medium) === "network"
+          ? (input.negotiatedSpeedMbps ?? null)
+          : null,
       label: input.label,
       notes: input.notes,
       isPublic: input.isPublic,
@@ -1441,7 +1543,9 @@ const wanLinkInput = z.object({
   id: z.string().optional(),
   name: z.string().trim().min(1, "Give the connection a name.").max(80),
   provider: z.string().trim().max(80).default(""),
-  medium: z.enum(CABLE_MEDIA),
+  medium: z
+    .enum(CABLE_TYPES)
+    .refine((t) => cableCategory(t) === "network", "Pick a network cable type."),
   downMbps: z.number().int().positive().max(1_600_000).nullable().optional(),
   upMbps: z.number().int().positive().max(1_600_000).nullable().optional(),
   staticIp: z.boolean().default(false),

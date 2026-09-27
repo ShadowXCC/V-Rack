@@ -31,6 +31,13 @@
           "speedMbps": 1000,
           "face": "front",
           "groupLabel": "Management"
+        },
+        {
+          "labelPrefix": "DC",
+          "kind": "dc-barrel",
+          "count": 1,
+          "face": "rear",
+          "groupLabel": "Power"
         }
       ],
       "defaultSpecs": {
@@ -877,6 +884,12 @@
           "speedMbps": 2500,
           "face": "rear",
           "uplink": true
+        },
+        {
+          "labelPrefix": "Wi-Fi",
+          "kind": "wifi",
+          "count": 1,
+          "face": "front"
         }
       ],
       "defaultSpecs": {

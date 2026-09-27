@@ -14,6 +14,7 @@ import {
 } from "@/db/schema";
 import { restoreMediaFile } from "@/lib/media/store";
 import { updateSettings } from "@/lib/settings";
+import { parseDetails } from "@/lib/specs/cabling";
 import { hostingOf, normalizeMount } from "@/lib/specs/deviceTypes";
 import { inferredMountWidth } from "@/lib/specs/mountWidth";
 import { orderByHost } from "./labFile";
@@ -224,6 +225,9 @@ export async function applyLabFile(
             aPortId: c.aPortId,
             bPortId: c.bPortId,
             medium: c.medium,
+            aAdapter: c.aAdapter ?? null,
+            bAdapter: c.bAdapter ?? null,
+            details: parseDetails(c.details),
             lengthCm: c.lengthCm ?? null,
             colorHex: c.colorHex ?? null,
             negotiatedSpeedMbps: c.negotiatedSpeedMbps ?? null,

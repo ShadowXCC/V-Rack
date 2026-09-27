@@ -6,6 +6,7 @@ import { DEFAULT_PUBLIC_POLICY } from "@/lib/lab/policy";
 import type { LabFile } from "@/lib/lab/labFile";
 import { LAB_FILE_VERSION } from "@/lib/lab/labFile";
 import type { DeviceSpecs } from "@/lib/specs/schemas";
+import type { Adapter, CableDetails, CableType, PortKind } from "@/lib/specs/cabling";
 
 /**
  * The demo lab seeded on first run.
@@ -159,17 +160,50 @@ function port(deviceId: string, label: string): string {
   return found.id;
 }
 
+/**
+ * Adds a port the catalogue entry does not have — something fitted after
+ * purchase, like a Wi-Fi card in a desktop.
+ */
+function extraPort(deviceId: string, label: string, kind: PortKind): string {
+  const index = ports.filter((p) => p.deviceId === deviceId).length;
+  const id = `${deviceId}-p${index}`;
+  ports.push({
+    id,
+    deviceId,
+    label,
+    kind,
+    speedMbps: null,
+    poe: "none",
+    face: "rear",
+    index,
+    groupLabel: "",
+    isUplink: false,
+    notes: "",
+  });
+  return id;
+}
+
 function cable(
   a: string,
   b: string,
-  medium: string,
-  options: { speed?: number; label?: string; lengthCm?: number } = {},
+  medium: CableType,
+  options: {
+    speed?: number;
+    label?: string;
+    lengthCm?: number;
+    aAdapter?: Adapter;
+    bAdapter?: Adapter;
+    details?: CableDetails;
+  } = {},
 ): void {
   cables.push({
     id: `c${cables.length + 1}`,
     aPortId: a,
     bPortId: b,
     medium,
+    aAdapter: options.aAdapter ?? null,
+    bAdapter: options.bAdapter ?? null,
+    details: options.details ?? {},
     lengthCm: options.lengthCm ?? null,
     colorHex: null,
     negotiatedSpeedMbps: options.speed ?? null,
@@ -582,6 +616,20 @@ export function buildDemoLab(): LabFile {
       "Sits on the rack for reimaging things. Never has the same operating system twice.",
   });
 
+  // Ceiling-mounted in the hallway, so it stands on the floor plan with the
+  // other freestanding kit. Its radio is the one port that takes many links.
+  device({
+    id: "d-ap",
+    rackId: null,
+    catalogModelId: "ubiquiti-u6-pro",
+    typeSlug: "access-point",
+    name: "Hallway AP",
+    uStart: null,
+    mountStyle: "none",
+    hostname: "ap-hallway",
+    primaryIp: "10.0.10.20",
+  });
+
   device({
     id: "d-vps",
     rackId: "r-cloud",
@@ -740,6 +788,31 @@ export function buildDemoLab(): LabFile {
     speed: 1000,
     lengthCm: 50,
   });
+  cable(port(coreSwitch, "Port 8"), port("d-ap", "Uplink"), "cat6", {
+    speed: 1000,
+    label: "Hallway AP",
+    lengthCm: 1800,
+    details: { shielding: "utp" },
+  });
+
+  // Wi-Fi is recorded like any other link: radio to radio, drawn dashed.
+  cable(
+    port("d-ap", "Wi-Fi"),
+    extraPort("d-workstation", "Wi-Fi", "wifi"),
+    "wireless",
+    { speed: 2400, details: { band: "5", wifiStandard: "6" } },
+  );
+
+  // Display runs on the rack's lid. The PiKVM captures HDMI, so the bench
+  // box reaches it through an adapter on its DisplayPort.
+  cable(port("d-rack-minipc", "DisplayPort 1"), port("d-rack-monitor", "DisplayPort"), "displayport", {
+    lengthCm: 100,
+    details: { version: "1.4" },
+  });
+  cable(port("d-rack-minipc", "DisplayPort 2"), port("d-rack-kvm", "HDMI In"), "hdmi", {
+    lengthCm: 50,
+    aAdapter: "dp-hdmi",
+  });
 
   // Power. These follow the same port-to-port model, which is what lets the
   // power view roll draw up per PDU circuit.
@@ -749,9 +822,10 @@ export function buildDemoLab(): LabFile {
   cable(port(pdu, "Bank A 4"), port("d-shelf-storage", "PSU 1"), "power", { lengthCm: 90 });
   cable(port(pdu, "Bank B 1"), port(coreSwitch, "Power"), "power", { lengthCm: 60 });
   cable(port(pdu, "Bank B 2"), port(gateway, "Power"), "power", { lengthCm: 60 });
-  cable(port("d-desk-pdu", "Outlet 1"), port(deskSwitch, "Mgmt"), "power", {
-    lengthCm: 40,
+  cable(port("d-desk-pdu", "Outlet 1"), port(deskSwitch, "DC"), "dc", {
+    lengthCm: 150,
     label: "Desk rack power",
+    details: { wattage: 30 },
   });
 
   /* ---------------------------------------------------------------------- */

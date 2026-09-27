@@ -1,3 +1,4 @@
+import { parseDetails } from "@/lib/specs/cabling";
 import { hostingOf, normalizeMount } from "@/lib/specs/deviceTypes";
 import { inferredMountWidth } from "@/lib/specs/mountWidth";
 import type { LabContent } from "./labFile";
@@ -200,6 +201,9 @@ export function labFromContent(
       aPortId: cable.aPortId,
       bPortId: cable.bPortId,
       medium: cable.medium,
+      aAdapter: cable.aAdapter ?? null,
+      bAdapter: cable.bAdapter ?? null,
+      details: parseDetails(cable.details),
       lengthCm: cable.lengthCm ?? null,
       colorHex: cable.colorHex ?? null,
       negotiatedSpeedMbps: cable.negotiatedSpeedMbps ?? null,

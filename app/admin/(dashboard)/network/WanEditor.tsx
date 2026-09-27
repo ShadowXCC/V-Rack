@@ -11,7 +11,7 @@ import { Field, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Badge, EmptyState, Notice } from "@/components/ui/Primitives";
 import { useAction } from "@/lib/admin/useAction";
-import { CABLE_MEDIA } from "@/lib/specs/common";
+import { CABLE_TYPE_DEFS, typesIn } from "@/lib/specs/cabling";
 
 /**
  * The lab's internet connections.
@@ -178,9 +178,9 @@ export function WanEditor({
             value={draft.medium}
             onChange={(e) => setDraft({ ...draft, medium: e.target.value })}
           >
-            {CABLE_MEDIA.map((m) => (
+            {typesIn("network").map((m) => (
               <option key={m} value={m}>
-                {m}
+                {CABLE_TYPE_DEFS[m].label}
               </option>
             ))}
           </Select>

@@ -123,6 +123,11 @@ const cableSchema = z.object({
   aPortId: z.string(),
   bPortId: z.string(),
   medium: z.string().default("cat6"),
+  aAdapter: z.string().nullable().optional(),
+  bAdapter: z.string().nullable().optional(),
+  // Checked loosely here, as everything else in a file is: a restore should
+  // bring back what was saved, and the editor strips what a type does not use.
+  details: z.record(z.string(), z.unknown()).optional(),
   lengthCm: z.number().int().nullable().optional(),
   colorHex: z.string().nullable().optional(),
   negotiatedSpeedMbps: z.number().int().nullable().optional(),
@@ -356,6 +361,9 @@ export function serializeLab(
         aPortId: c.aPortId,
         bPortId: c.bPortId,
         medium: c.medium,
+        aAdapter: c.aAdapter,
+        bAdapter: c.bAdapter,
+        details: c.details,
         lengthCm: c.lengthCm,
         colorHex: c.colorHex,
         negotiatedSpeedMbps: c.negotiatedSpeedMbps,
