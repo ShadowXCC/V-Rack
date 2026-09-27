@@ -87,6 +87,8 @@ export function publicContent(
 function maskRack(rack: LabRack, policy: PublicPolicy): LabRack {
   return {
     ...rack,
+    priceCents: policy.hideCosts ? null : rack.priceCents,
+    purchasedAt: policy.hidePurchaseDates ? null : rack.purchasedAt,
     devices: rack.devices
       .filter((device) => device.isPublic)
       .map((device) => maskDevice(device, policy)),

@@ -43,6 +43,7 @@ import {
 import {
   isRackKind,
   RACK_FORM_FACTOR_SLUGS,
+  RACK_FRAME_STYLES,
   RACK_TOP_FORM_FACTOR,
   rackFormFactor,
 } from "@/lib/specs/rackTypes";
@@ -118,6 +119,8 @@ async function devicesBehindPorts(portIds: string[]): Promise<string[]> {
 const rackInput = z.object({
   id: z.string().optional(),
   name: z.string().trim().min(1, "Give the rack a name.").max(80),
+  vendor: z.string().trim().max(80).default(""),
+  model: z.string().trim().max(80).default(""),
   formFactor: z.enum(RACK_FORM_FACTOR_SLUGS as [string, ...string[]]),
   uHeight: z.number().int().min(0).max(100),
   uNumbering: z.enum(["bottom-up", "top-down"]),
@@ -125,7 +128,11 @@ const rackInput = z.object({
   mountingHardware: z.enum(["cagenut", "rackstud", "bolt", "none"]),
   widthMm: z.number().positive().max(3000).nullable().optional(),
   depthMm: z.number().positive().max(3000).nullable().optional(),
+  frameStyle: z.enum(RACK_FRAME_STYLES).nullable().optional(),
   purposeMarkdown: z.string().max(20000).default(""),
+  priceCents: z.number().int().nonnegative().nullable().optional(),
+  /** `YYYY-MM-DD`, as a date input gives it. */
+  purchasedAt: z.string().trim().max(40).nullable().optional(),
   zoneId: z.string().nullable().optional(),
   /** Only for a rack's lid: the rack it rests on. */
   sitsOnRackId: z.string().nullable().optional(),
@@ -139,6 +146,8 @@ export const saveRack = adminAction(
     const id = input.id ?? newId();
     const values = {
       name: input.name,
+      vendor: input.vendor,
+      model: input.model,
       formFactor: input.formFactor,
       uHeight: input.uHeight,
       uNumbering: input.uNumbering,
@@ -146,7 +155,12 @@ export const saveRack = adminAction(
       mountingHardware: input.mountingHardware,
       widthMm: input.widthMm ?? null,
       depthMm: input.depthMm ?? null,
+      // A location has no frame. Dropped here rather than trusted from the
+      // form, so switching a rack to a desk cannot leave a stale one behind.
+      frameStyle: isRackKind(input.formFactor) ? (input.frameStyle ?? null) : null,
       purposeMarkdown: input.purposeMarkdown,
+      priceCents: input.priceCents ?? null,
+      purchasedAt: asDate(input.purchasedAt),
       zoneId: input.zoneId ?? null,
       sitsOnRackId: input.sitsOnRackId ?? null,
       imageId: input.imageId ?? null,

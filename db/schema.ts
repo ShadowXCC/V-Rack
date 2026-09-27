@@ -10,6 +10,7 @@ import {
 } from "drizzle-orm/sqlite-core";
 import { LOOSE_LAST } from "@/lib/lab/floor";
 import type { PublicPolicy } from "@/lib/lab/policy";
+import { RACK_FRAME_STYLES } from "@/lib/specs/rackTypes";
 import type { DeviceSpecs } from "@/lib/specs/schemas";
 
 /**
@@ -225,6 +226,8 @@ export const racks = sqliteTable(
     id: text("id").primaryKey(),
     zoneId: text("zone_id").references(() => zones.id, { onDelete: "set null" }),
     name: text("name").notNull(),
+    vendor: text("vendor").notNull().default(""),
+    model: text("model").notNull().default(""),
     /** Slug from lib/specs/rackTypes.ts — drives geometry and the renderer. */
     formFactor: text("form_factor").notNull().default("19in"),
     /**
@@ -253,8 +256,13 @@ export const racks = sqliteTable(
       .default("cagenut"),
     widthMm: real("width_mm"),
     depthMm: real("depth_mm"),
+    /** Open 2-post, open 4-post or enclosed. Null when unknown or not a rack. */
+    frameStyle: text("frame_style", { enum: RACK_FRAME_STYLES }),
     /** Explains what this rack is for; shown in the rack's info panel. */
     purposeMarkdown: text("purpose_markdown").notNull().default(""),
+    /** Masked for visitors by the same policy switches as a device's. */
+    purchasedAt: integer("purchased_at", { mode: "timestamp_ms" }),
+    priceCents: integer("price_cents"),
     imageId: text("image_id").references(() => media.id, {
       onDelete: "set null",
     }),

@@ -178,6 +178,8 @@ function labWith(serverWatts: number[]): LabContent {
       {
         id: "r1",
         name: "Rack",
+        vendor: "",
+        model: "",
         formFactor: "19in",
         sitsOnRackId: null,
         uHeight: 12,
@@ -378,6 +380,8 @@ describe("PoE budgets", () => {
         {
           id: "r1",
           name: "Rack",
+          vendor: "",
+          model: "",
           formFactor: "19in",
           sitsOnRackId: null,
           uHeight: 12,
@@ -445,6 +449,8 @@ describe("PoE budgets", () => {
           {
             id: "r1",
             name: "Rack",
+            vendor: "",
+            model: "",
             formFactor: "19in",
             sitsOnRackId: null,
             uHeight: 12,

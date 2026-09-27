@@ -43,6 +43,16 @@ export const MOUNTING_HARDWARE_LABELS: Record<MountingHardware, string> = {
   none: "None",
 };
 
+/** How the rails are held up. Only meaningful for a rack, never a location. */
+export const RACK_FRAME_STYLES = ["2-post", "4-post", "enclosed"] as const;
+export type RackFrameStyle = (typeof RACK_FRAME_STYLES)[number];
+
+export const RACK_FRAME_STYLE_LABELS: Record<RackFrameStyle, string> = {
+  "2-post": "Open frame, 2-post",
+  "4-post": "Open frame, 4-post",
+  enclosed: "Enclosed cabinet",
+};
+
 /** Hardware that physically makes sense for each hole type. */
 export const HARDWARE_FOR_HOLE: Record<MountingHoleType, MountingHardware[]> = {
   square: ["cagenut", "rackstud", "none"],

@@ -90,6 +90,13 @@ export function computeStats(lab: Lab): LabStats {
   const storageByMedium = new Map<string, { tb: number; drives: number }>();
   let investedCents: number | null = null;
 
+  // A rack is bought like anything else, so it counts toward what the lab cost.
+  for (const rack of lab.racks) {
+    if (rack.priceCents != null) {
+      investedCents = (investedCents ?? 0) + rack.priceCents;
+    }
+  }
+
   for (const device of devices) {
     if (device.priceCents != null) {
       investedCents = (investedCents ?? 0) + device.priceCents;

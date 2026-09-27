@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { deviceSpecsSchema } from "@/lib/specs/schemas";
 import { MOUNT_WIDTHS, asMountWidth } from "@/lib/specs/mountWidth";
+import { RACK_FRAME_STYLES } from "@/lib/specs/rackTypes";
 import { LOOSE_LAST } from "./floor";
 import { publicPolicySchema } from "./policy";
 import type { Lab } from "./types";
@@ -35,6 +36,8 @@ const rackSchema = z.object({
   id: z.string(),
   zoneId: z.string().nullable().optional(),
   name: z.string(),
+  vendor: z.string().default(""),
+  model: z.string().default(""),
   formFactor: z.string().default("19in"),
   /** For a "rack-top" location, the rack it rests on. */
   sitsOnRackId: z.string().nullable().default(null),
@@ -46,7 +49,10 @@ const rackSchema = z.object({
     .default("cagenut"),
   widthMm: z.number().nullable().optional(),
   depthMm: z.number().nullable().optional(),
+  frameStyle: z.enum(RACK_FRAME_STYLES).nullable().optional(),
   purposeMarkdown: z.string().default(""),
+  purchasedAt: nullableIso,
+  priceCents: z.number().int().nullable().optional(),
   imageId: z.string().nullable().optional(),
   sortOrder: z.number().int().default(0),
   isPublic: z.boolean().default(true),
@@ -275,6 +281,8 @@ export function serializeLab(
         id: r.id,
         zoneId: r.zoneId,
         name: r.name,
+        vendor: r.vendor,
+        model: r.model,
         formFactor: r.formFactor,
         sitsOnRackId: r.sitsOnRackId ?? null,
         uHeight: r.uHeight,
@@ -283,7 +291,10 @@ export function serializeLab(
         mountingHardware: r.mountingHardware,
         widthMm: r.widthMm,
         depthMm: r.depthMm,
+        frameStyle: r.frameStyle,
         purposeMarkdown: r.purposeMarkdown,
+        purchasedAt: iso(r.purchasedAt),
+        priceCents: r.priceCents,
         imageId: r.imageId,
         sortOrder: r.sortOrder,
         isPublic: r.isPublic,
