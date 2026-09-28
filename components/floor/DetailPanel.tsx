@@ -18,7 +18,7 @@ import {
 import { usedUnits } from "@/lib/editor/occupancy";
 import type { WanLink } from "@/db/schema";
 import type { LabCable, LabDevice, LabRack } from "@/lib/lab/types";
-import { adapterLabel, cableTypeLabel } from "@/lib/specs/cabling";
+import { adapterLabel, cableTypeLabel, portKindLabel } from "@/lib/specs/cabling";
 import { cn } from "@/lib/cn";
 import { WorkloadTree } from "@/components/software/WorkloadTree";
 import { Icon, iconForDeviceType } from "@/components/ui/Icon";
@@ -553,6 +553,18 @@ function SpecsSection({ device }: { device: LabDevice }) {
                   <SpecRow
                     label="VRAM"
                     value={card.vramGb ? `${card.vramGb} GB` : null}
+                  />
+                  <SpecRow
+                    label="Ports"
+                    value={
+                      card.portKind && card.portCount
+                        ? `${card.portCount} × ${portKindLabel(card.portKind)}${
+                            card.portSpeedMbps
+                              ? ` · ${formatSpeed(card.portSpeedMbps)}`
+                              : ""
+                          }`
+                        : null
+                    }
                   />
                 </SpecList>
               );

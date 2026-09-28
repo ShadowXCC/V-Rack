@@ -153,3 +153,33 @@ test("a port with a cable in it can't become something the cable won't fit", asy
 
   await expect(page.getByText("Unplug its cable first.")).toBeVisible();
 });
+
+test("a NIC can't drop a port that has a cable in it", async ({ page }) => {
+  const openCard = async () => {
+    await page.goto("/admin/racks/r-main");
+    await page.getByRole("button", { name: /^Hypervisor,/ }).click();
+    await page.getByRole("tab", { name: "Specs" }).click();
+  };
+
+  await openCard();
+  await page.getByRole("button", { name: /Add card/i }).click();
+  const i = (await page.locator('[id^="pcie-kind-"]').count()) - 1;
+  await page.selectOption(`#pcie-kind-${i}`, "nic");
+  await page.fill(`#pcie-name-${i}`, "Uplink card");
+  await page.selectOption(`#pcie-port-kind-${i}`, "rj45");
+  await page.fill(`#pcie-port-count-${i}`, "2");
+  await page.getByRole("button", { name: /^Save$/ }).click();
+  await page.getByRole("tab", { name: "Ports" }).click();
+  await expect(page.locator("li", { hasText: "Uplink card 2" })).toBeVisible();
+
+  await openEditor(page);
+  await pickPort(page, "d-lab-switch");
+  await pickPort(page, "d-r730", "Uplink card 2");
+  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+
+  // One port fewer would pull that cable out, so the save is refused whole.
+  await openCard();
+  await page.fill(`#pcie-port-count-${i}`, "1");
+  await page.getByRole("button", { name: /^Save$/ }).click();
+  await expect(page.getByText('Unplug "Uplink card 2" first.')).toBeVisible();
+});

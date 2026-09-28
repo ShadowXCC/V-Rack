@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -19,7 +19,12 @@ import { newId } from "@/lib/id";
 import { LOOSE_BLOCK_ID } from "@/lib/lab/floor";
 import { updateSettings } from "@/lib/settings";
 import { wouldCycle } from "@/lib/lab/workloadCycle";
-import { deviceSpecsSchema, emptySpecs } from "@/lib/specs/schemas";
+import {
+  deviceSpecsSchema,
+  emptySpecs,
+  type DeviceSpecs,
+} from "@/lib/specs/schemas";
+import { planCardPorts, type CardPortPlan } from "@/lib/lab/cardPorts";
 import {
   ADAPTERS,
   CABLE_TYPES,
@@ -654,6 +659,114 @@ async function resolveAttachment(
   };
 }
 
+/**
+ * Gives every NIC that lists ports an id to tie them to.
+ *
+ * The form always sends one. This covers a request that did not come from it,
+ * and a card whose id repeats another's, which would otherwise claim the
+ * other card's ports as its own.
+ */
+function withCardIds(specs: DeviceSpecs): DeviceSpecs {
+  if (specs.kind !== "compute" || !specs.pcie) return specs;
+  const seen = new Set<string>();
+  const pcie = specs.pcie.map((card) => {
+    if (card.kind !== "nic" || !card.portKind || !card.portCount) return card;
+    const id = card.id && !seen.has(card.id) ? card.id : newId(8);
+    seen.add(id);
+    return id === card.id ? card : { ...card, id };
+  });
+  return { ...specs, pcie };
+}
+
+/**
+ * Works out what saving these specs does to the device's NIC ports, and
+ * refuses before anything is written if it would pull a cable out.
+ */
+async function planNicPorts(
+  deviceId: string,
+  isNew: boolean,
+  specs: DeviceSpecs,
+): Promise<CardPortPlan> {
+  const before = isNew
+    ? null
+    : ((
+        await db
+          .select({ specs: devices.specs })
+          .from(devices)
+          .where(eq(devices.id, deviceId))
+          .get()
+      )?.specs ?? null);
+  const existing = isNew
+    ? []
+    : await db
+        .select({
+          id: ports.id,
+          label: ports.label,
+          kind: ports.kind,
+          speedMbps: ports.speedMbps,
+          index: ports.index,
+        })
+        .from(ports)
+        .where(eq(ports.deviceId, deviceId))
+        .all();
+
+  const plan = planCardPorts({ deviceId, before, after: specs, existing });
+
+  const leaving = plan.remove.map((port) => port.id);
+  if (leaving.length > 0) {
+    const plugged = await db
+      .select({ a: cables.aPortId, b: cables.bPortId })
+      .from(cables)
+      .where(or(inArray(cables.aPortId, leaving), inArray(cables.bPortId, leaving)))
+      .all();
+    const busy = new Set(plugged.flatMap((cable) => [cable.a, cable.b]));
+    const stuck = plan.remove.find((port) => busy.has(port.id));
+    if (stuck) throw new Error(`Unplug "${stuck.label}" first.`);
+  }
+  for (const port of plan.update) {
+    try {
+      await assertCablesStillFit(port.id, port.kind);
+    } catch {
+      throw new Error(`Unplug "${port.label}" first.`);
+    }
+  }
+
+  return plan;
+}
+
+async function applyNicPorts(deviceId: string, plan: CardPortPlan) {
+  if (plan.create.length > 0) {
+    await db.insert(ports).values(
+      plan.create.map((port) => ({
+        id: port.id,
+        deviceId,
+        label: port.label,
+        kind: port.kind,
+        speedMbps: port.speedMbps,
+        poe: port.poe,
+        face: port.face,
+        index: port.index,
+        groupLabel: port.groupLabel,
+        isUplink: port.isUplink,
+      })),
+    );
+  }
+  for (const port of plan.update) {
+    await db
+      .update(ports)
+      .set({ kind: port.kind, speedMbps: port.speedMbps, ...port.rename })
+      .where(eq(ports.id, port.id));
+  }
+  if (plan.remove.length > 0) {
+    await db.delete(ports).where(
+      inArray(
+        ports.id,
+        plan.remove.map((port) => port.id),
+      ),
+    );
+  }
+}
+
 const deviceInput = z.object({
   id: z.string().optional(),
   rackId: z.string().nullable(),
@@ -699,6 +812,7 @@ export const saveDevice = adminAction(
   deviceInput,
   async (input) => {
     const id = input.id ?? newId();
+    const specs = withCardIds(input.specs);
 
     // The draft carries a parent but derives nothing from it, so the three
     // fields that follow from one are resolved here rather than trusted.
@@ -734,9 +848,13 @@ export const saveDevice = adminAction(
         widthFraction: input.widthFraction,
         mountWidth: input.mountWidth,
         face: input.face,
-        specs: input.specs,
+        specs,
       });
     }
+
+    // A NIC's ports are part of the save, so a card that would pull a cable
+    // out stops it here, before the device row changes.
+    const nicPorts = await planNicPorts(id, !input.id, specs);
 
     const values = {
       rackId,
@@ -766,7 +884,7 @@ export const saveDevice = adminAction(
       warrantyUntil: asDate(input.warrantyUntil),
       imageId: input.imageId ?? null,
       status: input.status,
-      specs: input.specs,
+      specs,
       notesMarkdown: input.notesMarkdown,
       privateNotes: input.privateNotes,
       isPublic: input.isPublic,
@@ -782,6 +900,7 @@ export const saveDevice = adminAction(
         sortOrder: await nextSortOrder(values.rackId, values.parentDeviceId),
       });
     }
+    await applyNicPorts(id, nicPorts);
 
     touch();
     return { id };

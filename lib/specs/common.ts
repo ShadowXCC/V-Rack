@@ -151,6 +151,11 @@ export const storageSchema = z.object({
 });
 
 export const pcieCardSchema = z.object({
+  /**
+   * Stable key tying a NIC's port rows to it, so renaming or reordering cards
+   * never hands one card's cabled ports to another. Never shown.
+   */
+  id: z.string().regex(/^[A-Za-z0-9]{1,24}$/).optional(),
   name: optionalText,
   kind: z.enum(PCIE_CARD_KINDS).optional(),
   generation: z.enum(PCIE_GENERATIONS).optional(),
@@ -158,6 +163,10 @@ export const pcieCardSchema = z.object({
   /** Physical slot it sits in, when that differs from its electrical lanes. */
   slotLanes: z.number().int().positive().max(32).optional(),
   vramGb: z.number().positive().max(1024).optional(),
+  /** A NIC's ports. Saving turns these into port rows on the device. */
+  portKind: z.enum(PORT_KINDS).optional(),
+  portCount: positiveInt.max(16).optional(),
+  portSpeedMbps: positiveInt.max(1_600_000).optional(),
   notes: optionalText,
 });
 
@@ -262,6 +271,9 @@ const WIRED_NETWORK_FAMILIES = new Set(["twisted-pair", "sfp-cage", "qsfp-cage",
 export function isNetworkPortKind(kind: string): boolean {
   return WIRED_NETWORK_FAMILIES.has(portKindDef(kind).family);
 }
+
+/** What a network card's ports can be: any wired network jack or cage. */
+export const NIC_PORT_KINDS = PORT_KINDS.filter(isNetworkPortKind);
 
 /** Human label for a link speed, e.g. 10000 -> "10G", 2500 -> "2.5G". */
 export function formatSpeed(mbps: number | null | undefined): string {

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import {
+  NIC_PORT_KINDS,
   PCIE_CARD_KINDS,
   PCIE_GENERATIONS,
   PORT_KINDS,
@@ -16,6 +17,7 @@ import {
   type PcieCard,
   type Storage,
 } from "@/lib/specs/common";
+import { portKindLabel } from "@/lib/specs/cabling";
 import type { DeviceSpecs } from "@/lib/specs/schemas";
 import { Button } from "@/components/ui/Button";
 import {
@@ -146,12 +148,42 @@ function num(value: string): number | undefined {
 
 /**
  * A card with a new kind, minus what only the old kind could have — VRAM is a
- * GPU's, and a stale figure would otherwise ride along on a NIC.
+ * GPU's and ports are a NIC's, and stale ones would otherwise ride along.
  */
 function withKind(card: PcieCard, kind: PcieCard["kind"]): PcieCard {
   const next: PcieCard = { ...card, kind };
   if (kind !== "gpu") delete next.vramGb;
-  return next;
+  if (kind !== "nic") {
+    delete next.portKind;
+    delete next.portCount;
+    delete next.portSpeedMbps;
+  }
+  return kind === "nic" ? withNicPorts(next, {}) : next;
+}
+
+/**
+ * A NIC with its ports changed, and an id to tie those ports to.
+ *
+ * The id is made here rather than on the server: one the server made up would
+ * leave the saved card different from this draft, which would then read as
+ * unsaved and, saved again, make a second set of ports.
+ */
+function withNicPorts(
+  card: PcieCard,
+  patch: Pick<PcieCard, "portKind" | "portCount" | "portSpeedMbps">,
+): PcieCard {
+  return { ...card, ...patch, id: card.id ?? cardId() };
+}
+
+const CARD_ID_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz";
+
+/**
+ * `getRandomValues` rather than `randomUUID`, which a browser only offers on a
+ * secure origin — and a lab is often reached over plain http on the LAN.
+ */
+function cardId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(10));
+  return Array.from(bytes, (b) => CARD_ID_ALPHABET[b % CARD_ID_ALPHABET.length]).join("");
 }
 
 function ListSection<T>({
@@ -632,6 +664,80 @@ function ComputeSpecs({
                 <p className="text-[11px] text-ink-muted font-mono">
                   = {bandwidth} GB/s
                 </p>
+              )}
+              {card.kind === "nic" && (
+                <>
+                  <div className="grid grid-cols-3 gap-3">
+                    <Field
+                      label="Port type"
+                      htmlFor={`pcie-port-kind-${i}`}
+                      error={at(`pcie.${i}.portKind`)}
+                    >
+                      <Select
+                        id={`pcie-port-kind-${i}`}
+                        value={card.portKind ?? ""}
+                        onChange={(e) => {
+                          const next = [...pcie];
+                          next[i] = withNicPorts(card, {
+                            portKind: (e.target.value ||
+                              undefined) as PcieCard["portKind"],
+                          });
+                          set({ pcie: next });
+                        }}
+                      >
+                        <option value="">—</option>
+                        {NIC_PORT_KINDS.map((k) => (
+                          <option key={k} value={k}>
+                            {portKindLabel(k)}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                    <Field
+                      label="Ports"
+                      htmlFor={`pcie-port-count-${i}`}
+                      error={at(`pcie.${i}.portCount`)}
+                    >
+                      <Input
+                        id={`pcie-port-count-${i}`}
+                        type="number"
+                        min={1}
+                        max={16}
+                        mono
+                        value={card.portCount ?? ""}
+                        onChange={(e) => {
+                          const next = [...pcie];
+                          next[i] = withNicPorts(card, {
+                            portCount: num(e.target.value),
+                          });
+                          set({ pcie: next });
+                        }}
+                      />
+                    </Field>
+                    <Field
+                      label="Speed (Mbps)"
+                      htmlFor={`pcie-port-speed-${i}`}
+                      error={at(`pcie.${i}.portSpeedMbps`)}
+                    >
+                      <Input
+                        id={`pcie-port-speed-${i}`}
+                        type="number"
+                        mono
+                        value={card.portSpeedMbps ?? ""}
+                        onChange={(e) => {
+                          const next = [...pcie];
+                          next[i] = withNicPorts(card, {
+                            portSpeedMbps: num(e.target.value),
+                          });
+                          set({ pcie: next });
+                        }}
+                      />
+                    </Field>
+                  </div>
+                  <p className="text-[11px] text-ink-muted">
+                    Added to Ports on save.
+                  </p>
+                </>
               )}
               {/* Shown for a non-GPU only when a value is already there, so an
                   imported one can still be seen and cleared. */}
