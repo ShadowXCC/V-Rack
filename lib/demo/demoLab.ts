@@ -1,6 +1,7 @@
 import { catalogModel, expandPorts } from "@/lib/catalog";
 import { deviceType, hostingOf } from "@/lib/specs/deviceTypes";
 import type { MountWidth } from "@/lib/specs/mountWidth";
+import { planCardPorts } from "@/lib/lab/cardPorts";
 import { LOOSE_LAST } from "@/lib/lab/floor";
 import { DEFAULT_PUBLIC_POLICY } from "@/lib/lab/policy";
 import type { LabFile } from "@/lib/lab/labFile";
@@ -144,6 +145,32 @@ function device(seed: DeviceSeed): string {
         notes: "",
       });
     }
+  }
+
+  // A NIC in its specs gets its ports the way a save in the editor makes
+  // them, so the seeded rows are exactly the ones editing the card would keep.
+  const cardPorts = planCardPorts({
+    deviceId: seed.id,
+    before: null,
+    after: specs,
+    existing: ports
+      .filter((p) => p.deviceId === seed.id)
+      .map((p) => ({ ...p, speedMbps: p.speedMbps ?? null })),
+  });
+  for (const port of cardPorts.create) {
+    ports.push({
+      id: port.id,
+      deviceId: seed.id,
+      label: port.label,
+      kind: port.kind,
+      speedMbps: port.speedMbps,
+      poe: port.poe,
+      face: port.face,
+      index: port.index,
+      groupLabel: port.groupLabel,
+      isUplink: port.isUplink,
+      notes: "",
+    });
   }
 
   return seed.id;
@@ -712,7 +739,16 @@ export function buildDemoLab(): LabFile {
       ],
       pcie: [
         { name: "Radeon RX 7800 XT", kind: "gpu", generation: "4", lanes: 16, vramGb: 16 },
-        { name: "Intel X520-DA2", kind: "nic", generation: "2", lanes: 8 },
+        {
+          id: "x520",
+          name: "Intel X520-DA2",
+          kind: "nic",
+          generation: "2",
+          lanes: 8,
+          portKind: "sfp+",
+          portCount: 2,
+          portSpeedMbps: 10_000,
+        },
       ],
       psu: { brand: "Corsair", name: "RM850x", wattage: 850, count: 1, efficiency: "80+ Gold", modular: "full" },
       cooler: { brand: "Noctua", name: "NH-D15", kind: "air" },

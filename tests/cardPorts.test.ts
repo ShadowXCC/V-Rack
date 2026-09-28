@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { buildDemoLab } from "@/lib/demo/demoLab";
+import { labContentSchema } from "@/lib/lab/labFile";
 import {
   cardPortId,
   planCardPorts,
@@ -167,5 +169,42 @@ describe("ports that follow a network card", () => {
       existing,
     });
     expect(plan.remove.map((p) => p.id)).toEqual(["d1-nic-c1-0", "d1-nic-c1-1"]);
+  });
+});
+
+describe("the demo lab's network card", () => {
+  it("seeds the X520 with its two SFP+ ports, as saving the card would", () => {
+    const lab = labContentSchema.parse(buildDemoLab().lab);
+    const workstation = lab.devices.find((d) => d.id === "d-workstation")!;
+    const x520 = workstation.specs.kind === "compute"
+      ? workstation.specs.pcie?.find((card) => card.kind === "nic")
+      : undefined;
+    const seeded = lab.ports.filter((p) => p.deviceId === "d-workstation");
+
+    expect(seeded.filter((p) => p.id.startsWith("d-workstation-nic-")).map((p) => [
+      p.id,
+      p.label,
+      p.kind,
+      p.speedMbps,
+    ])).toEqual([
+      [cardPortId("d-workstation", x520!.id!, 0), "Intel X520-DA2 1", "sfp+", 10_000],
+      [cardPortId("d-workstation", x520!.id!, 1), "Intel X520-DA2 2", "sfp+", 10_000],
+    ]);
+    // The onboard LAN port and the Wi-Fi card are still there, and every port
+    // has an id and a place of its own.
+    expect(seeded.map((p) => p.label)).toEqual(
+      expect.arrayContaining(["LAN", "Wi-Fi"]),
+    );
+    expect(new Set(seeded.map((p) => p.id)).size).toBe(seeded.length);
+    expect(new Set(seeded.map((p) => p.index)).size).toBe(seeded.length);
+
+    // Editing nothing about the card afterwards leaves its ports alone.
+    const plan = planCardPorts({
+      deviceId: "d-workstation",
+      before: workstation.specs,
+      after: workstation.specs,
+      existing: seeded.map((p) => ({ ...p, speedMbps: p.speedMbps ?? null })),
+    });
+    expect(plan).toEqual({ create: [], update: [], remove: [] });
   });
 });
