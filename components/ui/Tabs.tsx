@@ -20,6 +20,8 @@ export interface TabBarProps<T extends string> {
   onChange: (value: T) => void;
   /** Names the set for a screen reader where no nearby heading does. */
   label?: string;
+  /** Tabs holding something that needs fixing, marked with a red "!". */
+  flagged?: readonly T[];
   /**
    * Layout only. `cn` is a plain joiner, so anything here that fights a class
    * below lands in the markup beside it and leaves the winner to CSS order.
@@ -32,6 +34,7 @@ export function TabBar<T extends string>({
   value,
   onChange,
   label,
+  flagged,
   className,
 }: TabBarProps<T>) {
   return (
@@ -55,6 +58,17 @@ export function TabBar<T extends string>({
           )}
         >
           {tabLabel}
+          {flagged?.includes(tab) && (
+            <>
+              <span
+                aria-hidden="true"
+                className="ml-1.5 inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-danger text-[9px] font-bold leading-none text-white"
+              >
+                !
+              </span>
+              <span className="sr-only"> (needs fixing)</span>
+            </>
+          )}
         </button>
       ))}
     </nav>

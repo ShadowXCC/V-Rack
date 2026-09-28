@@ -35,19 +35,49 @@ import { Icon } from "@/components/ui/Icon";
  * because that is genuinely how the hardware is arranged.
  */
 
+export function SpecsForm({
+  specs,
+  onChange,
+  fieldError,
+  errorPaths,
+}: {
+  specs: DeviceSpecs;
+  onChange: (specs: DeviceSpecs) => void;
+  /** Messages from the last failed save, by path relative to `specs`. */
+  fieldError?: (path: string) => string[] | undefined;
+  /** Every path those messages are under, relative to `specs`. */
+  errorPaths?: readonly string[];
+}) {
+  const errors = React.useMemo<SpecErrors>(
+    () => ({
+      at: (path) => fieldError?.(path),
+      under: (prefix) => {
+        const messages = (errorPaths ?? [])
+          .filter((path) => path === prefix || path.startsWith(`${prefix}.`))
+          .flatMap((path) => fieldError?.(path) ?? []);
+        return messages.length ? [...new Set(messages)] : undefined;
+      },
+    }),
+    [fieldError, errorPaths],
+  );
+
+  return (
+    <SpecErrorContext value={errors}>
+      {formFor(specs, onChange)}
+    </SpecErrorContext>
+  );
+}
+
 /**
  * The return type is annotated on purpose. With every kind handled and no
  * `default:`, adding a twelfth spec kind makes this function fall through and
  * return `undefined`, which is a compile error rather than a form that silently
  * shows nothing — which is exactly how five kinds came to have no editor.
  */
-export function SpecsForm({
-  specs,
-  onChange,
-}: {
-  specs: DeviceSpecs;
-  onChange: (specs: DeviceSpecs) => void;
-}): React.ReactElement {
+function formFor(
+  specs: DeviceSpecs,
+  onChange: (specs: DeviceSpecs) => void,
+): React.ReactElement {
   switch (specs.kind) {
     case "compute":
       return <ComputeSpecs specs={specs} onChange={onChange} />;
@@ -76,6 +106,28 @@ export function SpecsForm({
 
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Where the last failed save found a problem, relative to `specs`.
+ *
+ * Context rather than a prop, because the fields sit inside eleven forms and
+ * the lists within them, and each only needs to ask about its own path.
+ */
+interface SpecErrors {
+  /** Messages for exactly this path, e.g. `cpu.cores` or `ram.0.gbPerModule`. */
+  at: (path: string) => string[] | undefined;
+  /** Messages for this path and everything under it. */
+  under: (prefix: string) => string[] | undefined;
+}
+
+const SpecErrorContext = React.createContext<SpecErrors>({
+  at: () => undefined,
+  under: () => undefined,
+});
+
+function useSpecErrors(): SpecErrors {
+  return React.useContext(SpecErrorContext);
+}
+
 type Setter<T> = (patch: Partial<T>) => void;
 
 function useSetter<T extends DeviceSpecs>(
@@ -94,6 +146,7 @@ function num(value: string): number | undefined {
 function ListSection<T>({
   title,
   description,
+  path,
   items,
   onAdd,
   onRemove,
@@ -102,12 +155,17 @@ function ListSection<T>({
 }: {
   title: string;
   description?: string;
+  /** The list's own path, for problems with the list as a whole. */
+  path?: string;
   items: T[];
   onAdd: () => void;
   onRemove: (index: number) => void;
   addLabel: string;
   render: (item: T, index: number) => React.ReactNode;
 }) {
+  const { at } = useSpecErrors();
+  const errors = path ? at(path) : undefined;
+
   return (
     <FieldGroup
       title={title}
@@ -119,6 +177,11 @@ function ListSection<T>({
         </Button>
       }
     >
+      {errors?.map((message) => (
+        <p key={message} className="text-xs text-danger leading-relaxed">
+          {message}
+        </p>
+      ))}
       {items.length === 0 && (
         <p className="text-xs text-ink-muted">Nothing recorded.</p>
       )}
@@ -154,6 +217,7 @@ function ComputeSpecs({
   onChange: (specs: DeviceSpecs) => void;
 }) {
   const set = useSetter(specs, onChange);
+  const { at } = useSpecErrors();
   const cpu = specs.cpu ?? {};
   const ram = specs.ram ?? [];
   const storage = specs.storage ?? [];
@@ -162,7 +226,11 @@ function ComputeSpecs({
   return (
     <div className="flex flex-col gap-6">
       <FieldGroup title="CPU">
-        <Field label="Model" htmlFor="cpu-name">
+        <Field
+          label="Model"
+          htmlFor="cpu-name"
+          error={at("cpu.name")}
+        >
           <Input
             id="cpu-name"
             value={cpu.name ?? ""}
@@ -171,7 +239,11 @@ function ComputeSpecs({
           />
         </Field>
         <div className="grid grid-cols-3 gap-3">
-          <Field label="Sockets" htmlFor="cpu-count">
+          <Field
+            label="Sockets"
+            htmlFor="cpu-count"
+            error={at("cpu.count")}
+          >
             <Input
               id="cpu-count"
               type="number"
@@ -183,7 +255,11 @@ function ComputeSpecs({
               }
             />
           </Field>
-          <Field label="Cores each" htmlFor="cpu-cores">
+          <Field
+            label="Cores each"
+            htmlFor="cpu-cores"
+            error={at("cpu.cores")}
+          >
             <Input
               id="cpu-cores"
               type="number"
@@ -195,7 +271,11 @@ function ComputeSpecs({
               }
             />
           </Field>
-          <Field label="Threads each" htmlFor="cpu-threads">
+          <Field
+            label="Threads each"
+            htmlFor="cpu-threads"
+            error={at("cpu.threads")}
+          >
             <Input
               id="cpu-threads"
               type="number"
@@ -209,7 +289,11 @@ function ComputeSpecs({
           </Field>
         </div>
         <div className="grid grid-cols-3 gap-3">
-          <Field label="Base GHz" htmlFor="cpu-base">
+          <Field
+            label="Base GHz"
+            htmlFor="cpu-base"
+            error={at("cpu.baseClockGhz")}
+          >
             <Input
               id="cpu-base"
               type="number"
@@ -221,7 +305,11 @@ function ComputeSpecs({
               }
             />
           </Field>
-          <Field label="Boost GHz" htmlFor="cpu-boost">
+          <Field
+            label="Boost GHz"
+            htmlFor="cpu-boost"
+            error={at("cpu.boostClockGhz")}
+          >
             <Input
               id="cpu-boost"
               type="number"
@@ -233,7 +321,11 @@ function ComputeSpecs({
               }
             />
           </Field>
-          <Field label="TDP (W)" htmlFor="cpu-tdp">
+          <Field
+            label="TDP (W)"
+            htmlFor="cpu-tdp"
+            error={at("cpu.tdpW")}
+          >
             <Input
               id="cpu-tdp"
               type="number"
@@ -245,7 +337,11 @@ function ComputeSpecs({
             />
           </Field>
         </div>
-        <Field label="Socket" htmlFor="cpu-socket">
+        <Field
+          label="Socket"
+          htmlFor="cpu-socket"
+          error={at("cpu.socket")}
+        >
           <Input
             id="cpu-socket"
             value={cpu.socket ?? ""}
@@ -258,6 +354,7 @@ function ComputeSpecs({
       <ListSection
         title={`Memory${totalRamGb(ram) ? ` · ${totalRamGb(ram)} GB` : ""}`}
         description="One entry per kit. Total capacity is worked out from the count and size."
+        path="ram"
         items={ram}
         addLabel="Add memory"
         onAdd={() => set({ ram: [...ram, {}] })}
@@ -265,7 +362,11 @@ function ComputeSpecs({
         render={(module, i) => (
           <div className="flex flex-col gap-3 pr-6">
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Modules" htmlFor={`ram-count-${i}`}>
+              <Field
+                label="Modules"
+                htmlFor={`ram-count-${i}`}
+                error={at(`ram.${i}.moduleCount`)}
+              >
                 <Input
                   id={`ram-count-${i}`}
                   type="number"
@@ -279,7 +380,11 @@ function ComputeSpecs({
                   }}
                 />
               </Field>
-              <Field label="GB each" htmlFor={`ram-size-${i}`}>
+              <Field
+                label="GB each"
+                htmlFor={`ram-size-${i}`}
+                error={at(`ram.${i}.gbPerModule`)}
+              >
                 <Input
                   id={`ram-size-${i}`}
                   type="number"
@@ -295,7 +400,11 @@ function ComputeSpecs({
               </Field>
             </div>
             <div className="grid grid-cols-3 gap-3">
-              <Field label="Type" htmlFor={`ram-type-${i}`}>
+              <Field
+                label="Type"
+                htmlFor={`ram-type-${i}`}
+                error={at(`ram.${i}.type`)}
+              >
                 <Select
                   id={`ram-type-${i}`}
                   value={module.type ?? ""}
@@ -317,7 +426,11 @@ function ComputeSpecs({
                   ))}
                 </Select>
               </Field>
-              <Field label="MT/s" htmlFor={`ram-speed-${i}`}>
+              <Field
+                label="MT/s"
+                htmlFor={`ram-speed-${i}`}
+                error={at(`ram.${i}.speedMts`)}
+              >
                 <Input
                   id={`ram-speed-${i}`}
                   type="number"
@@ -330,7 +443,11 @@ function ComputeSpecs({
                   }}
                 />
               </Field>
-              <Field label="Channels" htmlFor={`ram-ch-${i}`}>
+              <Field
+                label="Channels"
+                htmlFor={`ram-ch-${i}`}
+                error={at(`ram.${i}.channels`)}
+              >
                 <Input
                   id={`ram-ch-${i}`}
                   type="number"
@@ -344,7 +461,11 @@ function ComputeSpecs({
                 />
               </Field>
             </div>
-            <Field label="Part number" htmlFor={`ram-pn-${i}`}>
+            <Field
+              label="Part number"
+              htmlFor={`ram-pn-${i}`}
+              error={at(`ram.${i}.partNumber`)}
+            >
               <Input
                 id={`ram-pn-${i}`}
                 mono
@@ -390,6 +511,7 @@ function ComputeSpecs({
         title={`Storage${totalStorageTb(storage) ? ` · ${totalStorageTb(storage).toFixed(1)} TB` : ""}`}
         description="Group drives that are the same — twelve identical disks are one entry, not twelve."
         idPrefix="st"
+        path="storage"
         items={storage}
         onChange={(next) => set({ storage: next })}
       />
@@ -397,6 +519,7 @@ function ComputeSpecs({
       <ListSection
         title="Expansion cards"
         description="Bandwidth is worked out from the generation and lane count, so it can never disagree with them."
+        path="pcie"
         items={pcie}
         addLabel="Add card"
         onAdd={() => set({ pcie: [...pcie, {}] })}
@@ -405,7 +528,11 @@ function ComputeSpecs({
           const bandwidth = pcieBandwidthGbps(card);
           return (
             <div className="flex flex-col gap-3 pr-6">
-              <Field label="Card" htmlFor={`pcie-name-${i}`}>
+              <Field
+                label="Card"
+                htmlFor={`pcie-name-${i}`}
+                error={at(`pcie.${i}.name`)}
+              >
                 <Input
                   id={`pcie-name-${i}`}
                   value={card.name ?? ""}
@@ -418,7 +545,11 @@ function ComputeSpecs({
                 />
               </Field>
               <div className="grid grid-cols-3 gap-3">
-                <Field label="Kind" htmlFor={`pcie-kind-${i}`}>
+                <Field
+                  label="Kind"
+                  htmlFor={`pcie-kind-${i}`}
+                  error={at(`pcie.${i}.kind`)}
+                >
                   <Select
                     id={`pcie-kind-${i}`}
                     value={card.kind ?? ""}
@@ -440,7 +571,11 @@ function ComputeSpecs({
                     ))}
                   </Select>
                 </Field>
-                <Field label="PCIe gen" htmlFor={`pcie-gen-${i}`}>
+                <Field
+                  label="PCIe gen"
+                  htmlFor={`pcie-gen-${i}`}
+                  error={at(`pcie.${i}.generation`)}
+                >
                   <Select
                     id={`pcie-gen-${i}`}
                     value={card.generation ?? ""}
@@ -462,7 +597,11 @@ function ComputeSpecs({
                     ))}
                   </Select>
                 </Field>
-                <Field label="Lanes" htmlFor={`pcie-lanes-${i}`}>
+                <Field
+                  label="Lanes"
+                  htmlFor={`pcie-lanes-${i}`}
+                  error={at(`pcie.${i}.lanes`)}
+                >
                   <Input
                     id={`pcie-lanes-${i}`}
                     type="number"
@@ -483,7 +622,11 @@ function ComputeSpecs({
                   = {bandwidth} GB/s
                 </p>
               )}
-              <Field label="VRAM (GB)" htmlFor={`pcie-vram-${i}`}>
+              <Field
+                label="VRAM (GB)"
+                htmlFor={`pcie-vram-${i}`}
+                error={at(`pcie.${i}.vramGb`)}
+              >
                 <Input
                   id={`pcie-vram-${i}`}
                   type="number"
@@ -502,7 +645,11 @@ function ComputeSpecs({
       />
 
       <FieldGroup title="Build">
-        <Field label="Motherboard" htmlFor="mb">
+        <Field
+          label="Motherboard"
+          htmlFor="mb"
+          error={at("motherboard")}
+        >
           <Input
             id="mb"
             value={specs.motherboard ?? ""}
@@ -510,7 +657,11 @@ function ComputeSpecs({
           />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="PSU wattage" htmlFor="psu-w">
+          <Field
+            label="PSU wattage"
+            htmlFor="psu-w"
+            error={at("psu.wattage")}
+          >
             <Input
               id="psu-w"
               type="number"
@@ -521,7 +672,11 @@ function ComputeSpecs({
               }
             />
           </Field>
-          <Field label="PSU count" htmlFor="psu-c">
+          <Field
+            label="PSU count"
+            htmlFor="psu-c"
+            error={at("psu.count")}
+          >
             <Input
               id="psu-c"
               type="number"
@@ -533,14 +688,22 @@ function ComputeSpecs({
             />
           </Field>
         </div>
-        <Field label="PSU model" htmlFor="psu-n">
+        <Field
+          label="PSU model"
+          htmlFor="psu-n"
+          error={at("psu.name")}
+        >
           <Input
             id="psu-n"
             value={specs.psu?.name ?? ""}
             onChange={(e) => set({ psu: { ...specs.psu, name: e.target.value } })}
           />
         </Field>
-        <Field label="CPU cooler" htmlFor="cooler">
+        <Field
+          label="CPU cooler"
+          htmlFor="cooler"
+          error={at("cooler.name")}
+        >
           <Input
             id="cooler"
             value={specs.cooler?.name ?? ""}
@@ -550,7 +713,11 @@ function ComputeSpecs({
             }
           />
         </Field>
-        <Field label="Management controller" htmlFor="bmc">
+        <Field
+          label="Management controller"
+          htmlFor="bmc"
+          error={at("bmc")}
+        >
           <Input
             id="bmc"
             value={specs.bmc ?? ""}
@@ -573,13 +740,18 @@ function NetworkSpecs({
   onChange: (specs: DeviceSpecs) => void;
 }) {
   const set = useSetter(specs, onChange);
+  const { at, under } = useSpecErrors();
   const groups = specs.ports ?? [];
 
   return (
     <div className="flex flex-col gap-6">
       <FieldGroup title="Capability">
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Management" htmlFor="net-managed">
+          <Field
+            label="Management"
+            htmlFor="net-managed"
+            error={at("managed")}
+          >
             <Select
               id="net-managed"
               value={specs.managed ?? ""}
@@ -597,7 +769,11 @@ function NetworkSpecs({
               <option value="l3">Layer 3</option>
             </Select>
           </Field>
-          <Field label="PoE budget (W)" htmlFor="net-poe">
+          <Field
+            label="PoE budget (W)"
+            htmlFor="net-poe"
+            error={at("poeBudgetW")}
+          >
             <Input
               id="net-poe"
               type="number"
@@ -608,7 +784,11 @@ function NetworkSpecs({
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Switching capacity (Gbps)" htmlFor="net-cap">
+          <Field
+            label="Switching capacity (Gbps)"
+            htmlFor="net-cap"
+            error={at("switchingCapacityGbps")}
+          >
             <Input
               id="net-cap"
               type="number"
@@ -623,6 +803,7 @@ function NetworkSpecs({
             label="Forwarding rate (Mpps)"
             htmlFor="net-fwd"
             hint="The other half of the datasheet pair — capacity is bandwidth, this is packet rate."
+            error={at("forwardingRateMpps")}
           >
             <Input
               id="net-fwd"
@@ -635,7 +816,11 @@ function NetworkSpecs({
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Antennas" htmlFor="net-antennas">
+          <Field
+            label="Antennas"
+            htmlFor="net-antennas"
+            error={at("antennaCount")}
+          >
             <Input
               id="net-antennas"
               type="number"
@@ -649,6 +834,7 @@ function NetworkSpecs({
             label="Wi-Fi standards"
             htmlFor="net-wifi"
             hint="Comma separated, e.g. 802.11ax, 802.11ac."
+            error={under("wifiStandards")}
           >
             <Input
               id="net-wifi"
@@ -664,7 +850,11 @@ function NetworkSpecs({
             />
           </Field>
         </div>
-        <Field label="Firmware" htmlFor="net-fw">
+        <Field
+          label="Firmware"
+          htmlFor="net-fw"
+          error={at("firmware")}
+        >
           <Input
             id="net-fw"
             value={specs.firmware ?? ""}
@@ -694,6 +884,7 @@ function NetworkSpecs({
       <ListSection
         title="Port groups"
         description="How the datasheet describes it — a run of identical ports. Individual ports for cabling are managed separately."
+        path="ports"
         items={groups}
         addLabel="Add group"
         onAdd={() =>
@@ -702,7 +893,11 @@ function NetworkSpecs({
         onRemove={(i) => set({ ports: groups.filter((_, n) => n !== i) })}
         render={(group, i) => (
           <div className="flex flex-col gap-3 pr-6">
-            <Field label="Label" htmlFor={`pg-label-${i}`}>
+            <Field
+              label="Label"
+              htmlFor={`pg-label-${i}`}
+              error={at(`ports.${i}.label`)}
+            >
               <Input
                 id={`pg-label-${i}`}
                 value={group.label ?? ""}
@@ -715,7 +910,11 @@ function NetworkSpecs({
               />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Count" htmlFor={`pg-count-${i}`}>
+              <Field
+                label="Count"
+                htmlFor={`pg-count-${i}`}
+                error={at(`ports.${i}.count`)}
+              >
                 <Input
                   id={`pg-count-${i}`}
                   type="number"
@@ -729,7 +928,11 @@ function NetworkSpecs({
                   }}
                 />
               </Field>
-              <Field label="Speed (Mbps)" htmlFor={`pg-speed-${i}`}>
+              <Field
+                label="Speed (Mbps)"
+                htmlFor={`pg-speed-${i}`}
+                error={at(`ports.${i}.speedMbps`)}
+              >
                 <Input
                   id={`pg-speed-${i}`}
                   type="number"
@@ -744,7 +947,11 @@ function NetworkSpecs({
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Connector" htmlFor={`pg-kind-${i}`}>
+              <Field
+                label="Connector"
+                htmlFor={`pg-kind-${i}`}
+                error={at(`ports.${i}.kind`)}
+              >
                 <Select
                   id={`pg-kind-${i}`}
                   value={group.kind}
@@ -764,7 +971,11 @@ function NetworkSpecs({
                   ))}
                 </Select>
               </Field>
-              <Field label="PoE" htmlFor={`pg-poe-${i}`}>
+              <Field
+                label="PoE"
+                htmlFor={`pg-poe-${i}`}
+                error={at(`ports.${i}.poe`)}
+              >
                 <Select
                   id={`pg-poe-${i}`}
                   value={group.poe ?? "none"}
@@ -802,13 +1013,18 @@ function PduSpecs({
   onChange: (specs: DeviceSpecs) => void;
 }) {
   const set = useSetter(specs, onChange);
+  const { at } = useSpecErrors();
   const circuits = specs.circuits ?? [];
 
   return (
     <div className="flex flex-col gap-6">
       <FieldGroup title="Unit">
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Style" htmlFor="pdu-style">
+          <Field
+            label="Style"
+            htmlFor="pdu-style"
+            error={at("style")}
+          >
             <Select
               id="pdu-style"
               value={specs.style ?? ""}
@@ -824,7 +1040,11 @@ function PduSpecs({
               <option value="power-strip">Power strip</option>
             </Select>
           </Field>
-          <Field label="Input voltage" htmlFor="pdu-v">
+          <Field
+            label="Input voltage"
+            htmlFor="pdu-v"
+            error={at("inputVoltage")}
+          >
             <Input
               id="pdu-v"
               type="number"
@@ -847,6 +1067,7 @@ function PduSpecs({
       <ListSection
         title="Circuits"
         description="Each breaker separately — this is what lets the power view warn you before a circuit trips, rather than after."
+        path="circuits"
         items={circuits}
         addLabel="Add circuit"
         onAdd={() =>
@@ -860,7 +1081,11 @@ function PduSpecs({
         onRemove={(i) => set({ circuits: circuits.filter((_, n) => n !== i) })}
         render={(circuit, i) => (
           <div className="flex flex-col gap-3 pr-6">
-            <Field label="Label" htmlFor={`c-label-${i}`}>
+            <Field
+              label="Label"
+              htmlFor={`c-label-${i}`}
+              error={at(`circuits.${i}.label`)}
+            >
               <Input
                 id={`c-label-${i}`}
                 value={circuit.label ?? ""}
@@ -872,7 +1097,11 @@ function PduSpecs({
               />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Amp rating" htmlFor={`c-amp-${i}`}>
+              <Field
+                label="Amp rating"
+                htmlFor={`c-amp-${i}`}
+                error={at(`circuits.${i}.ampRating`)}
+              >
                 <Input
                   id={`c-amp-${i}`}
                   type="number"
@@ -888,7 +1117,11 @@ function PduSpecs({
                   }}
                 />
               </Field>
-              <Field label="Outlets" htmlFor={`c-out-${i}`}>
+              <Field
+                label="Outlets"
+                htmlFor={`c-out-${i}`}
+                error={at(`circuits.${i}.outletCount`)}
+              >
                 <Input
                   id={`c-out-${i}`}
                   type="number"
@@ -922,13 +1155,18 @@ function DiskShelfSpecs({
   onChange: (specs: DeviceSpecs) => void;
 }) {
   const set = useSetter(specs, onChange);
+  const { at } = useSpecErrors();
   const populated = specs.populated ?? [];
 
   return (
     <div className="flex flex-col gap-6">
       <FieldGroup title="Disk shelf">
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Bays" htmlFor="ds-bays">
+        <Field
+          label="Bays"
+          htmlFor="ds-bays"
+          error={at("bayCount")}
+        >
           <Input
             id="ds-bays"
             type="number"
@@ -937,7 +1175,11 @@ function DiskShelfSpecs({
             onChange={(e) => set({ bayCount: num(e.target.value) })}
           />
         </Field>
-        <Field label="Bay size" htmlFor="ds-ff">
+        <Field
+          label="Bay size"
+          htmlFor="ds-ff"
+          error={at("bayFormFactor")}
+        >
           <Select
             id="ds-ff"
             value={specs.bayFormFactor ?? ""}
@@ -955,7 +1197,11 @@ function DiskShelfSpecs({
           </Select>
         </Field>
       </div>
-      <Field label="Interface" htmlFor="ds-int">
+      <Field
+        label="Interface"
+        htmlFor="ds-int"
+        error={at("interface")}
+      >
         <Input
           id="ds-int"
           value={specs.interface ?? ""}
@@ -963,7 +1209,11 @@ function DiskShelfSpecs({
           onChange={(e) => set({ interface: e.target.value })}
         />
       </Field>
-      <Field label="Expander modules" htmlFor="ds-em">
+      <Field
+        label="Expander modules"
+        htmlFor="ds-em"
+        error={at("expanderModules")}
+      >
         <Input
           id="ds-em"
           type="number"
@@ -982,6 +1232,7 @@ function DiskShelfSpecs({
         }`}
         description="Group drives that are the same — twelve identical disks are one entry, not twelve."
         idPrefix="dsst"
+        path="populated"
         items={populated}
         onChange={(next) => set({ populated: next })}
       />
@@ -997,17 +1248,26 @@ function CloudSpecs({
   onChange: (specs: DeviceSpecs) => void;
 }) {
   const set = useSetter(specs, onChange);
+  const { at } = useSpecErrors();
   return (
     <FieldGroup title="Cloud service">
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Provider" htmlFor="cl-prov">
+        <Field
+          label="Provider"
+          htmlFor="cl-prov"
+          error={at("provider")}
+        >
           <Input
             id="cl-prov"
             value={specs.provider ?? ""}
             onChange={(e) => set({ provider: e.target.value })}
           />
         </Field>
-        <Field label="Region" htmlFor="cl-reg">
+        <Field
+          label="Region"
+          htmlFor="cl-reg"
+          error={at("region")}
+        >
           <Input
             id="cl-reg"
             value={specs.region ?? ""}
@@ -1015,7 +1275,11 @@ function CloudSpecs({
           />
         </Field>
       </div>
-      <Field label="Plan" htmlFor="cl-plan">
+      <Field
+        label="Plan"
+        htmlFor="cl-plan"
+        error={at("plan")}
+      >
         <Input
           id="cl-plan"
           value={specs.plan ?? ""}
@@ -1023,7 +1287,11 @@ function CloudSpecs({
         />
       </Field>
       <div className="grid grid-cols-3 gap-3">
-        <Field label="vCPU" htmlFor="cl-cpu">
+        <Field
+          label="vCPU"
+          htmlFor="cl-cpu"
+          error={at("vcpu")}
+        >
           <Input
             id="cl-cpu"
             type="number"
@@ -1032,7 +1300,11 @@ function CloudSpecs({
             onChange={(e) => set({ vcpu: num(e.target.value) })}
           />
         </Field>
-        <Field label="RAM (GB)" htmlFor="cl-ram">
+        <Field
+          label="RAM (GB)"
+          htmlFor="cl-ram"
+          error={at("ramGb")}
+        >
           <Input
             id="cl-ram"
             type="number"
@@ -1041,7 +1313,11 @@ function CloudSpecs({
             onChange={(e) => set({ ramGb: num(e.target.value) })}
           />
         </Field>
-        <Field label="Disk (GB)" htmlFor="cl-disk">
+        <Field
+          label="Disk (GB)"
+          htmlFor="cl-disk"
+          error={at("storageGb")}
+        >
           <Input
             id="cl-disk"
             type="number"
@@ -1051,7 +1327,11 @@ function CloudSpecs({
           />
         </Field>
       </div>
-      <Field label="Monthly cost (cents)" htmlFor="cl-cost">
+      <Field
+        label="Monthly cost (cents)"
+        htmlFor="cl-cost"
+        error={at("monthlyCostCents")}
+      >
         <Input
           id="cl-cost"
           type="number"
@@ -1064,6 +1344,7 @@ function CloudSpecs({
         label="What it is for"
         htmlFor="cl-purpose"
         hint="Why this lives off-site rather than in the rack."
+        error={at("purpose")}
       >
         <Textarea
           id="cl-purpose"
@@ -1092,19 +1373,25 @@ function GenericSpecs({
   onChange: (specs: DeviceSpecs) => void;
 }) {
   const set = useSetter(specs, onChange);
+  const { at } = useSpecErrors();
   const fields = specs.fields ?? [];
 
   return (
     <ListSection
       title="Custom fields"
       description="Anything the catalogue does not model. These show on the device's public panel exactly as written."
+      path="fields"
       items={fields}
       addLabel="Add field"
       onAdd={() => set({ fields: [...fields, { label: "", value: "" }] })}
       onRemove={(i) => set({ fields: fields.filter((_, n) => n !== i) })}
       render={(field, i) => (
         <div className="grid grid-cols-2 gap-3 pr-6">
-          <Field label="Label" htmlFor={`gf-l-${i}`}>
+          <Field
+            label="Label"
+            htmlFor={`gf-l-${i}`}
+            error={at(`fields.${i}.label`)}
+          >
             <Input
               id={`gf-l-${i}`}
               value={field.label}
@@ -1115,7 +1402,11 @@ function GenericSpecs({
               }}
             />
           </Field>
-          <Field label="Value" htmlFor={`gf-v-${i}`}>
+          <Field
+            label="Value"
+            htmlFor={`gf-v-${i}`}
+            error={at(`fields.${i}.value`)}
+          >
             <Input
               id={`gf-v-${i}`}
               value={field.value}
@@ -1147,26 +1438,35 @@ function StorageList({
   title,
   description,
   idPrefix,
+  path,
   items,
   onChange,
 }: {
   title: string;
   description: string;
   idPrefix: string;
+  /** Where the list sits in the specs: `storage`, or a shelf's `populated`. */
+  path: "storage" | "populated";
   items: Storage[];
   onChange: (items: Storage[]) => void;
 }) {
+  const { at } = useSpecErrors();
   return (
       <ListSection
         title={title}
         description={description}
+        path={path}
         items={items}
         addLabel="Add drives"
         onAdd={() => onChange([...items, {}])}
         onRemove={(i) => onChange(items.filter((_, n) => n !== i))}
         render={(entry, i) => (
           <div className="flex flex-col gap-3 pr-6">
-            <Field label="Label" htmlFor={`${idPrefix}-label-${i}`}>
+            <Field
+              label="Label"
+              htmlFor={`${idPrefix}-label-${i}`}
+              error={at(`${path}.${i}.label`)}
+            >
               <Input
                 id={`${idPrefix}-label-${i}`}
                 value={entry.label ?? ""}
@@ -1179,7 +1479,11 @@ function StorageList({
               />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Count" htmlFor={`${idPrefix}-count-${i}`}>
+              <Field
+                label="Count"
+                htmlFor={`${idPrefix}-count-${i}`}
+                error={at(`${path}.${i}.count`)}
+              >
                 <Input
                   id={`${idPrefix}-count-${i}`}
                   type="number"
@@ -1193,7 +1497,11 @@ function StorageList({
                   }}
                 />
               </Field>
-              <Field label="TB each" htmlFor={`${idPrefix}-cap-${i}`}>
+              <Field
+                label="TB each"
+                htmlFor={`${idPrefix}-cap-${i}`}
+                error={at(`${path}.${i}.capacityTb`)}
+              >
                 <Input
                   id={`${idPrefix}-cap-${i}`}
                   type="number"
@@ -1209,7 +1517,11 @@ function StorageList({
               </Field>
             </div>
             <div className="grid grid-cols-3 gap-3">
-              <Field label="Protocol" htmlFor={`${idPrefix}-proto-${i}`}>
+              <Field
+                label="Protocol"
+                htmlFor={`${idPrefix}-proto-${i}`}
+                error={at(`${path}.${i}.protocol`)}
+              >
                 <Select
                   id={`${idPrefix}-proto-${i}`}
                   value={entry.protocol ?? ""}
@@ -1231,7 +1543,11 @@ function StorageList({
                   ))}
                 </Select>
               </Field>
-              <Field label="Medium" htmlFor={`${idPrefix}-med-${i}`}>
+              <Field
+                label="Medium"
+                htmlFor={`${idPrefix}-med-${i}`}
+                error={at(`${path}.${i}.medium`)}
+              >
                 <Select
                   id={`${idPrefix}-med-${i}`}
                   value={entry.medium ?? ""}
@@ -1253,7 +1569,11 @@ function StorageList({
                   ))}
                 </Select>
               </Field>
-              <Field label="Form factor" htmlFor={`${idPrefix}-ff-${i}`}>
+              <Field
+                label="Form factor"
+                htmlFor={`${idPrefix}-ff-${i}`}
+                error={at(`${path}.${i}.formFactor`)}
+              >
                 <Select
                   id={`${idPrefix}-ff-${i}`}
                   value={entry.formFactor ?? ""}
@@ -1277,7 +1597,11 @@ function StorageList({
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Model" htmlFor={`${idPrefix}-model-${i}`}>
+              <Field
+                label="Model"
+                htmlFor={`${idPrefix}-model-${i}`}
+                error={at(`${path}.${i}.model`)}
+              >
                 <Input
                   id={`${idPrefix}-model-${i}`}
                   value={entry.model ?? ""}
@@ -1288,7 +1612,11 @@ function StorageList({
                   }}
                 />
               </Field>
-              <Field label="Arrangement" htmlFor={`${idPrefix}-arr-${i}`}>
+              <Field
+                label="Arrangement"
+                htmlFor={`${idPrefix}-arr-${i}`}
+                error={at(`${path}.${i}.arrangement`)}
+              >
                 <Input
                   id={`${idPrefix}-arr-${i}`}
                   value={entry.arrangement ?? ""}
@@ -1325,6 +1653,7 @@ function UpsSpecs({
   onChange: (specs: DeviceSpecs) => void;
 }) {
   const set = useSetter(specs, onChange);
+  const { at } = useSpecErrors();
 
   return (
     <div className="flex flex-col gap-6">
@@ -1333,7 +1662,11 @@ function UpsSpecs({
         description="VA is what the label says; watts is what it will actually carry. Both are worth recording — the ratio is the unit's power factor."
       >
         <div className="grid grid-cols-2 gap-3">
-          <Field label="VA rating" htmlFor="ups-va">
+          <Field
+            label="VA rating"
+            htmlFor="ups-va"
+            error={at("capacityVa")}
+          >
             <Input
               id="ups-va"
               type="number"
@@ -1342,7 +1675,11 @@ function UpsSpecs({
               onChange={(e) => set({ capacityVa: num(e.target.value) })}
             />
           </Field>
-          <Field label="Watts" htmlFor="ups-w">
+          <Field
+            label="Watts"
+            htmlFor="ups-w"
+            error={at("capacityW")}
+          >
             <Input
               id="ups-w"
               type="number"
@@ -1353,7 +1690,11 @@ function UpsSpecs({
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Topology" htmlFor="ups-topology">
+          <Field
+            label="Topology"
+            htmlFor="ups-topology"
+            error={at("topology")}
+          >
             <Select
               id="ups-topology"
               value={specs.topology ?? ""}
@@ -1369,7 +1710,11 @@ function UpsSpecs({
               <option value="online">Online / double conversion</option>
             </Select>
           </Field>
-          <Field label="Outlets" htmlFor="ups-outlets">
+          <Field
+            label="Outlets"
+            htmlFor="ups-outlets"
+            error={at("outletCount")}
+          >
             <Input
               id="ups-outlets"
               type="number"
@@ -1386,7 +1731,11 @@ function UpsSpecs({
         description="When they went in matters more than anything else here: a UPS with tired batteries fails at the one moment it is needed."
       >
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Battery count" htmlFor="ups-batteries">
+          <Field
+            label="Battery count"
+            htmlFor="ups-batteries"
+            error={at("batteryCount")}
+          >
             <Input
               id="ups-batteries"
               type="number"
@@ -1399,6 +1748,7 @@ function UpsSpecs({
             label="Installed"
             htmlFor="ups-battery-date"
             hint="Roughly is fine."
+            error={at("batteryInstalledAt")}
           >
             <Input
               id="ups-battery-date"
@@ -1433,13 +1783,18 @@ function PatchPanelSpecs({
   onChange: (specs: DeviceSpecs) => void;
 }) {
   const set = useSetter(specs, onChange);
+  const { at } = useSpecErrors();
   const keystones = specs.keystones ?? [];
 
   return (
     <div className="flex flex-col gap-6">
       <FieldGroup title="Panel">
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Style" htmlFor="pp-style">
+          <Field
+            label="Style"
+            htmlFor="pp-style"
+            error={at("style")}
+          >
             <Select
               id="pp-style"
               value={specs.style}
@@ -1452,7 +1807,11 @@ function PatchPanelSpecs({
               <option value="fiber">Fibre</option>
             </Select>
           </Field>
-          <Field label="Positions" htmlFor="pp-count">
+          <Field
+            label="Positions"
+            htmlFor="pp-count"
+            error={at("portCount")}
+          >
             <Input
               id="pp-count"
               type="number"
@@ -1463,7 +1822,11 @@ function PatchPanelSpecs({
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Connector" htmlFor="pp-kind">
+          <Field
+            label="Connector"
+            htmlFor="pp-kind"
+            error={at("portKind")}
+          >
             <Select
               id="pp-kind"
               value={specs.portKind ?? ""}
@@ -1481,7 +1844,12 @@ function PatchPanelSpecs({
               ))}
             </Select>
           </Field>
-          <Field label="Category" htmlFor="pp-category" hint="Cat6, Cat6a, OS2…">
+          <Field
+            label="Category"
+            htmlFor="pp-category"
+            hint="Cat6, Cat6a, OS2…"
+            error={at("category")}
+          >
             <Input
               id="pp-category"
               value={specs.category ?? ""}
@@ -1506,6 +1874,7 @@ function PatchPanelSpecs({
       <ListSection
         title="Keystone positions"
         description="Only worth filling in for a keystone panel, where each position is whatever you put in it."
+        path="keystones"
         items={keystones}
         addLabel="Add position"
         onAdd={() =>
@@ -1522,7 +1891,11 @@ function PatchPanelSpecs({
         render={(stone, i) => (
           <div className="flex flex-col gap-3 pr-6">
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Position" htmlFor={`ks-pos-${i}`}>
+              <Field
+                label="Position"
+                htmlFor={`ks-pos-${i}`}
+                error={at(`keystones.${i}.position`)}
+              >
                 <Input
                   id={`ks-pos-${i}`}
                   type="number"
@@ -1536,7 +1909,11 @@ function PatchPanelSpecs({
                   }}
                 />
               </Field>
-              <Field label="Connector" htmlFor={`ks-kind-${i}`}>
+              <Field
+                label="Connector"
+                htmlFor={`ks-kind-${i}`}
+                error={at(`keystones.${i}.kind`)}
+              >
                 <Select
                   id={`ks-kind-${i}`}
                   value={stone.kind ?? ""}
@@ -1559,7 +1936,11 @@ function PatchPanelSpecs({
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Label" htmlFor={`ks-label-${i}`}>
+              <Field
+                label="Label"
+                htmlFor={`ks-label-${i}`}
+                error={at(`keystones.${i}.label`)}
+              >
                 <Input
                   id={`ks-label-${i}`}
                   value={stone.label ?? ""}
@@ -1575,6 +1956,7 @@ function PatchPanelSpecs({
                 label="Goes to"
                 htmlFor={`ks-dest-${i}`}
                 hint="The other end of the run."
+                error={at(`keystones.${i}.destination`)}
               >
                 <Input
                   id={`ks-dest-${i}`}
@@ -1605,6 +1987,7 @@ function ShelfSpecs({
   onChange: (specs: DeviceSpecs) => void;
 }) {
   const set = useSetter(specs, onChange);
+  const { at } = useSpecErrors();
 
   return (
     <FieldGroup
@@ -1625,7 +2008,11 @@ function ShelfSpecs({
           ? "Contents stand inside the shelf's unit."
           : "The shelf takes a unit; contents sit above it."}
       </p>
-      <Field label="Style" htmlFor="sh-style">
+      <Field
+        label="Style"
+        htmlFor="sh-style"
+        error={at("style")}
+      >
         <Select
           id="sh-style"
           value={specs.style ?? ""}
@@ -1642,7 +2029,11 @@ function ShelfSpecs({
         </Select>
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Depth (mm)" htmlFor="sh-depth">
+        <Field
+          label="Depth (mm)"
+          htmlFor="sh-depth"
+          error={at("depthMm")}
+        >
           <Input
             id="sh-depth"
             type="number"
@@ -1651,7 +2042,11 @@ function ShelfSpecs({
             onChange={(e) => set({ depthMm: num(e.target.value) })}
           />
         </Field>
-        <Field label="Max load (kg)" htmlFor="sh-load">
+        <Field
+          label="Max load (kg)"
+          htmlFor="sh-load"
+          error={at("maxLoadKg")}
+        >
           <Input
             id="sh-load"
             type="number"
@@ -1676,11 +2071,16 @@ function MonitorSpecs({
   onChange: (specs: DeviceSpecs) => void;
 }) {
   const set = useSetter(specs, onChange);
+  const { at } = useSpecErrors();
 
   return (
     <FieldGroup title="Display">
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Size (inches)" htmlFor="mon-size">
+        <Field
+          label="Size (inches)"
+          htmlFor="mon-size"
+          error={at("sizeInches")}
+        >
           <Input
             id="mon-size"
             type="number"
@@ -1690,7 +2090,11 @@ function MonitorSpecs({
             onChange={(e) => set({ sizeInches: num(e.target.value) })}
           />
         </Field>
-        <Field label="Resolution" htmlFor="mon-res">
+        <Field
+          label="Resolution"
+          htmlFor="mon-res"
+          error={at("resolution")}
+        >
           <Input
             id="mon-res"
             value={specs.resolution ?? ""}
@@ -1700,7 +2104,11 @@ function MonitorSpecs({
         </Field>
       </div>
       <div className="grid grid-cols-3 gap-3">
-        <Field label="Refresh (Hz)" htmlFor="mon-hz">
+        <Field
+          label="Refresh (Hz)"
+          htmlFor="mon-hz"
+          error={at("refreshHz")}
+        >
           <Input
             id="mon-hz"
             type="number"
@@ -1709,7 +2117,11 @@ function MonitorSpecs({
             onChange={(e) => set({ refreshHz: num(e.target.value) })}
           />
         </Field>
-        <Field label="Panel" htmlFor="mon-panel">
+        <Field
+          label="Panel"
+          htmlFor="mon-panel"
+          error={at("panelType")}
+        >
           <Input
             id="mon-panel"
             value={specs.panelType ?? ""}
@@ -1717,7 +2129,11 @@ function MonitorSpecs({
             onChange={(e) => set({ panelType: e.target.value || undefined })}
           />
         </Field>
-        <Field label="Mounting" htmlFor="mon-mount">
+        <Field
+          label="Mounting"
+          htmlFor="mon-mount"
+          error={at("mount")}
+        >
           <Select
             id="mon-mount"
             value={specs.mount ?? ""}
@@ -1756,6 +2172,7 @@ function KvmSpecs({
   onChange: (specs: DeviceSpecs) => void;
 }) {
   const set = useSetter(specs, onChange);
+  const { at } = useSpecErrors();
 
   return (
     <FieldGroup
@@ -1763,7 +2180,11 @@ function KvmSpecs({
       description="A drawer with a screen in it, a networked board like a PiKVM, or a plain switch between machines."
     >
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Style" htmlFor="kvm-style">
+        <Field
+          label="Style"
+          htmlFor="kvm-style"
+          error={at("style")}
+        >
           <Select
             id="kvm-style"
             value={specs.style ?? ""}
@@ -1778,7 +2199,11 @@ function KvmSpecs({
             <option value="kvm-switch">KVM switch</option>
           </Select>
         </Field>
-        <Field label="Machines it reaches" htmlFor="kvm-ports">
+        <Field
+          label="Machines it reaches"
+          htmlFor="kvm-ports"
+          error={at("portCount")}
+        >
           <Input
             id="kvm-ports"
             type="number"
@@ -1788,7 +2213,11 @@ function KvmSpecs({
           />
         </Field>
       </div>
-      <Field label="Max resolution" htmlFor="kvm-res">
+      <Field
+        label="Max resolution"
+        htmlFor="kvm-res"
+        error={at("maxResolution")}
+      >
         <Input
           id="kvm-res"
           value={specs.maxResolution ?? ""}

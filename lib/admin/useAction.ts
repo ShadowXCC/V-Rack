@@ -22,6 +22,8 @@ export interface ActionRunner {
   error: string | null;
   /** Messages for a named field, ready to hand to `<Field error={…}>`. */
   fieldError: (name: string) => string[] | undefined;
+  /** Every path with a message, e.g. `specs.cpu.cores` — for flagging a tab. */
+  fieldErrorPaths: string[];
   /** True when anything at all went wrong. */
   failed: boolean;
   /**
@@ -73,10 +75,16 @@ export function useAction(): ActionRunner {
     [fieldErrors],
   );
 
+  const fieldErrorPaths = React.useMemo(
+    () => Object.keys(fieldErrors),
+    [fieldErrors],
+  );
+
   return {
     pending,
     error,
     fieldError,
+    fieldErrorPaths,
     failed: error != null,
     setError,
     run,

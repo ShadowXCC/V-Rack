@@ -66,6 +66,52 @@ test("a device form shows the message in the inspector, not far away", async ({
   await expect(idle).toContainText(/less than|Too big|20000/i);
 });
 
+/**
+ * Even with that fixed, only three device fields showed their message, and a
+ * spec's never could: the error map kept only the first segment of each path,
+ * so every spec problem landed under `specs`. The tab that holds the problem is
+ * now marked, since the Save button is shared by all of them.
+ */
+test("a spec problem is flagged on the Specs tab and beside its field", async ({
+  page,
+}) => {
+  await page.goto("/admin/racks/r-main");
+  await page.getByRole("button", { name: /^Core switch,/ }).click();
+
+  // A PoE budget of nothing: the schema wants more than zero. Saved from
+  // Details, so the problem is on a tab nobody is looking at.
+  await page.getByRole("tab", { name: /^Specs/ }).click();
+  await page.fill("#net-poe", "0");
+  await page.getByRole("tab", { name: /^Details/ }).click();
+  await page.getByRole("button", { name: /^Save$/ }).click();
+
+  await expect(page.getByText(/Some fields need fixing/i)).toBeVisible();
+  await expect(
+    page.getByRole("tab", { name: "Specs (needs fixing)" }),
+  ).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Details", exact: true })).toBeVisible();
+
+  await page.getByRole("tab", { name: /^Specs/ }).click();
+  const poe = page.locator("#net-poe").locator("xpath=..");
+  await expect(poe).toContainText(/greater than 0/i);
+});
+
+test("a details problem is flagged on the Details tab", async ({ page }) => {
+  await page.goto("/admin/racks/r-main");
+  await page.getByRole("button", { name: /^Core switch,/ }).click();
+
+  // Half a cent: the price is in cents, so it has to be whole.
+  await page.fill("#d-price", "12.5");
+  await page.getByRole("button", { name: /^Save$/ }).click();
+
+  await expect(
+    page.getByRole("tab", { name: "Details (needs fixing)" }),
+  ).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Specs", exact: true })).toBeVisible();
+  const price = page.locator("#d-price").locator("xpath=..");
+  await expect(price).toContainText(/whole number/i);
+});
+
 test("a rack's purpose is rendered as Markdown for visitors", async ({
   page,
 }) => {

@@ -134,6 +134,8 @@ export interface DeviceInspectorProps {
   error: string | null;
   /** Per-field messages from the last failed save. */
   fieldError?: (name: string) => string[] | undefined;
+  /** Every path the last failed save objected to, for flagging tabs. */
+  errorPaths?: readonly string[];
   onSave: (draft: DeviceDraft) => void;
   onDelete: () => void;
   onClose: () => void;
@@ -153,6 +155,7 @@ export function DeviceInspector({
   saving,
   error,
   fieldError,
+  errorPaths,
   onSave,
   onDelete,
   onClose,
@@ -241,6 +244,31 @@ export function DeviceInspector({
   // no longer on offer.
   const activeTab = tabs.some(([value]) => value === tab) ? tab : "details";
 
+  // Which tabs the last failed save found a problem on. Everything the Save
+  // button sends is on Details or Specs; ports and software have editors of
+  // their own, so this form never has anything to flag on those two.
+  const flaggedTabs = React.useMemo(() => {
+    const paths = errorPaths ?? [];
+    const onSpecs = (path: string) => path === "specs" || path.startsWith("specs.");
+    const flagged: Tab[] = [];
+    if (paths.some((path) => !onSpecs(path))) flagged.push("details");
+    if (paths.some(onSpecs)) flagged.push("specs");
+    return flagged;
+  }, [errorPaths]);
+
+  // The same messages as the Details fields get, relative to `specs`.
+  const specErrorPaths = React.useMemo(
+    () =>
+      (errorPaths ?? [])
+        .filter((path) => path.startsWith("specs."))
+        .map((path) => path.slice("specs.".length)),
+    [errorPaths],
+  );
+  const specFieldError = React.useCallback(
+    (path: string) => fieldError?.(`specs.${path}`),
+    [fieldError],
+  );
+
   const rackKind = rack ? rackFormFactor(rack.formFactor).kind : null;
   const inRack = rackKind === "rack";
   // Standing on something else, so its height is clearance rather than chassis.
@@ -271,6 +299,7 @@ export function DeviceInspector({
         tabs={tabs}
         value={activeTab}
         onChange={setTab}
+        flagged={flaggedTabs}
         className="shrink-0 overflow-x-auto"
       />
 
@@ -293,14 +322,22 @@ export function DeviceInspector({
                 />
               </Field>
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Vendor" htmlFor="d-vendor">
+                <Field
+                  label="Vendor"
+                  htmlFor="d-vendor"
+                  error={fieldError?.("vendor")}
+                >
                   <Input
                     id="d-vendor"
                     value={draft.vendor}
                     onChange={(e) => set("vendor", e.target.value)}
                   />
                 </Field>
-                <Field label="Model" htmlFor="d-model">
+                <Field
+                  label="Model"
+                  htmlFor="d-model"
+                  error={fieldError?.("model")}
+                >
                   <Input
                     id="d-model"
                     value={draft.model}
@@ -309,7 +346,11 @@ export function DeviceInspector({
                 </Field>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Type" htmlFor="d-type">
+                <Field
+                  label="Type"
+                  htmlFor="d-type"
+                  error={fieldError?.("typeSlug")}
+                >
                   <Select
                     id="d-type"
                     value={draft.typeSlug}
@@ -335,7 +376,11 @@ export function DeviceInspector({
                     ))}
                   </Select>
                 </Field>
-                <Field label="Status" htmlFor="d-status">
+                <Field
+                  label="Status"
+                  htmlFor="d-status"
+                  error={fieldError?.("status")}
+                >
                   <Select
                     id="d-status"
                     value={draft.status}
@@ -368,7 +413,11 @@ export function DeviceInspector({
                   that has to be thrown away. */}
               {inRack && (
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label="Mounting" htmlFor="d-mount">
+                  <Field
+                    label="Mounting"
+                    htmlFor="d-mount"
+                    error={fieldError?.("mountStyle")}
+                  >
                     <Select
                       id="d-mount"
                       value={draft.mountStyle}
@@ -403,6 +452,7 @@ export function DeviceInspector({
                   <Field
                     label="Lowest unit"
                     htmlFor="d-ustart"
+                    error={fieldError?.("uStart")}
                     hint={rack ? `1 to ${rack.uHeight}` : undefined}
                   >
                     <Input
@@ -428,6 +478,7 @@ export function DeviceInspector({
                 <Field
                   label={carried ? "Clearance (U)" : "Height (U)"}
                   htmlFor="d-uheight"
+                  error={fieldError?.("uHeight")}
                   hint={
                     carried
                       ? "How much room it needs above whatever it stands on."
@@ -447,6 +498,7 @@ export function DeviceInspector({
                 <Field
                   label="Position across"
                   htmlFor="d-width"
+                  error={fieldError?.("widthFraction")}
                   hint="Two half-width devices share one unit."
                 >
                   <Select
@@ -466,6 +518,7 @@ export function DeviceInspector({
                 <Field
                   label="Rack width"
                   htmlFor="d-mountwidth"
+                  error={fieldError?.("mountWidth")}
                   hint="What size rails it is built for. Narrower gear fits a wider rack."
                 >
                   <Select
@@ -496,7 +549,11 @@ export function DeviceInspector({
                     })}
                   </Select>
                 </Field>
-                <Field label="Face" htmlFor="d-face">
+                <Field
+                  label="Face"
+                  htmlFor="d-face"
+                  error={fieldError?.("face")}
+                >
                   <Select
                     id="d-face"
                     value={draft.face}
@@ -515,6 +572,7 @@ export function DeviceInspector({
                 <Field
                   label={hostWording.fieldLabel}
                   htmlFor="d-parent"
+                  error={fieldError?.("parentDeviceId")}
                   hint={hostWording.hint}
                 >
                   <Select
@@ -678,7 +736,11 @@ export function DeviceInspector({
               description="Most of this can be hidden from the public site in Settings → Visibility."
             >
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Hostname" htmlFor="d-host">
+                <Field
+                  label="Hostname"
+                  htmlFor="d-host"
+                  error={fieldError?.("hostname")}
+                >
                   <Input
                     id="d-host"
                     mono
@@ -686,7 +748,11 @@ export function DeviceInspector({
                     onChange={(e) => set("hostname", e.target.value)}
                   />
                 </Field>
-                <Field label="IP address" htmlFor="d-ip">
+                <Field
+                  label="IP address"
+                  htmlFor="d-ip"
+                  error={fieldError?.("primaryIp")}
+                >
                   <Input
                     id="d-ip"
                     mono
@@ -694,7 +760,11 @@ export function DeviceInspector({
                     onChange={(e) => set("primaryIp", e.target.value)}
                   />
                 </Field>
-                <Field label="MAC address" htmlFor="d-mac">
+                <Field
+                  label="MAC address"
+                  htmlFor="d-mac"
+                  error={fieldError?.("macAddress")}
+                >
                   <Input
                     id="d-mac"
                     mono
@@ -702,7 +772,11 @@ export function DeviceInspector({
                     onChange={(e) => set("macAddress", e.target.value)}
                   />
                 </Field>
-                <Field label="Serial number" htmlFor="d-serial">
+                <Field
+                  label="Serial number"
+                  htmlFor="d-serial"
+                  error={fieldError?.("serialNumber")}
+                >
                   <Input
                     id="d-serial"
                     mono
@@ -710,7 +784,11 @@ export function DeviceInspector({
                     onChange={(e) => set("serialNumber", e.target.value)}
                   />
                 </Field>
-                <Field label="Firmware" htmlFor="d-fw">
+                <Field
+                  label="Firmware"
+                  htmlFor="d-fw"
+                  error={fieldError?.("firmwareVersion")}
+                >
                   <Input
                     id="d-fw"
                     mono
@@ -718,7 +796,11 @@ export function DeviceInspector({
                     onChange={(e) => set("firmwareVersion", e.target.value)}
                   />
                 </Field>
-                <Field label="Asset tag" htmlFor="d-asset">
+                <Field
+                  label="Asset tag"
+                  htmlFor="d-asset"
+                  error={fieldError?.("assetTag")}
+                >
                   <Input
                     id="d-asset"
                     mono
@@ -727,7 +809,11 @@ export function DeviceInspector({
                   />
                 </Field>
               </div>
-              <Field label="Management URL" htmlFor="d-mgmt">
+              <Field
+                label="Management URL"
+                htmlFor="d-mgmt"
+                error={fieldError?.("managementUrl")}
+              >
                 <Input
                   id="d-mgmt"
                   value={draft.managementUrl}
@@ -749,6 +835,7 @@ export function DeviceInspector({
                 <Field
                   label="Price"
                   htmlFor="d-price"
+                  error={fieldError?.("priceCents")}
                   hint="In cents, so 129900 is 1,299.00."
                 >
                   <Input
@@ -765,7 +852,11 @@ export function DeviceInspector({
                     }
                   />
                 </Field>
-                <Field label="Bought" htmlFor="d-bought">
+                <Field
+                  label="Bought"
+                  htmlFor="d-bought"
+                  error={fieldError?.("purchasedAt")}
+                >
                   <Input
                     id="d-bought"
                     type="date"
@@ -777,7 +868,11 @@ export function DeviceInspector({
                   />
                 </Field>
               </div>
-              <Field label="Warranty until" htmlFor="d-warranty">
+              <Field
+                label="Warranty until"
+                htmlFor="d-warranty"
+                error={fieldError?.("warrantyUntil")}
+              >
                 <Input
                   id="d-warranty"
                   type="date"
@@ -806,6 +901,7 @@ export function DeviceInspector({
               <Field
                 label="Public note"
                 htmlFor="d-notes"
+                error={fieldError?.("notesMarkdown")}
                 hint="Markdown. Shown on the device's panel."
               >
                 <Textarea
@@ -818,6 +914,7 @@ export function DeviceInspector({
               <Field
                 label="Private note"
                 htmlFor="d-private"
+                error={fieldError?.("privateNotes")}
                 hint="Only ever visible here."
               >
                 <Textarea
@@ -841,6 +938,8 @@ export function DeviceInspector({
           <SpecsForm
             specs={draft.specs}
             onChange={(specs) => set("specs", specs)}
+            fieldError={specFieldError}
+            errorPaths={specErrorPaths}
           />
         )}
 
