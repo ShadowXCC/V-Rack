@@ -13,6 +13,7 @@ import {
   pcieBandwidthGbps,
   totalRamGb,
   totalStorageTb,
+  type PcieCard,
   type Storage,
 } from "@/lib/specs/common";
 import type { DeviceSpecs } from "@/lib/specs/schemas";
@@ -141,6 +142,16 @@ function num(value: string): number | undefined {
   if (value === "") return undefined;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+/**
+ * A card with a new kind, minus what only the old kind could have — VRAM is a
+ * GPU's, and a stale figure would otherwise ride along on a NIC.
+ */
+function withKind(card: PcieCard, kind: PcieCard["kind"]): PcieCard {
+  const next: PcieCard = { ...card, kind };
+  if (kind !== "gpu") delete next.vramGb;
+  return next;
 }
 
 function ListSection<T>({
@@ -555,11 +566,11 @@ function ComputeSpecs({
                     value={card.kind ?? ""}
                     onChange={(e) => {
                       const next = [...pcie];
-                      next[i] = {
-                        ...card,
-                        kind: (e.target.value ||
+                      next[i] = withKind(
+                        card,
+                        (e.target.value ||
                           undefined) as (typeof PCIE_CARD_KINDS)[number],
-                      };
+                      );
                       set({ pcie: next });
                     }}
                   >
@@ -622,23 +633,27 @@ function ComputeSpecs({
                   = {bandwidth} GB/s
                 </p>
               )}
-              <Field
-                label="VRAM (GB)"
-                htmlFor={`pcie-vram-${i}`}
-                error={at(`pcie.${i}.vramGb`)}
-              >
-                <Input
-                  id={`pcie-vram-${i}`}
-                  type="number"
-                  mono
-                  value={card.vramGb ?? ""}
-                  onChange={(e) => {
-                    const next = [...pcie];
-                    next[i] = { ...card, vramGb: num(e.target.value) };
-                    set({ pcie: next });
-                  }}
-                />
-              </Field>
+              {/* Shown for a non-GPU only when a value is already there, so an
+                  imported one can still be seen and cleared. */}
+              {(card.kind === "gpu" || card.vramGb != null) && (
+                <Field
+                  label="VRAM (GB)"
+                  htmlFor={`pcie-vram-${i}`}
+                  error={at(`pcie.${i}.vramGb`)}
+                >
+                  <Input
+                    id={`pcie-vram-${i}`}
+                    type="number"
+                    mono
+                    value={card.vramGb ?? ""}
+                    onChange={(e) => {
+                      const next = [...pcie];
+                      next[i] = { ...card, vramGb: num(e.target.value) };
+                      set({ pcie: next });
+                    }}
+                  />
+                </Field>
+              )}
             </div>
           );
         }}
