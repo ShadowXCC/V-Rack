@@ -1,5 +1,6 @@
 import { cableCategory } from "@/lib/specs/cabling";
 import { POE_PORT_WATTS } from "@/lib/specs/common";
+import { deviceType } from "@/lib/specs/deviceTypes";
 import type { Lab, LabDevice } from "./types";
 import { flattenDevices } from "./types";
 
@@ -80,6 +81,8 @@ export interface PowerReport {
 }
 
 function deviceDraw(device: LabDevice): { idle: number; max: number } | null {
+  // A figure left on a shelf by an old edit or an import is not a load.
+  if (!deviceType(device.typeSlug).drawsPower) return null;
   if (device.powerIdleW == null && device.powerMaxW == null) return null;
   const idle = device.powerIdleW ?? device.powerMaxW ?? 0;
   const max = device.powerMaxW ?? device.powerIdleW ?? 0;
@@ -96,18 +99,12 @@ export function computePower(lab: Lab): PowerReport {
   const unknownDrawDeviceIds: string[] = [];
 
   for (const device of devices) {
-    if (device.typeSlug === "cloud-service") continue;
+    if (!deviceType(device.typeSlug).drawsPower) continue;
     const draw = deviceDraw(device);
     if (!draw) {
-      // PDUs, panels and shelves genuinely draw nothing; only flag the things
-      // that plainly should have a figure.
-      if (
-        !["pdu", "patch-panel", "brush-panel", "blank-panel", "shelf"].includes(
-          device.typeSlug,
-        )
-      ) {
-        unknownDrawDeviceIds.push(device.id);
-      }
+      // A PDU's own draw is a rounding error next to what it feeds, so a
+      // missing figure there is not worth flagging.
+      if (device.typeSlug !== "pdu") unknownDrawDeviceIds.push(device.id);
       continue;
     }
     idleW += draw.idle;
@@ -238,7 +235,7 @@ export function computePower(lab: Lab): PowerReport {
   const unpoweredDeviceIds = devices
     .filter(
       (d) =>
-        d.typeSlug !== "cloud-service" &&
+        deviceType(d.typeSlug).drawsPower &&
         d.typeSlug !== "pdu" &&
         // A HAT has no power cable and never will — it draws through the board
         // it is bolted to, whose own cable is already accounted for. Flagging

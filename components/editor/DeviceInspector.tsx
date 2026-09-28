@@ -121,6 +121,19 @@ export function draftFromDevice(device: LabDevice): DeviceDraft {
   };
 }
 
+/** The fields that only mean something on a device with a network identity. */
+const ADDRESS_FIELDS = [
+  "hostname",
+  "primaryIp",
+  "macAddress",
+  "firmwareVersion",
+  "managementUrl",
+] as const satisfies readonly (keyof DeviceDraft)[];
+
+const NO_ADDRESS = Object.fromEntries(
+  ADDRESS_FIELDS.map((key) => [key, ""]),
+) as Pick<DeviceDraft, (typeof ADDRESS_FIELDS)[number]>;
+
 type Tab = "details" | "specs" | "ports" | "software";
 
 export interface DeviceInspectorProps {
@@ -274,6 +287,13 @@ export function DeviceInspector({
   // Standing on something else, so its height is clearance rather than chassis.
   const carried = draft.parentDeviceId != null;
 
+  // What the type can have, plus anything already recorded — the same rule as
+  // `tabs`, for the same reason: a hidden value would be stranded.
+  const showPower =
+    type.drawsPower || draft.powerIdleW != null || draft.powerMaxW != null;
+  const showAddress = (key: (typeof ADDRESS_FIELDS)[number]) =>
+    type.addressable || draft[key] !== "";
+
   return (
     <div className="flex flex-col min-h-0 h-full">
       <header className="flex items-start gap-2 px-4 py-3 border-b border-hairline shrink-0">
@@ -366,6 +386,12 @@ export function DeviceInspector({
                           current.specs.kind === nextType.specKind
                             ? current.specs
                             : emptySpecs(nextType.specKind),
+                        // Likewise anything the new type cannot have, so a
+                        // panel is not left carrying a server's wattage.
+                        ...(nextType.drawsPower
+                          ? {}
+                          : { powerIdleW: null, powerMaxW: null }),
+                        ...(nextType.addressable ? {} : NO_ADDRESS),
                       }));
                     }}
                   >
@@ -685,93 +711,108 @@ export function DeviceInspector({
               </FieldGroup>
             )}
 
-            <FieldGroup
-              title="Power"
-              description="Used for the lab's power budget and the per-circuit warnings."
-            >
-              <div className="grid grid-cols-2 gap-3">
-                <Field
-                  label="Idle draw (W)"
-                  htmlFor="d-idle"
-                  error={fieldError?.("powerIdleW")}
-                >
-                  <Input
-                    id="d-idle"
-                    type="number"
-                    min={0}
-                    mono
-                    value={draft.powerIdleW ?? ""}
-                    onChange={(e) =>
-                      set(
-                        "powerIdleW",
-                        e.target.value === "" ? null : Number(e.target.value),
-                      )
-                    }
-                  />
-                </Field>
-                <Field
-                  label="Peak draw (W)"
-                  htmlFor="d-max"
-                  error={fieldError?.("powerMaxW")}
-                >
-                  <Input
-                    id="d-max"
-                    type="number"
-                    min={0}
-                    mono
-                    value={draft.powerMaxW ?? ""}
-                    onChange={(e) =>
-                      set(
-                        "powerMaxW",
-                        e.target.value === "" ? null : Number(e.target.value),
-                      )
-                    }
-                  />
-                </Field>
-              </div>
-            </FieldGroup>
+            {showPower && (
+              <FieldGroup
+                title="Power"
+                description="Used for the lab's power budget and the per-circuit warnings."
+              >
+                {/* Only reachable because something is already recorded — see
+                    `showPower`. */}
+                {!type.drawsPower && (
+                  <Notice tone="warning">
+                    A {type.label.toLowerCase()} draws no power. Clear these.
+                  </Notice>
+                )}
+                <div className="grid grid-cols-2 gap-3">
+                  <Field
+                    label="Idle draw (W)"
+                    htmlFor="d-idle"
+                    error={fieldError?.("powerIdleW")}
+                  >
+                    <Input
+                      id="d-idle"
+                      type="number"
+                      min={0}
+                      mono
+                      value={draft.powerIdleW ?? ""}
+                      onChange={(e) =>
+                        set(
+                          "powerIdleW",
+                          e.target.value === "" ? null : Number(e.target.value),
+                        )
+                      }
+                    />
+                  </Field>
+                  <Field
+                    label="Peak draw (W)"
+                    htmlFor="d-max"
+                    error={fieldError?.("powerMaxW")}
+                  >
+                    <Input
+                      id="d-max"
+                      type="number"
+                      min={0}
+                      mono
+                      value={draft.powerMaxW ?? ""}
+                      onChange={(e) =>
+                        set(
+                          "powerMaxW",
+                          e.target.value === "" ? null : Number(e.target.value),
+                        )
+                      }
+                    />
+                  </Field>
+                </div>
+              </FieldGroup>
+            )}
 
             <FieldGroup
               title="Operational detail"
               description="Most of this can be hidden from the public site in Settings → Visibility."
             >
               <div className="grid grid-cols-2 gap-3">
-                <Field
-                  label="Hostname"
-                  htmlFor="d-host"
-                  error={fieldError?.("hostname")}
-                >
-                  <Input
-                    id="d-host"
-                    mono
-                    value={draft.hostname}
-                    onChange={(e) => set("hostname", e.target.value)}
-                  />
-                </Field>
-                <Field
-                  label="IP address"
-                  htmlFor="d-ip"
-                  error={fieldError?.("primaryIp")}
-                >
-                  <Input
-                    id="d-ip"
-                    mono
-                    value={draft.primaryIp}
-                    onChange={(e) => set("primaryIp", e.target.value)}
-                  />
-                </Field>
-                <Field
-                  label="MAC address"
-                  htmlFor="d-mac"
-                  error={fieldError?.("macAddress")}
-                >
-                  <Input
-                    id="d-mac"
-                    mono
-                    value={draft.macAddress}
-                    onChange={(e) => set("macAddress", e.target.value)}
-                  />
-                </Field>
+                {showAddress("hostname") && (
+                  <Field
+                    label="Hostname"
+                    htmlFor="d-host"
+                    error={fieldError?.("hostname")}
+                  >
+                    <Input
+                      id="d-host"
+                      mono
+                      value={draft.hostname}
+                      onChange={(e) => set("hostname", e.target.value)}
+                    />
+                  </Field>
+                )}
+                {showAddress("primaryIp") && (
+                  <Field
+                    label="IP address"
+                    htmlFor="d-ip"
+                    error={fieldError?.("primaryIp")}
+                  >
+                    <Input
+                      id="d-ip"
+                      mono
+                      value={draft.primaryIp}
+                      onChange={(e) => set("primaryIp", e.target.value)}
+                    />
+                  </Field>
+                )}
+                {showAddress("macAddress") && (
+                  <Field
+                    label="MAC address"
+                    htmlFor="d-mac"
+                    error={fieldError?.("macAddress")}
+                  >
+                    <Input
+                      id="d-mac"
+                      mono
+                      value={draft.macAddress}
+                      onChange={(e) => set("macAddress", e.target.value)}
+                    />
+                  </Field>
+                )}
                 <Field
                   label="Serial number"
                   htmlFor="d-serial"
@@ -784,18 +825,20 @@ export function DeviceInspector({
                     onChange={(e) => set("serialNumber", e.target.value)}
                   />
                 </Field>
-                <Field
-                  label="Firmware"
-                  htmlFor="d-fw"
-                  error={fieldError?.("firmwareVersion")}
-                >
-                  <Input
-                    id="d-fw"
-                    mono
-                    value={draft.firmwareVersion}
-                    onChange={(e) => set("firmwareVersion", e.target.value)}
-                  />
-                </Field>
+                {showAddress("firmwareVersion") && (
+                  <Field
+                    label="Firmware"
+                    htmlFor="d-fw"
+                    error={fieldError?.("firmwareVersion")}
+                  >
+                    <Input
+                      id="d-fw"
+                      mono
+                      value={draft.firmwareVersion}
+                      onChange={(e) => set("firmwareVersion", e.target.value)}
+                    />
+                  </Field>
+                )}
                 <Field
                   label="Asset tag"
                   htmlFor="d-asset"
@@ -809,18 +852,20 @@ export function DeviceInspector({
                   />
                 </Field>
               </div>
-              <Field
-                label="Management URL"
-                htmlFor="d-mgmt"
-                error={fieldError?.("managementUrl")}
-              >
-                <Input
-                  id="d-mgmt"
-                  value={draft.managementUrl}
-                  placeholder="https://idrac.lan"
-                  onChange={(e) => set("managementUrl", e.target.value)}
-                />
-              </Field>
+              {showAddress("managementUrl") && (
+                <Field
+                  label="Management URL"
+                  htmlFor="d-mgmt"
+                  error={fieldError?.("managementUrl")}
+                >
+                  <Input
+                    id="d-mgmt"
+                    value={draft.managementUrl}
+                    placeholder="https://idrac.lan"
+                    onChange={(e) => set("managementUrl", e.target.value)}
+                  />
+                </Field>
+              )}
             </FieldGroup>
 
             {/* Money and dates. All three are masked for visitors by default —

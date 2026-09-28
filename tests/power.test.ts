@@ -358,6 +358,24 @@ describe("power budget", () => {
     const shelfReport = computePower(labFromContent(shelved, settings));
     expect(shelfReport.unpoweredDeviceIds).toContain("hat");
   });
+
+  it("ignores a stray figure on something that draws no power", () => {
+    // Left behind by an old edit or an import: a shelf and a cloud service
+    // with wattage recorded, and no power cable to either.
+    const content = labWith([200]);
+    content.devices.push(board("shelf", "shelf", { uStart: 9, powerIdleW: 40, powerMaxW: 80 }));
+    content.devices.push(
+      board("vps", "cloud-service", { rackId: null, powerIdleW: 10, powerMaxW: 20 }),
+    );
+
+    const report = computePower(labFromContent(content, settings));
+    expect(report.idleW).toBe(100);
+    expect(report.maxW).toBe(200);
+    expect(report.unpoweredDeviceIds).not.toContain("shelf");
+    expect(report.unpoweredDeviceIds).not.toContain("vps");
+    expect(report.unknownDrawDeviceIds).not.toContain("shelf");
+    expect(report.unknownDrawDeviceIds).not.toContain("vps");
+  });
 });
 
 /**
