@@ -124,8 +124,16 @@ export function LocationEditor({
   }
 
   const [onSettings, setOnSettings] = React.useState(false);
-  const { pending, error, fieldError, setError, run } = useAction();
+  const { pending, error, fieldError, fieldErrorPaths, setError, run, clear } =
+    useAction();
   const [addHostId, setAddHostId] = React.useState<string | null>(null);
+
+  // An error belongs to the device whose save raised it, so moving to another
+  // one starts clean rather than flagging tabs it has nothing wrong on.
+  function select(id: string | null) {
+    if (id !== selectedId) clear();
+    setSelectedId(id);
+  }
 
   const selected = devices.find((device) => device.id === selectedId) ?? null;
   const hosts = devices.filter((d) => canHostChildren(d.typeSlug));
@@ -309,7 +317,7 @@ export function LocationEditor({
                 roots={roots}
                 uPx={DEFAULT_U_PX}
                 selectedId={selectedId}
-                onSelect={setSelectedId}
+                onSelect={select}
                 onAddTo={setAddHostId}
                 drag={drag}
                 beginDrag={beginDrag}
@@ -346,7 +354,7 @@ export function LocationEditor({
                       drag.target.deviceId === device.id
                     }
                     dragValid={drag?.valid ?? false}
-                    onSelect={setSelectedId}
+                    onSelect={select}
                     onAddTo={setAddHostId}
                     onPointerDown={(event) =>
                       beginDrag(subjectFromDevice(device), event)
@@ -380,6 +388,7 @@ export function LocationEditor({
                 saving={pending}
                 error={error}
                 fieldError={fieldError}
+                errorPaths={fieldErrorPaths}
                 onSave={(draft: DeviceDraft) =>
                   run(() => saveDevice({ ...draft, rackId: location?.id ?? null }))
                 }
@@ -389,8 +398,8 @@ export function LocationEditor({
                     () => setSelectedId(null),
                   )
                 }
-                onClose={() => setSelectedId(null)}
-                onSelectDevice={setSelectedId}
+                onClose={() => select(null)}
+                onSelectDevice={select}
                 onAddTo={setAddHostId}
                 onDetach={(deviceId) =>
                   run(() => setDeviceParent({ id: deviceId, parentDeviceId: null }))

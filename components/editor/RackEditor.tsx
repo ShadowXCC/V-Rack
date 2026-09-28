@@ -119,7 +119,8 @@ export function RackEditor({
   // open — and so leaving them comes back to the face you left.
   const [onSettings, setOnSettings] = React.useState(false);
   const [uPx, setUPx] = React.useState(30);
-  const { pending, error, fieldError, setError, run } = useAction();
+  const { pending, error, fieldError, fieldErrorPaths, setError, run, clear } =
+    useAction();
   const [addTarget, setAddTarget] = React.useState<AddTarget>(null);
   const addAtUnit = addTarget?.kind === "unit" ? addTarget.uStart : null;
 
@@ -166,6 +167,14 @@ export function RackEditor({
   const [selectedId, setSelectedId] = React.useState<string | null>(
     () => linked(initialDeviceId)?.id ?? null,
   );
+
+  // An error belongs to the device whose save raised it, so moving to another
+  // one starts clean rather than flagging tabs it has nothing wrong on.
+  function select(id: string | null) {
+    if (id !== selectedId) clear();
+    setSelectedId(id);
+  }
+
   // Selecting something mounted on the rear and then showing the front would
   // put the inspector on a device the rack is not displaying. A device on both
   // faces is visible either way, so the front is as good an answer as any.
@@ -637,7 +646,7 @@ export function RackEditor({
               top={topLocation ?? null}
               selectedId={selectedId}
               disabled={pending}
-              onSelect={setSelectedId}
+              onSelect={select}
               onAdd={armRackTop}
               dropRef={lidRef}
               armed={drag?.target?.kind === "lid"}
@@ -648,7 +657,7 @@ export function RackEditor({
               face={face}
               uPx={uPx}
               selectedId={selectedId}
-              onSelect={setSelectedId}
+              onSelect={select}
               onAddAt={(uStart) => setAddTarget({ kind: "unit", uStart })}
               onAddTo={(deviceId) => setAddTarget({ kind: "host", deviceId })}
               drag={drag}
@@ -671,7 +680,7 @@ export function RackEditor({
                     <li key={device.id}>
                       <button
                         type="button"
-                        onClick={() => setSelectedId(device.id)}
+                        onClick={() => select(device.id)}
                         // Draggable for the same reason the palette is: typing a
                         // number into the inspector is a poor way to say "here".
                         onPointerDown={(event) =>
@@ -714,10 +723,11 @@ export function RackEditor({
                 saving={pending}
                 error={error}
                 fieldError={fieldError}
+                errorPaths={fieldErrorPaths}
                 onSave={handleSave}
                 onDelete={handleDelete}
-                onClose={() => setSelectedId(null)}
-                onSelectDevice={setSelectedId}
+                onClose={() => select(null)}
+                onSelectDevice={select}
                 onAddTo={(deviceId) => setAddTarget({ kind: "host", deviceId })}
                 onDetach={handleDetach}
                 onEditPorts={() => router.push(portsHref(selected))}
