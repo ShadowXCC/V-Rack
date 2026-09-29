@@ -447,3 +447,67 @@ test("clicking a catalogue entry still adds it, without any dragging", async ({
     timeout: 15_000,
   });
 });
+
+test("a drop below the last row of a list adds it at the end", async ({
+  page,
+}) => {
+  // The list used to measure only its own rows, so the open space under them
+  // refused a drop even though it is plainly part of the panel.
+  await page.goto("/admin/racks/r-cloud");
+
+  const before = await order(page);
+  const row = await search(page, "vps", /Cloud VPS/);
+  const last = page.locator(`[data-tile-id="${before[before.length - 1]}"]`);
+  const lastBox = (await last.boundingBox())!;
+  const commits = countCommits(page);
+
+  await dragTo(
+    page,
+    row,
+    lastBox.x + lastBox.width / 2,
+    lastBox.y + lastBox.height + 80,
+  );
+
+  await expect(page.locator("[data-tile-id]")).toHaveCount(before.length + 1, {
+    timeout: 15_000,
+  });
+  // Only the add: the end is where the server puts it anyway.
+  expect(commits.count).toBe(1);
+
+  const after = await order(page);
+  expect(after.slice(0, before.length)).toEqual(before);
+
+  await page.reload();
+  expect(await order(page)).toEqual(after);
+});
+
+test("an empty list takes the first drop", async ({ page }) => {
+  // With nothing in it there was no list to measure, so the drag never began
+  // and clicking was the only way to add the first thing.
+  await page.goto("/admin/racks/new");
+  await page.fill("#r-name", "Empty cloud");
+  await page.selectOption("#r-form", "cloud");
+  await page.getByRole("button", { name: "Create rack" }).click();
+  await expect(page).toHaveURL(/\/admin\/racks\/(?!new)[^/]+$/, {
+    timeout: 15_000,
+  });
+
+  const empty = page.getByText(/Nothing here yet/);
+  await expect(empty).toBeVisible();
+  const row = await search(page, "vps", /Cloud VPS/);
+  const box = (await empty.boundingBox())!;
+  const commits = countCommits(page);
+
+  await dragTo(page, row, box.x + box.width / 2, box.y + box.height / 2);
+
+  await expect(page.locator("[data-tile-id]")).toHaveCount(1, {
+    timeout: 15_000,
+  });
+  expect(commits.count).toBe(1);
+
+  // Removed again, contents and all, so later specs see the lab they expect.
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Delete rack" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/racks$/, { timeout: 15_000 });
+});

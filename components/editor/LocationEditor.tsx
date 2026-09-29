@@ -151,8 +151,10 @@ export function LocationEditor({
   const onSurface = layout === "surface";
 
   // One ref for both shapes the contents take: the surface's wrapping row of
-  // tiles, and the list's `<ul>`. The drag only ever asks it for a box and for
-  // the elements marked as tiles inside it.
+  // tiles, and for a list, the whole panel. The drag only ever asks it for a
+  // box and for the elements marked as tiles inside it. A list hands over the
+  // panel rather than its `<ul>` so an empty list, or the space below the last
+  // row, still takes a drop.
   const surfaceRef = React.useRef<HTMLElement>(null);
 
   function handleAdd(
@@ -319,7 +321,23 @@ export function LocationEditor({
             />
           </aside>
 
-          <div className="rounded-lg border border-hairline bg-surface-0 p-4 overflow-auto order-1 lg:order-2 min-h-0 max-h-[36rem]">
+          <div
+            ref={
+              onSurface
+                ? undefined
+                : (element) => {
+                    surfaceRef.current = element;
+                  }
+            }
+            className={cn(
+              "rounded-lg border p-4 overflow-auto order-1 lg:order-2 min-h-0 max-h-[36rem] transition-colors",
+              // An empty list has no rows to draw the insertion bar against, so
+              // the panel itself says it will take the drop.
+              !onSurface && roots.length === 0 && drag?.target
+                ? "border-accent bg-accent/5"
+                : "border-hairline bg-surface-0",
+            )}
+          >
             {onSurface ? (
               <EditableSurface
                 rack={location}
@@ -338,17 +356,12 @@ export function LocationEditor({
               <div className="h-full flex flex-col items-center justify-center gap-2 text-center p-6">
                 <Icon name="server" size={24} className="text-ink-muted" />
                 <p className="text-xs text-ink-muted leading-relaxed max-w-xs">
-                  Nothing here yet. Pick something from the catalogue to put
-                  {location ? ` in ${location.name}` : " here"}.
+                  Nothing here yet. Drag or click something in the catalogue to
+                  add it.
                 </p>
               </div>
             ) : (
-              <ul
-                ref={(element) => {
-                  surfaceRef.current = element;
-                }}
-                className="flex flex-col gap-1"
-              >
+              <ul className="flex flex-col gap-1">
                 {roots.map((device, index) => (
                   <ContentRow
                     key={device.id}
