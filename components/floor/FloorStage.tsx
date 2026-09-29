@@ -75,8 +75,10 @@ export function FloorStage({
   const drag = React.useRef<{ x: number; scrollLeft: number } | null>(null);
 
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    // Dragging the background pans; dragging a device must not.
-    if ((event.target as HTMLElement).closest("button, a")) return;
+    // Dragging the background pans; dragging anything clickable must not, or
+    // the pointer capture below takes its click. Cables are SVG paths and the
+    // rack-top band is a div, so neither is a button.
+    if ((event.target as Element).closest("button, a, [role=button], [data-cable-id]")) return;
     const el = scrollRef.current;
     if (!el) return;
     drag.current = { x: event.clientX, scrollLeft: el.scrollLeft };

@@ -140,6 +140,20 @@ test("Escape puts down a half-made cable", async ({ page }) => {
   await expect(status(page)).toContainText("Click a device");
 });
 
+test("a cable on the floor can be picked and edited", async ({ page }) => {
+  await openEditor(page);
+  await page.getByRole("button", { name: "Select cables" }).click();
+
+  // c2: the fibre run between the two racks. A real click, because panning
+  // used to capture the pointer on the press and the click never arrived.
+  await page.locator('svg [data-cable-id="c2"]').click();
+  await expect(page.getByRole("button", { name: /^Save cable$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Unplug$/ })).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /^Save cable$/ })).toHaveCount(0);
+});
+
 test("a port with a cable in it can't become something the cable won't fit", async ({
   page,
 }) => {

@@ -125,6 +125,20 @@ test("the public floor draws the rack's lid on the rack, not beside it", async (
   ).toHaveCount(0);
 });
 
+test("clicking the lid's band opens the lid", async ({ page }) => {
+  await page.goto("/");
+
+  // The band's own padding, not the monitor standing on it. Panning used to
+  // capture the pointer here and take the click with it.
+  await page
+    .getByRole("button", { name: /^Top of the main rack, / })
+    .click({ position: { x: 2, y: 2 } });
+  await expect(page).toHaveURL(/sel=rack/);
+  await expect(
+    page.getByRole("heading", { name: "Top of the main rack" }),
+  ).toBeVisible();
+});
+
 test("devices in no container at all are reachable and editable", async ({
   page,
 }) => {
