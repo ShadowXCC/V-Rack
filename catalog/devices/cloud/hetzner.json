@@ -1,0 +1,68 @@
+{
+  "models": [
+    {
+      "slug": "hetzner-cloud-server",
+      "vendor": "Hetzner",
+      "model": "Cloud server",
+      "aliases": ["Hetzner Cloud", "CX22", "VPS"],
+      "typeSlug": "cloud-instance",
+      "uHeight": 0,
+      "sourceUrl": "https://www.hetzner.com/cloud",
+      "notes": "Figures are a CX22.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Hetzner",
+        "plan": "CX22",
+        "vcpu": 2,
+        "ramGb": 4,
+        "storageGb": 40,
+        "publicIp": true
+      }
+    },
+    {
+      "slug": "hetzner-storage-box",
+      "vendor": "Hetzner",
+      "model": "Storage Box",
+      "aliases": ["Storage Box", "backup", "SFTP"],
+      "typeSlug": "cloud-storage",
+      "uHeight": 0,
+      "sourceUrl": "https://www.hetzner.com/storage/storage-box",
+      "notes": "Backup space over SFTP, SMB, rsync or Borg.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Hetzner"
+      }
+    },
+    {
+      "slug": "hetzner-object-storage",
+      "vendor": "Hetzner",
+      "model": "Object Storage",
+      "aliases": ["object storage", "S3"],
+      "typeSlug": "cloud-storage",
+      "uHeight": 0,
+      "sourceUrl": "https://www.hetzner.com/storage/object-storage",
+      "notes": "S3-compatible object storage.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Hetzner"
+      }
+    },
+    {
+      "slug": "hetzner-load-balancer",
+      "vendor": "Hetzner",
+      "model": "Load Balancer",
+      "aliases": ["load balancer"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "sourceUrl": "https://www.hetzner.com/cloud/load-balancer",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Hetzner"
+      }
+    }
+  ]
+}

@@ -1,0 +1,317 @@
+{
+  "models": [
+    {
+      "slug": "aws-ec2",
+      "vendor": "Amazon Web Services",
+      "model": "EC2 instance",
+      "aliases": ["EC2", "t3", "VM"],
+      "typeSlug": "cloud-instance",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/ec2/",
+      "notes": "A virtual machine. Figures are a t3.medium.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS",
+        "plan": "t3.medium",
+        "vcpu": 2,
+        "ramGb": 4,
+        "storageGb": 30,
+        "publicIp": true
+      }
+    },
+    {
+      "slug": "aws-lightsail",
+      "vendor": "Amazon Web Services",
+      "model": "Lightsail instance",
+      "aliases": ["Lightsail", "VPS"],
+      "typeSlug": "cloud-instance",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/lightsail/",
+      "notes": "Flat-priced VPS. Figures are the 2 GB plan.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS",
+        "plan": "2 GB",
+        "vcpu": 2,
+        "ramGb": 2,
+        "storageGb": 60,
+        "publicIp": true
+      }
+    },
+    {
+      "slug": "aws-ecs",
+      "vendor": "Amazon Web Services",
+      "model": "ECS / Fargate",
+      "aliases": ["ECS", "Fargate", "containers"],
+      "typeSlug": "cloud-container",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/ecs/",
+      "notes": "Managed container service, on Fargate or your own EC2 capacity.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS"
+      }
+    },
+    {
+      "slug": "aws-eks",
+      "vendor": "Amazon Web Services",
+      "model": "EKS cluster",
+      "aliases": ["EKS", "Kubernetes", "k8s"],
+      "typeSlug": "cloud-container",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/eks/",
+      "notes": "Managed Kubernetes control plane.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS"
+      }
+    },
+    {
+      "slug": "aws-lambda",
+      "vendor": "Amazon Web Services",
+      "model": "Lambda function",
+      "aliases": ["Lambda", "serverless"],
+      "typeSlug": "cloud-function",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/lambda/",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS"
+      }
+    },
+    {
+      "slug": "aws-s3",
+      "vendor": "Amazon Web Services",
+      "model": "S3 bucket",
+      "aliases": ["S3", "object storage", "Glacier"],
+      "typeSlug": "cloud-storage",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/s3/",
+      "notes": "Object storage. Glacier tiers for archives.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS"
+      }
+    },
+    {
+      "slug": "aws-ebs",
+      "vendor": "Amazon Web Services",
+      "model": "EBS volume",
+      "aliases": ["EBS", "block storage"],
+      "typeSlug": "cloud-storage",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/ebs/",
+      "notes": "Block storage attached to an EC2 instance.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS"
+      }
+    },
+    {
+      "slug": "aws-efs",
+      "vendor": "Amazon Web Services",
+      "model": "EFS file system",
+      "aliases": ["EFS", "NFS"],
+      "typeSlug": "cloud-storage",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/efs/",
+      "notes": "Managed NFS.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS"
+      }
+    },
+    {
+      "slug": "aws-rds",
+      "vendor": "Amazon Web Services",
+      "model": "RDS database",
+      "aliases": ["RDS", "PostgreSQL", "MySQL"],
+      "typeSlug": "cloud-database",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/rds/",
+      "notes": "Managed PostgreSQL, MySQL, MariaDB, SQL Server or Oracle. Figures are a db.t3.micro.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS",
+        "plan": "db.t3.micro",
+        "vcpu": 2,
+        "ramGb": 1
+      }
+    },
+    {
+      "slug": "aws-aurora",
+      "vendor": "Amazon Web Services",
+      "model": "Aurora cluster",
+      "aliases": ["Aurora"],
+      "typeSlug": "cloud-database",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/rds/aurora/",
+      "notes": "MySQL- and PostgreSQL-compatible cluster.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS"
+      }
+    },
+    {
+      "slug": "aws-dynamodb",
+      "vendor": "Amazon Web Services",
+      "model": "DynamoDB table",
+      "aliases": ["DynamoDB", "NoSQL"],
+      "typeSlug": "cloud-database",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/dynamodb/",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS"
+      }
+    },
+    {
+      "slug": "aws-elasticache",
+      "vendor": "Amazon Web Services",
+      "model": "ElastiCache",
+      "aliases": ["ElastiCache", "Redis", "Valkey", "Memcached"],
+      "typeSlug": "cloud-database",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/elasticache/",
+      "notes": "Managed Redis, Valkey or Memcached.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS"
+      }
+    },
+    {
+      "slug": "aws-vpc",
+      "vendor": "Amazon Web Services",
+      "model": "VPC",
+      "aliases": ["VPC", "virtual network", "subnet"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/vpc/",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS"
+      }
+    },
+    {
+      "slug": "aws-site-to-site-vpn",
+      "vendor": "Amazon Web Services",
+      "model": "Site-to-Site VPN",
+      "aliases": ["VPN", "IPsec", "virtual private gateway"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/vpn/site-to-site-vpn/",
+      "notes": "IPsec VPN to a VPC. Each connection has two tunnels, one per AWS endpoint.",
+      "ports": [
+        {
+          "labelPrefix": "Tunnel",
+          "kind": "tunnel",
+          "count": 2
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS"
+      }
+    },
+    {
+      "slug": "aws-elb",
+      "vendor": "Amazon Web Services",
+      "model": "Elastic Load Balancer",
+      "aliases": ["ELB", "ALB", "NLB", "load balancer"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/elasticloadbalancing/",
+      "notes": "Application, network or gateway load balancer.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS"
+      }
+    },
+    {
+      "slug": "aws-cloudfront",
+      "vendor": "Amazon Web Services",
+      "model": "CloudFront distribution",
+      "aliases": ["CloudFront", "CDN"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/cloudfront/",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS"
+      }
+    },
+    {
+      "slug": "aws-route53",
+      "vendor": "Amazon Web Services",
+      "model": "Route 53 hosted zone",
+      "aliases": ["Route 53", "DNS"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/route53/",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS"
+      }
+    },
+    {
+      "slug": "aws-api-gateway",
+      "vendor": "Amazon Web Services",
+      "model": "API Gateway",
+      "aliases": ["API Gateway"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/api-gateway/",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS"
+      }
+    },
+    {
+      "slug": "aws-cloudwatch",
+      "vendor": "Amazon Web Services",
+      "model": "CloudWatch",
+      "aliases": ["CloudWatch", "monitoring", "logs"],
+      "typeSlug": "cloud-service",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/cloudwatch/",
+      "notes": "Metrics, logs and alarms.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS"
+      }
+    },
+    {
+      "slug": "aws-sqs",
+      "vendor": "Amazon Web Services",
+      "model": "SQS queue",
+      "aliases": ["SQS", "SNS", "queue"],
+      "typeSlug": "cloud-service",
+      "uHeight": 0,
+      "sourceUrl": "https://aws.amazon.com/sqs/",
+      "notes": "Message queue. SNS for fan-out.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "AWS"
+      }
+    }
+  ]
+}

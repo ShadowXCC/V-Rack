@@ -1,0 +1,81 @@
+{
+  "models": [
+    {
+      "slug": "digitalocean-droplet",
+      "vendor": "DigitalOcean",
+      "model": "Droplet",
+      "aliases": ["Droplet", "VPS"],
+      "typeSlug": "cloud-instance",
+      "uHeight": 0,
+      "sourceUrl": "https://www.digitalocean.com/products/droplets",
+      "notes": "Figures are a basic 1 GB Droplet.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "DigitalOcean",
+        "plan": "s-1vcpu-1gb",
+        "vcpu": 1,
+        "ramGb": 1,
+        "storageGb": 25,
+        "publicIp": true
+      }
+    },
+    {
+      "slug": "digitalocean-spaces",
+      "vendor": "DigitalOcean",
+      "model": "Spaces",
+      "aliases": ["Spaces", "object storage", "S3"],
+      "typeSlug": "cloud-storage",
+      "uHeight": 0,
+      "sourceUrl": "https://www.digitalocean.com/products/spaces",
+      "notes": "S3-compatible object storage.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "DigitalOcean"
+      }
+    },
+    {
+      "slug": "digitalocean-managed-database",
+      "vendor": "DigitalOcean",
+      "model": "Managed Database",
+      "aliases": ["PostgreSQL", "MySQL", "Valkey"],
+      "typeSlug": "cloud-database",
+      "uHeight": 0,
+      "sourceUrl": "https://www.digitalocean.com/products/managed-databases",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "DigitalOcean"
+      }
+    },
+    {
+      "slug": "digitalocean-kubernetes",
+      "vendor": "DigitalOcean",
+      "model": "DigitalOcean Kubernetes",
+      "aliases": ["DOKS", "Kubernetes", "k8s"],
+      "typeSlug": "cloud-container",
+      "uHeight": 0,
+      "sourceUrl": "https://www.digitalocean.com/products/kubernetes",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "DigitalOcean"
+      }
+    },
+    {
+      "slug": "digitalocean-app-platform",
+      "vendor": "DigitalOcean",
+      "model": "App Platform",
+      "aliases": ["App Platform"],
+      "typeSlug": "cloud-container",
+      "uHeight": 0,
+      "sourceUrl": "https://www.digitalocean.com/products/app-platform",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "DigitalOcean"
+      }
+    }
+  ]
+}

@@ -1,0 +1,316 @@
+{
+  "models": [
+    {
+      "slug": "azure-vm",
+      "vendor": "Microsoft Azure",
+      "model": "Virtual Machine",
+      "aliases": ["Azure VM", "B2s", "VM"],
+      "typeSlug": "cloud-instance",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/virtual-machines",
+      "notes": "Figures are a B2s.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure",
+        "plan": "B2s",
+        "vcpu": 2,
+        "ramGb": 4,
+        "storageGb": 30,
+        "publicIp": true
+      }
+    },
+    {
+      "slug": "azure-app-service",
+      "vendor": "Microsoft Azure",
+      "model": "App Service",
+      "aliases": ["App Service", "Web App"],
+      "typeSlug": "cloud-container",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/app-service",
+      "notes": "Managed web app hosting.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    },
+    {
+      "slug": "azure-aks",
+      "vendor": "Microsoft Azure",
+      "model": "AKS cluster",
+      "aliases": ["AKS", "Kubernetes", "k8s"],
+      "typeSlug": "cloud-container",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/kubernetes-service",
+      "notes": "Managed Kubernetes.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    },
+    {
+      "slug": "azure-container-apps",
+      "vendor": "Microsoft Azure",
+      "model": "Container Apps",
+      "aliases": ["Container Apps", "ACI", "containers"],
+      "typeSlug": "cloud-container",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/container-apps",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    },
+    {
+      "slug": "azure-functions",
+      "vendor": "Microsoft Azure",
+      "model": "Azure Functions",
+      "aliases": ["Functions", "serverless"],
+      "typeSlug": "cloud-function",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/functions",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    },
+    {
+      "slug": "azure-blob-storage",
+      "vendor": "Microsoft Azure",
+      "model": "Blob Storage",
+      "aliases": ["Blob", "storage account", "object storage"],
+      "typeSlug": "cloud-storage",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/storage/blobs",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    },
+    {
+      "slug": "azure-managed-disks",
+      "vendor": "Microsoft Azure",
+      "model": "Managed Disk",
+      "aliases": ["Managed Disks", "block storage"],
+      "typeSlug": "cloud-storage",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/storage/disks",
+      "notes": "Block storage attached to a VM.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    },
+    {
+      "slug": "azure-files",
+      "vendor": "Microsoft Azure",
+      "model": "Azure Files",
+      "aliases": ["Files", "SMB", "NFS"],
+      "typeSlug": "cloud-storage",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/storage/files",
+      "notes": "Managed SMB and NFS shares.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    },
+    {
+      "slug": "azure-sql",
+      "vendor": "Microsoft Azure",
+      "model": "Azure SQL Database",
+      "aliases": ["Azure SQL", "SQL Server"],
+      "typeSlug": "cloud-database",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/azure-sql/database",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    },
+    {
+      "slug": "azure-cosmos-db",
+      "vendor": "Microsoft Azure",
+      "model": "Cosmos DB",
+      "aliases": ["Cosmos DB", "NoSQL"],
+      "typeSlug": "cloud-database",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/cosmos-db",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    },
+    {
+      "slug": "azure-postgresql",
+      "vendor": "Microsoft Azure",
+      "model": "Database for PostgreSQL",
+      "aliases": ["PostgreSQL", "Flexible Server"],
+      "typeSlug": "cloud-database",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/postgresql",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    },
+    {
+      "slug": "azure-cache-redis",
+      "vendor": "Microsoft Azure",
+      "model": "Cache for Redis",
+      "aliases": ["Redis", "cache"],
+      "typeSlug": "cloud-database",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/cache",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    },
+    {
+      "slug": "azure-vnet",
+      "vendor": "Microsoft Azure",
+      "model": "Virtual Network",
+      "aliases": ["VNet", "virtual network", "subnet"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/virtual-network",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    },
+    {
+      "slug": "azure-vpn-gateway",
+      "vendor": "Microsoft Azure",
+      "model": "VPN Gateway",
+      "aliases": ["VPN", "IPsec", "site-to-site"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/vpn-gateway",
+      "notes": "IPsec VPN into a virtual network.",
+      "ports": [
+        {
+          "labelPrefix": "Tunnel",
+          "kind": "tunnel",
+          "count": 1
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    },
+    {
+      "slug": "azure-load-balancer",
+      "vendor": "Microsoft Azure",
+      "model": "Load Balancer",
+      "aliases": ["load balancer"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/load-balancer",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    },
+    {
+      "slug": "azure-application-gateway",
+      "vendor": "Microsoft Azure",
+      "model": "Application Gateway",
+      "aliases": ["Application Gateway", "WAF"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/application-gateway",
+      "notes": "Layer 7 load balancer with an optional WAF.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    },
+    {
+      "slug": "azure-front-door",
+      "vendor": "Microsoft Azure",
+      "model": "Front Door",
+      "aliases": ["Front Door", "CDN"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/frontdoor",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    },
+    {
+      "slug": "azure-dns",
+      "vendor": "Microsoft Azure",
+      "model": "Azure DNS",
+      "aliases": ["DNS"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/dns",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    },
+    {
+      "slug": "azure-monitor",
+      "vendor": "Microsoft Azure",
+      "model": "Azure Monitor",
+      "aliases": ["Monitor", "Log Analytics", "monitoring"],
+      "typeSlug": "cloud-service",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/monitor",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    },
+    {
+      "slug": "azure-entra-id",
+      "vendor": "Microsoft Azure",
+      "model": "Entra ID",
+      "aliases": ["Entra", "Azure AD", "identity", "SSO"],
+      "typeSlug": "cloud-service",
+      "uHeight": 0,
+      "notes": "Identity and single sign-on.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    },
+    {
+      "slug": "azure-key-vault",
+      "vendor": "Microsoft Azure",
+      "model": "Key Vault",
+      "aliases": ["Key Vault", "secrets"],
+      "typeSlug": "cloud-service",
+      "uHeight": 0,
+      "sourceUrl": "https://azure.microsoft.com/en-us/products/key-vault",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Azure"
+      }
+    }
+  ]
+}

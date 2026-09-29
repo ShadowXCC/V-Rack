@@ -1,0 +1,51 @@
+{
+  "models": [
+    {
+      "slug": "oracle-cloud-ampere",
+      "vendor": "Oracle Cloud",
+      "model": "Ampere A1 instance",
+      "aliases": ["OCI", "Always Free", "A1.Flex", "VM"],
+      "typeSlug": "cloud-instance",
+      "uHeight": 0,
+      "sourceUrl": "https://www.oracle.com/cloud/compute/",
+      "notes": "Figures are the whole Always Free Ampere allowance on one VM.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Oracle Cloud",
+        "plan": "VM.Standard.A1.Flex",
+        "vcpu": 4,
+        "ramGb": 24,
+        "storageGb": 200,
+        "publicIp": true
+      }
+    },
+    {
+      "slug": "oracle-cloud-object-storage",
+      "vendor": "Oracle Cloud",
+      "model": "Object Storage",
+      "aliases": ["OCI", "object storage"],
+      "typeSlug": "cloud-storage",
+      "uHeight": 0,
+      "sourceUrl": "https://www.oracle.com/cloud/storage/object-storage/",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Oracle Cloud"
+      }
+    },
+    {
+      "slug": "oracle-cloud-autonomous-database",
+      "vendor": "Oracle Cloud",
+      "model": "Autonomous Database",
+      "aliases": ["OCI", "ATP", "ADW"],
+      "typeSlug": "cloud-database",
+      "uHeight": 0,
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Oracle Cloud"
+      }
+    }
+  ]
+}

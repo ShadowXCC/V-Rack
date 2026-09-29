@@ -1,0 +1,66 @@
+{
+  "models": [
+    {
+      "slug": "cloudflare-tunnel",
+      "vendor": "Cloudflare",
+      "model": "Cloudflare Tunnel",
+      "aliases": ["cloudflared", "Argo Tunnel", "Zero Trust"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "sourceUrl": "https://www.cloudflare.com/products/tunnel/",
+      "notes": "Publishes a service at home without opening a port: cloudflared dials out to Cloudflare.",
+      "ports": [
+        {
+          "labelPrefix": "Tunnel",
+          "kind": "tunnel",
+          "count": 1
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Cloudflare"
+      }
+    },
+    {
+      "slug": "cloudflare-r2",
+      "vendor": "Cloudflare",
+      "model": "R2 bucket",
+      "aliases": ["R2", "object storage", "S3"],
+      "typeSlug": "cloud-storage",
+      "uHeight": 0,
+      "notes": "S3-compatible object storage with no egress fees.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Cloudflare"
+      }
+    },
+    {
+      "slug": "cloudflare-workers",
+      "vendor": "Cloudflare",
+      "model": "Workers",
+      "aliases": ["Workers", "serverless"],
+      "typeSlug": "cloud-function",
+      "uHeight": 0,
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Cloudflare"
+      }
+    },
+    {
+      "slug": "cloudflare-dns",
+      "vendor": "Cloudflare",
+      "model": "DNS",
+      "aliases": ["DNS", "CDN", "proxy"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "notes": "DNS, and the proxy and CDN in front of it.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Cloudflare"
+      }
+    }
+  ]
+}

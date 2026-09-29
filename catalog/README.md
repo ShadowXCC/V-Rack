@@ -26,12 +26,16 @@ devices/
   power/       apc.json, generic.json
   passive/     generic.json
   peripheral/  pikvm.json, generic.json
-  other/       generic.json
+  cloud/       amazon-web-services.json, microsoft-azure.json, google-cloud.json, …
 ```
 
-The seven categories are exactly the sections in the catalogue palette, and a
+The categories are exactly the sections in the catalogue palette, and a
 model's category is its `typeSlug`'s group — a `switch` is `network/`, a `nas`
-is `storage/`. **One vendor per file**: the file name is the vendor, lower-cased
+is `storage/`, an EC2 instance is `cloud/`. A category with nothing in it yet,
+like `other/`, simply has no directory.
+
+Cloud services are only offered in a cloud location, and hardware never is. The
+only port a cloud service can have is a `tunnel`. **One vendor per file**: the file name is the vendor, lower-cased
 and hyphenated. HP and HPE are different companies and get different files.
 
 Parts that bolt onto other parts are filed by who makes them like anything

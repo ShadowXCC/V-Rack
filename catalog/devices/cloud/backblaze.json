@@ -1,0 +1,19 @@
+{
+  "models": [
+    {
+      "slug": "backblaze-b2",
+      "vendor": "Backblaze",
+      "model": "B2 Cloud Storage",
+      "aliases": ["B2", "object storage", "S3", "backup"],
+      "typeSlug": "cloud-storage",
+      "uHeight": 0,
+      "sourceUrl": "https://www.backblaze.com/cloud-storage",
+      "notes": "S3-compatible object storage, popular for off-site backups.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Backblaze"
+      }
+    }
+  ]
+}

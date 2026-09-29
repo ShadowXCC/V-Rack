@@ -686,8 +686,8 @@ export function buildDemoLab(): LabFile {
   device({
     id: "d-vps-backup",
     rackId: "r-cloud",
-    catalogModelId: "cloud-vps-generic",
-    typeSlug: "cloud-service",
+    catalogModelId: "backblaze-b2",
+    typeSlug: "cloud-storage",
     name: "Offsite backup",
     uStart: null,
     mountStyle: "none",
@@ -837,6 +837,16 @@ export function buildDemoLab(): LabFile {
     extraPort("d-workstation", "Wi-Fi", "wifi"),
     "wireless",
     { speed: 2400, details: { band: "5", wifiStandard: "6" } },
+  );
+
+  // The tunnel the edge VPS exists for: nothing at home is exposed, so
+  // traffic reaches the lab through WireGuard instead. It has no cable to
+  // draw, and neither end has a jack for it.
+  cable(
+    extraPort(gateway, "WireGuard", "tunnel"),
+    extraPort("d-vps", "WireGuard", "tunnel"),
+    "tunnel",
+    { label: "wg0", details: { protocol: "wireguard" } },
   );
 
   // Display runs on the rack's lid. The PiKVM captures HDMI, so the bench

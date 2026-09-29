@@ -1,0 +1,38 @@
+{
+  "models": [
+    {
+      "slug": "vultr-cloud-compute",
+      "vendor": "Vultr",
+      "model": "Cloud Compute",
+      "aliases": ["VPS", "VC2"],
+      "typeSlug": "cloud-instance",
+      "uHeight": 0,
+      "sourceUrl": "https://www.vultr.com/products/cloud-compute/",
+      "notes": "Figures are the smallest regular plan.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Vultr",
+        "plan": "vc2-1c-1gb",
+        "vcpu": 1,
+        "ramGb": 1,
+        "storageGb": 25,
+        "publicIp": true
+      }
+    },
+    {
+      "slug": "vultr-object-storage",
+      "vendor": "Vultr",
+      "model": "Object Storage",
+      "aliases": ["object storage", "S3"],
+      "typeSlug": "cloud-storage",
+      "uHeight": 0,
+      "sourceUrl": "https://www.vultr.com/products/object-storage/",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Vultr"
+      }
+    }
+  ]
+}

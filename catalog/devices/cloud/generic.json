@@ -16,6 +16,99 @@
         "storageGb": 80,
         "publicIp": true
       }
+    },
+    {
+      "slug": "cloud-object-storage-generic",
+      "vendor": "Generic",
+      "model": "Object storage bucket",
+      "aliases": ["bucket", "S3", "MinIO"],
+      "typeSlug": "cloud-storage",
+      "uHeight": 0,
+      "notes": "Any S3-compatible bucket.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud"
+      }
+    },
+    {
+      "slug": "cloud-database-generic",
+      "vendor": "Generic",
+      "model": "Managed database",
+      "aliases": ["database", "PostgreSQL", "MySQL"],
+      "typeSlug": "cloud-database",
+      "uHeight": 0,
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud"
+      }
+    },
+    {
+      "slug": "cloud-kubernetes-generic",
+      "vendor": "Generic",
+      "model": "Kubernetes cluster",
+      "aliases": ["Kubernetes", "k8s", "containers"],
+      "typeSlug": "cloud-container",
+      "uHeight": 0,
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud"
+      }
+    },
+    {
+      "slug": "cloud-function-generic",
+      "vendor": "Generic",
+      "model": "Serverless function",
+      "aliases": ["function", "serverless", "FaaS"],
+      "typeSlug": "cloud-function",
+      "uHeight": 0,
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud"
+      }
+    },
+    {
+      "slug": "cloud-vpn-generic",
+      "vendor": "Generic",
+      "model": "VPN endpoint",
+      "aliases": ["VPN", "WireGuard", "IPsec", "OpenVPN"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "notes": "Wherever a tunnel from home lands.",
+      "ports": [
+        {
+          "labelPrefix": "Tunnel",
+          "kind": "tunnel",
+          "count": 1
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "cloud"
+      }
+    },
+    {
+      "slug": "cloud-load-balancer-generic",
+      "vendor": "Generic",
+      "model": "Load balancer",
+      "aliases": ["load balancer", "reverse proxy"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud"
+      }
+    },
+    {
+      "slug": "cloud-saas-generic",
+      "vendor": "Generic",
+      "model": "SaaS application",
+      "aliases": ["SaaS", "hosted"],
+      "typeSlug": "cloud-service",
+      "uHeight": 0,
+      "notes": "Somebody else's software that the lab depends on.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud"
+      }
     }
   ]
 }

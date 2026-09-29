@@ -1,0 +1,62 @@
+{
+  "models": [
+    {
+      "slug": "linode-instance",
+      "vendor": "Linode",
+      "model": "Linode instance",
+      "aliases": ["Akamai", "Nanode", "VPS"],
+      "typeSlug": "cloud-instance",
+      "uHeight": 0,
+      "notes": "Now Akamai Cloud. Figures are a Nanode.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Linode",
+        "plan": "Nanode 1 GB",
+        "vcpu": 1,
+        "ramGb": 1,
+        "storageGb": 25,
+        "publicIp": true
+      }
+    },
+    {
+      "slug": "linode-object-storage",
+      "vendor": "Linode",
+      "model": "Object Storage",
+      "aliases": ["Akamai", "object storage", "S3"],
+      "typeSlug": "cloud-storage",
+      "uHeight": 0,
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Linode"
+      }
+    },
+    {
+      "slug": "linode-nodebalancer",
+      "vendor": "Linode",
+      "model": "NodeBalancer",
+      "aliases": ["Akamai", "load balancer"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Linode"
+      }
+    },
+    {
+      "slug": "linode-lke",
+      "vendor": "Linode",
+      "model": "LKE cluster",
+      "aliases": ["Akamai", "LKE", "Kubernetes", "k8s"],
+      "typeSlug": "cloud-container",
+      "uHeight": 0,
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Linode"
+      }
+    }
+  ]
+}

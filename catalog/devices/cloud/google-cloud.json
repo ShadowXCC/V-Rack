@@ -1,0 +1,303 @@
+{
+  "models": [
+    {
+      "slug": "gcp-compute-engine",
+      "vendor": "Google Cloud",
+      "model": "Compute Engine VM",
+      "aliases": ["GCE", "Compute Engine", "e2", "VM"],
+      "typeSlug": "cloud-instance",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/compute",
+      "notes": "Figures are an e2-medium.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud",
+        "plan": "e2-medium",
+        "vcpu": 2,
+        "ramGb": 4,
+        "storageGb": 10,
+        "publicIp": true
+      }
+    },
+    {
+      "slug": "gcp-gke",
+      "vendor": "Google Cloud",
+      "model": "GKE cluster",
+      "aliases": ["GKE", "Kubernetes", "k8s"],
+      "typeSlug": "cloud-container",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/kubernetes-engine",
+      "notes": "Managed Kubernetes, Standard or Autopilot.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud"
+      }
+    },
+    {
+      "slug": "gcp-cloud-run",
+      "vendor": "Google Cloud",
+      "model": "Cloud Run",
+      "aliases": ["Cloud Run", "containers"],
+      "typeSlug": "cloud-container",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/run",
+      "notes": "Serverless containers.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud"
+      }
+    },
+    {
+      "slug": "gcp-cloud-functions",
+      "vendor": "Google Cloud",
+      "model": "Cloud Functions",
+      "aliases": ["Cloud Functions", "serverless"],
+      "typeSlug": "cloud-function",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/functions",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud"
+      }
+    },
+    {
+      "slug": "gcp-app-engine",
+      "vendor": "Google Cloud",
+      "model": "App Engine",
+      "aliases": ["App Engine", "GAE"],
+      "typeSlug": "cloud-container",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/appengine",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud"
+      }
+    },
+    {
+      "slug": "gcp-cloud-storage",
+      "vendor": "Google Cloud",
+      "model": "Cloud Storage bucket",
+      "aliases": ["GCS", "object storage"],
+      "typeSlug": "cloud-storage",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/storage",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud"
+      }
+    },
+    {
+      "slug": "gcp-persistent-disk",
+      "vendor": "Google Cloud",
+      "model": "Persistent Disk",
+      "aliases": ["PD", "block storage"],
+      "typeSlug": "cloud-storage",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/persistent-disk",
+      "notes": "Block storage attached to a VM.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud"
+      }
+    },
+    {
+      "slug": "gcp-filestore",
+      "vendor": "Google Cloud",
+      "model": "Filestore",
+      "aliases": ["Filestore", "NFS"],
+      "typeSlug": "cloud-storage",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/filestore",
+      "notes": "Managed NFS.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud"
+      }
+    },
+    {
+      "slug": "gcp-cloud-sql",
+      "vendor": "Google Cloud",
+      "model": "Cloud SQL",
+      "aliases": ["Cloud SQL", "PostgreSQL", "MySQL"],
+      "typeSlug": "cloud-database",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/sql",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud"
+      }
+    },
+    {
+      "slug": "gcp-firestore",
+      "vendor": "Google Cloud",
+      "model": "Firestore",
+      "aliases": ["Firestore", "Datastore", "NoSQL"],
+      "typeSlug": "cloud-database",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/firestore",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud"
+      }
+    },
+    {
+      "slug": "gcp-spanner",
+      "vendor": "Google Cloud",
+      "model": "Spanner",
+      "aliases": ["Spanner"],
+      "typeSlug": "cloud-database",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/spanner",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud"
+      }
+    },
+    {
+      "slug": "gcp-bigquery",
+      "vendor": "Google Cloud",
+      "model": "BigQuery",
+      "aliases": ["BigQuery", "warehouse"],
+      "typeSlug": "cloud-database",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/bigquery",
+      "notes": "Data warehouse.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud"
+      }
+    },
+    {
+      "slug": "gcp-memorystore",
+      "vendor": "Google Cloud",
+      "model": "Memorystore",
+      "aliases": ["Memorystore", "Redis", "Valkey"],
+      "typeSlug": "cloud-database",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/memorystore",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud"
+      }
+    },
+    {
+      "slug": "gcp-vpc",
+      "vendor": "Google Cloud",
+      "model": "VPC network",
+      "aliases": ["VPC", "virtual network", "subnet"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/vpc",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud"
+      }
+    },
+    {
+      "slug": "gcp-cloud-vpn",
+      "vendor": "Google Cloud",
+      "model": "Cloud VPN",
+      "aliases": ["HA VPN", "VPN", "IPsec"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/network-connectivity/docs/vpn",
+      "notes": "HA VPN gateway. Each has two interfaces, each with its own tunnel.",
+      "ports": [
+        {
+          "labelPrefix": "Interface",
+          "kind": "tunnel",
+          "count": 2
+        }
+      ],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud"
+      }
+    },
+    {
+      "slug": "gcp-load-balancing",
+      "vendor": "Google Cloud",
+      "model": "Cloud Load Balancing",
+      "aliases": ["load balancer"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/load-balancing",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud"
+      }
+    },
+    {
+      "slug": "gcp-cloud-cdn",
+      "vendor": "Google Cloud",
+      "model": "Cloud CDN",
+      "aliases": ["CDN"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/cdn",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud"
+      }
+    },
+    {
+      "slug": "gcp-cloud-dns",
+      "vendor": "Google Cloud",
+      "model": "Cloud DNS",
+      "aliases": ["DNS"],
+      "typeSlug": "cloud-network",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/dns",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud"
+      }
+    },
+    {
+      "slug": "gcp-cloud-monitoring",
+      "vendor": "Google Cloud",
+      "model": "Cloud Monitoring",
+      "aliases": ["Stackdriver", "Cloud Logging", "monitoring"],
+      "typeSlug": "cloud-service",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/monitoring",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud"
+      }
+    },
+    {
+      "slug": "gcp-pubsub",
+      "vendor": "Google Cloud",
+      "model": "Pub/Sub",
+      "aliases": ["Pub/Sub", "queue"],
+      "typeSlug": "cloud-service",
+      "uHeight": 0,
+      "sourceUrl": "https://cloud.google.com/pubsub",
+      "notes": "Messaging.",
+      "ports": [],
+      "defaultSpecs": {
+        "kind": "cloud",
+        "provider": "Google Cloud"
+      }
+    }
+  ]
+}
