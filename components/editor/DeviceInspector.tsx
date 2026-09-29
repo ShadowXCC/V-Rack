@@ -9,6 +9,7 @@ import {
   WIDTH_FRACTIONS,
   WIDTH_FRACTION_LABELS,
   asWidthFraction,
+  belongsIn,
   deviceType,
   hostingOf,
   type MountStyle,
@@ -395,11 +396,20 @@ export function DeviceInspector({
                       }));
                     }}
                   >
-                    {Object.values(DEVICE_TYPES).map((t) => (
-                      <option key={t.slug} value={t.slug}>
-                        {t.label}
-                      </option>
-                    ))}
+                    {/* Only what belongs where it is: a server cannot become a
+                        cloud service by a change of type. Its own type stays
+                        listed, so a row left in the wrong place still reads. */}
+                    {Object.values(DEVICE_TYPES)
+                      .filter(
+                        (t) =>
+                          t.slug === device.typeSlug ||
+                          belongsIn(t.slug, rack?.formFactor ?? null),
+                      )
+                      .map((t) => (
+                        <option key={t.slug} value={t.slug}>
+                          {t.label}
+                        </option>
+                      ))}
                   </Select>
                 </Field>
                 <Field

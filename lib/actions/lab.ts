@@ -37,8 +37,10 @@ import {
 } from "@/lib/specs/cabling";
 import {
   asWidthFraction,
+  belongsIn,
   DEVICE_TYPE_SLUGS,
   deviceType,
+  isCloudType,
   hostingOf,
   mountForContainer,
   MOUNT_STYLES,
@@ -278,6 +280,21 @@ export const saveRack = adminAction(
           throw new Error(
             `${rackFormFactor(input.formFactor).label} rails are too narrow — ` +
               `${who} too wide for them. Move ${rest.length === 0 ? "it" : "them"} out first.`,
+          );
+        }
+
+        // Turning the cloud into a desk, or a desk into the cloud, would leave
+        // whatever is in it on the wrong side of the line. Same rule as width:
+        // only what fits now and would not after.
+        const stranded = contents.filter(
+          (device) =>
+            belongsIn(device.typeSlug, existing.formFactor) &&
+            !belongsIn(device.typeSlug, input.formFactor),
+        );
+        if (stranded.length > 0) {
+          throw new Error(
+            `${rackFormFactor(input.formFactor).label} can't hold what is in here. ` +
+              "Move its contents out first.",
           );
         }
       }
@@ -822,6 +839,8 @@ export const saveDevice = adminAction(
     const container = rackId
       ? await db.select().from(racks).where(eq(racks.id, rackId)).get()
       : null;
+    assertBelongsIn(input.typeSlug, container);
+
     // A device in a location is not mounted at all, whatever the form said.
     const forced = mountForContainer(container ?? null);
     const mount = normalizeMount(
@@ -914,6 +933,26 @@ export const saveDevice = adminAction(
 );
 
 /**
+ * Refuses a device in a container it does not belong in: a cloud service
+ * anywhere but a cloud location, or hardware in one.
+ *
+ * Only asked of a real container. The "not in anything" bucket is where a
+ * deleted location leaves its contents, and what lands there has to stay
+ * editable.
+ */
+function assertBelongsIn(
+  typeSlug: string,
+  container: { formFactor: string } | null | undefined,
+): void {
+  if (!container || belongsIn(typeSlug, container.formFactor)) return;
+  throw new Error(
+    isCloudType(typeSlug)
+      ? "Cloud services only go in a cloud location."
+      : "Only cloud services go in a cloud location.",
+  );
+}
+
+/**
  * Adds a device from a catalogue model.
  *
  * The model's values are copied into the new row rather than referenced, so a
@@ -954,6 +993,7 @@ export const addDeviceFromCatalog = adminAction(
     const container = rackId
       ? await db.select().from(racks).where(eq(racks.id, rackId)).get()
       : null;
+    assertBelongsIn(model?.typeSlug ?? input.typeSlug, container);
     const forced = mountForContainer(container ?? null);
 
     const mountStyle: MountStyle =
@@ -1123,6 +1163,15 @@ export const moveDevice = adminAction(
     // the row rather than the request — and a rack that cannot take it says so.
     const mountWidth = asMountWidth(device.mountWidth);
     const face = input.face ?? device.face;
+
+    if (input.rackId && input.rackId !== device.rackId) {
+      const container = await db
+        .select()
+        .from(racks)
+        .where(eq(racks.id, input.rackId))
+        .get();
+      assertBelongsIn(device.typeSlug, container);
+    }
 
     // Dropping something into a unit takes it off whatever was carrying it —
     // it is standing on its own rails now.
@@ -1591,6 +1640,12 @@ export const setDeviceParent = adminAction(
     if (!device) throw new Error("That device no longer exists.");
 
     const attachment = await resolveAttachment({ id: input.id }, input.parentDeviceId);
+
+    // Every host is hardware, so carrying something always means being in the
+    // room — which a cloud service never is.
+    if (attachment && isCloudType(device.typeSlug)) {
+      throw new Error("Cloud services only go in a cloud location.");
+    }
 
     // Putting it on a host makes the host taller, so the host is what has to
     // still fit. Nothing to check when detaching: the rack only ever gets

@@ -1,4 +1,4 @@
-import { deviceType } from "@/lib/specs/deviceTypes";
+import { deviceType, isCloudType } from "@/lib/specs/deviceTypes";
 import { cableCategory, portCategory } from "@/lib/specs/cabling";
 import { formatSpeed, isNetworkPortKind } from "@/lib/specs/common";
 import type { Lab, LabDevice } from "./types";
@@ -181,6 +181,8 @@ export function computeTopology(lab: Lab): Topology {
 }
 
 function tierFor(device: LabDevice, degree: number): TopologyTier {
+  // Beyond the internet connection, so drawn on the same row as it.
+  if (isCloudType(device.typeSlug)) return "wan";
   const mapped = TIER_FOR_TYPE[device.typeSlug];
   if (mapped) {
     // A switch that only has one link is an edge switch, not the core.

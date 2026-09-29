@@ -5,7 +5,7 @@
       "vendor": "Generic",
       "model": "Cloud VPS",
       "aliases": ["VPS", "Droplet", "EC2 instance"],
-      "typeSlug": "cloud-service",
+      "typeSlug": "cloud-instance",
       "uHeight": 0,
       "notes": "Off-site instance — a VPN endpoint, an off-site backup target, a public reverse proxy.",
       "ports": [],

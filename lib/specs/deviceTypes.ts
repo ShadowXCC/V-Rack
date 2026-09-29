@@ -1,4 +1,4 @@
-import { rackFormFactor } from "./rackTypes";
+import { isCloudFormFactor, rackFormFactor } from "./rackTypes";
 import type { SpecKind } from "./schemas";
 
 /**
@@ -214,7 +214,15 @@ export interface DeviceTypeDef {
   slug: string;
   label: string;
   /** Short grouping used by the catalogue palette. */
-  group: "compute" | "network" | "storage" | "power" | "passive" | "peripheral" | "other";
+  group:
+    | "compute"
+    | "network"
+    | "storage"
+    | "power"
+    | "passive"
+    | "peripheral"
+    | "cloud"
+    | "other";
   specKind: SpecKind;
   faceplate: FaceplateStyle;
   /**
@@ -652,21 +660,122 @@ export const DEVICE_TYPES = {
     hue: 300,
     description: "Rack console, KVM switch, or networked KVM such as a PiKVM.",
   }),
-  "cloud-service": def({
-    slug: "cloud-service",
-    label: "Cloud service",
-    group: "other",
+  /*
+   * Cloud services. None of them is in the room, so none draws power or claims
+   * a unit, and the only port any of them takes is a tunnel endpoint — which is
+   * why they have ports at all.
+   */
+  "cloud-instance": def({
+    slug: "cloud-instance",
+    label: "Virtual machine",
+    group: "cloud",
     specKind: "cloud",
     faceplate: "cloud",
     defaultUHeight: 1,
     consumesU: false,
-    hasPorts: false,
+    hasPorts: true,
+    hasSoftware: true,
+    drawsPower: false,
+    addressable: true,
+    hosting: null,
+    hue: 215,
+    description: "A cloud VM or VPS — EC2, Azure VM, Compute Engine, a Droplet.",
+  }),
+  "cloud-container": def({
+    slug: "cloud-container",
+    label: "Containers",
+    group: "cloud",
+    specKind: "cloud",
+    faceplate: "cloud",
+    defaultUHeight: 1,
+    consumesU: false,
+    hasPorts: true,
+    hasSoftware: true,
+    drawsPower: false,
+    addressable: true,
+    hosting: null,
+    hue: 230,
+    description: "A managed cluster or container service — EKS, AKS, GKE, ECS, Cloud Run.",
+  }),
+  "cloud-function": def({
+    slug: "cloud-function",
+    label: "Serverless function",
+    group: "cloud",
+    specKind: "cloud",
+    faceplate: "cloud",
+    defaultUHeight: 1,
+    consumesU: false,
+    hasPorts: true,
+    hasSoftware: true,
+    drawsPower: false,
+    addressable: true,
+    hosting: null,
+    hue: 275,
+    description: "Code run on demand — Lambda, Azure Functions, Cloud Functions, Workers.",
+  }),
+  "cloud-storage": def({
+    slug: "cloud-storage",
+    label: "Cloud storage",
+    group: "cloud",
+    specKind: "cloud",
+    faceplate: "cloud",
+    defaultUHeight: 1,
+    consumesU: false,
+    hasPorts: true,
+    hasSoftware: false,
+    drawsPower: false,
+    addressable: true,
+    hosting: null,
+    hue: 195,
+    description: "Object, block or file storage — S3, Blob Storage, Cloud Storage, B2.",
+  }),
+  "cloud-database": def({
+    slug: "cloud-database",
+    label: "Managed database",
+    group: "cloud",
+    specKind: "cloud",
+    faceplate: "cloud",
+    defaultUHeight: 1,
+    consumesU: false,
+    hasPorts: true,
+    hasSoftware: true,
+    drawsPower: false,
+    addressable: true,
+    hosting: null,
+    hue: 180,
+    description: "A hosted database or cache — RDS, Cosmos DB, Cloud SQL, DynamoDB.",
+  }),
+  "cloud-network": def({
+    slug: "cloud-network",
+    label: "Cloud networking",
+    group: "cloud",
+    specKind: "cloud",
+    faceplate: "cloud",
+    defaultUHeight: 1,
+    consumesU: false,
+    hasPorts: true,
+    hasSoftware: false,
+    drawsPower: false,
+    addressable: true,
+    hosting: null,
+    hue: 200,
+    description: "VPC, VPN gateway, load balancer, CDN or DNS.",
+  }),
+  "cloud-service": def({
+    slug: "cloud-service",
+    label: "Other cloud service",
+    group: "cloud",
+    specKind: "cloud",
+    faceplate: "cloud",
+    defaultUHeight: 1,
+    consumesU: false,
+    hasPorts: true,
     hasSoftware: true,
     drawsPower: false,
     addressable: true,
     hosting: null,
     hue: 220,
-    description: "A VPS, managed service or SaaS that is part of the stack but not in the room.",
+    description: "A SaaS, monitoring, identity or messaging service that is part of the stack.",
   }),
   generic: def({
     slug: "generic",
@@ -708,6 +817,22 @@ export function canHostChildren(slug: string): boolean {
   return deviceType(slug).hosting !== null;
 }
 
+/** Whether this is something off-site rather than hardware in the room. */
+export function isCloudType(slug: string): boolean {
+  return deviceType(slug).group === "cloud";
+}
+
+/**
+ * Whether a device of this type belongs in a container of this form factor.
+ *
+ * Cloud services go in a cloud location and nowhere else; hardware goes
+ * anywhere but. Null is the "not in anything" bucket, which is for hardware.
+ */
+export function belongsIn(typeSlug: string, formFactor: string | null): boolean {
+  const cloudContainer = formFactor != null && isCloudFormFactor(formFactor);
+  return isCloudType(typeSlug) === cloudContainer;
+}
+
 export const DEVICE_GROUP_LABELS: Record<DeviceTypeDef["group"], string> = {
   compute: "Compute",
   network: "Networking",
@@ -715,6 +840,7 @@ export const DEVICE_GROUP_LABELS: Record<DeviceTypeDef["group"], string> = {
   power: "Power",
   passive: "Passive",
   peripheral: "Peripherals",
+  cloud: "Cloud",
   other: "Other",
 };
 
@@ -725,5 +851,6 @@ export const DEVICE_GROUP_ORDER: DeviceTypeDef["group"][] = [
   "power",
   "passive",
   "peripheral",
+  "cloud",
   "other",
 ];

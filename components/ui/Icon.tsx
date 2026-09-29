@@ -17,6 +17,9 @@ const PATHS = {
   power: "M12 3v9M7.8 6.3a7 7 0 108.4 0",
   storage: "M4 5h16v6H4zM4 13h16v6H4zM7.5 8h.01M7.5 16h.01M11 8h6M11 16h6",
   cloud: "M7 18h10a4 4 0 000-8 6 6 0 00-11.6 1.6A3.5 3.5 0 006 18z",
+  database:
+    "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3",
+  function: "M6 4h2.5L17 20h2M12.5 11.5L7 20",
   shelf: "M3 12h18M5 12v5M19 12v5M7 12V8h10v4",
   monitor: "M3 4h18v12H3zM9 20h6M12 16v4",
   chip: "M7 7h10v10H7zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4",
@@ -150,6 +153,18 @@ export function iconForDeviceType(typeSlug: string): IconName {
     case "monitor":
     case "kvm":
       return "monitor";
+    case "cloud-instance":
+      return "server";
+    case "cloud-container":
+      return "layers";
+    case "cloud-function":
+      return "function";
+    case "cloud-storage":
+      return "storage";
+    case "cloud-database":
+      return "database";
+    case "cloud-network":
+      return "network";
     case "cloud-service":
       return "cloud";
     case "patch-panel":

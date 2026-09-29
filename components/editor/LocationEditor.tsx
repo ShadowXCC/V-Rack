@@ -12,7 +12,7 @@ import {
 import type { CatalogModel } from "@/lib/catalog/schema";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
 import { portsHref } from "@/lib/lab/wiring";
-import { canHostChildren, deviceType } from "@/lib/specs/deviceTypes";
+import { belongsIn, canHostChildren, deviceType } from "@/lib/specs/deviceTypes";
 import { rackFormFactor } from "@/lib/specs/rackTypes";
 import type { DragSubject } from "@/lib/editor/dragSubject";
 import { subjectFromCatalog, subjectFromDevice } from "@/lib/editor/dragSubject";
@@ -240,6 +240,14 @@ export function LocationEditor({
    */
   const dragFrom = location ?? { formFactor: "freestanding" };
 
+  // The cloud offers cloud services and nothing else; everywhere else, the
+  // loose bucket included, offers only hardware.
+  const formFactor = location?.formFactor ?? null;
+  const fits = React.useCallback(
+    (typeSlug: string) => belongsIn(typeSlug, formFactor),
+    [formFactor],
+  );
+
   return (
     <div className="flex flex-col gap-3 min-h-0">
       {settings != null && (
@@ -301,6 +309,7 @@ export function LocationEditor({
                 beginDrag(subjectFromCatalog(model, typeSlug, dragFrom), event)
               }
               disabled={pending}
+              fits={fits}
               targetLabel={addHost?.name ?? location?.name ?? "Not in anything"}
               // The only confirmation a keyboard user gets that arming a host
               // worked: focus moves into the catalogue search. The rack editor

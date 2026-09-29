@@ -79,6 +79,14 @@ export interface DevicePaletteProps {
    */
   blocks?: (model: CatalogModel | null, typeSlug: string) => string | null;
   /**
+   * Whether a type belongs in what is being added to at all.
+   *
+   * Unlike `blocks`, what fails this is left out rather than greyed: a cloud
+   * service is not a server that happens to be the wrong size for the rack, it
+   * is a different kind of thing, and the cloud has no use for hardware.
+   */
+  fits?: (typeSlug: string) => boolean;
+  /**
    * Changes whenever a new add-target is armed, which pulls focus into the
    * search box. That is the only confirmation a keyboard user gets that the
    * click on a unit or a host actually armed anything.
@@ -87,12 +95,13 @@ export interface DevicePaletteProps {
 }
 
 export function DevicePalette({
-  models,
+  models: allModels,
   onPick,
   onDragStart,
   targetLabel,
   disabled,
   blocks,
+  fits,
   focusToken,
 }: DevicePaletteProps) {
   const [query, setQuery] = React.useState("");
@@ -167,6 +176,16 @@ export function DevicePalette({
     );
   }
 
+  /** Everything the palette can offer here, before anything narrows it. */
+  const models = React.useMemo(
+    () => (fits ? allModels.filter((model) => fits(model.typeSlug)) : allModels),
+    [allModels, fits],
+  );
+  const types = React.useMemo(
+    () => Object.values(DEVICE_TYPES).filter((type) => fits?.(type.slug) ?? true),
+    [fits],
+  );
+
   const filter = React.useMemo(() => paletteFilter(query, choices), [query, choices]);
   const searching = isSearching(filter);
   const faceted = hasFacets(filter);
@@ -196,16 +215,16 @@ export function DevicePalette({
   const typeMatches = React.useMemo(() => {
     if (!searching) return null;
     return new Set(
-      Object.values(DEVICE_TYPES)
+      types
         .filter((type) => matchesDeviceType(type, filter))
         .map((type) => type.slug),
     );
-  }, [filter, searching]);
+  }, [types, filter, searching]);
 
   /** The blank-start types the facets still offer. See `allowsDeviceType`. */
   const allowedTypes = React.useMemo(
-    () => Object.values(DEVICE_TYPES).filter((type) => allowsDeviceType(type, filter)),
-    [filter],
+    () => types.filter((type) => allowsDeviceType(type, filter)),
+    [types, filter],
   );
 
   // Counted over the tiles actually on screen, so the number never refers to

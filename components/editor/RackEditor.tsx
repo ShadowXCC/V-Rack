@@ -13,7 +13,7 @@ import {
 import type { CatalogModel } from "@/lib/catalog/schema";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
 import { portsHref } from "@/lib/lab/wiring";
-import { canHostChildren } from "@/lib/specs/deviceTypes";
+import { belongsIn, canHostChildren } from "@/lib/specs/deviceTypes";
 import {
   MOUNT_WIDTH_LABELS,
   asMountWidth,
@@ -296,6 +296,12 @@ export function RackEditor({
       return fits ? null : `${item.uHeight}U does not fit at U${addAtUnit}`;
     },
     [addAtUnit, rack, rackWidth, occupancy, face],
+  );
+
+  // A rack only ever holds hardware, so the cloud catalogue stays out of it.
+  const fits = React.useCallback(
+    (typeSlug: string) => belongsIn(typeSlug, rack.formFactor),
+    [rack.formFactor],
   );
 
   /**
@@ -629,6 +635,7 @@ export function RackEditor({
               // Nothing mounted on a host needs a free run, so the U-height
               // greying is off for a host target.
               blocks={blocks}
+              fits={fits}
               targetLabel={
                 addHost != null
                   ? addHost.name

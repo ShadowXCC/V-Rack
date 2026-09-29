@@ -3,6 +3,7 @@ import {
   MAX_OPEN_FACETS,
   PALETTE_FACETS,
   facetDef,
+  type FacetDef,
   type FacetId,
 } from "./facets";
 import { DEVICE_GROUP_LABELS, type DeviceTypeDef } from "@/lib/specs/deviceTypes";
@@ -169,6 +170,25 @@ export function allowsDeviceType(
 /* Which facets to offer next                                                 */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Whether every model gives this facet the same single answer.
+ *
+ * A question with one answer has been answered already, so it satisfies
+ * `requires` as if it had been picked. That is what keeps the drill-down alive
+ * in a palette scoped to one category — the cloud's — where Category is never
+ * asked and everything below it would otherwise wait on it for ever.
+ */
+function settled(def: FacetDef, models: CatalogModel[]): boolean {
+  let only: string | null = null;
+  for (const model of models) {
+    const values = def.of(model);
+    if (values.length !== 1) return false;
+    if (only === null) only = values[0]!;
+    else if (values[0] !== only) return false;
+  }
+  return only !== null;
+}
+
 export interface FacetOption {
   value: string;
   label: string;
@@ -212,6 +232,9 @@ export function openFacets(
 ): OpenFacet[] {
   const done = new Set<string>();
   for (const [id] of answered(filter.choices)) done.add(id);
+  for (const def of PALETTE_FACETS) {
+    if (!done.has(def.id) && settled(def, candidates)) done.add(def.id);
+  }
 
   const pending = PALETTE_FACETS.filter(
     (def) =>
@@ -312,17 +335,18 @@ export function pruneChoices(
     const values = choices[id];
     if (!values || values.length === 0) continue;
 
+    const above = paletteFilter("", kept);
+    const pool = models.filter((model) => matchesFacets(model, above));
+
     const unmet = (def.requires ?? []).some((need) => {
       const held = kept[need as FacetId];
-      return !held || held.length === 0;
+      if (held && held.length > 0) return false;
+      return !settled(facetDef(need as FacetId), pool);
     });
     if (unmet) continue;
 
-    const above = paletteFilter("", kept);
-    const holds = models.some(
-      (model) =>
-        matchesFacets(model, above) &&
-        def.of(model).some((value) => values.includes(value)),
+    const holds = pool.some((model) =>
+      def.of(model).some((value) => values.includes(value)),
     );
     if (holds) kept[id] = values;
   }

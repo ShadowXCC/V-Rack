@@ -152,6 +152,42 @@ describe("which facets the palette offers", () => {
   });
 });
 
+/**
+ * The cloud location's palette holds nothing but cloud services, so Category
+ * has one answer and is never asked. Everything that waits on it has to be
+ * reachable anyway, or the drill-down would be dead in there.
+ */
+describe("a palette scoped to one category", () => {
+  const cloud = (
+    [
+      ["vm", "cloud-instance", "Amazon Web Services"],
+      ["bucket", "cloud-storage", "Amazon Web Services"],
+      ["db", "cloud-database", "Google Cloud"],
+    ] as const
+  ).map(([suffix, typeSlug, vendor]) =>
+    catalogModelSchema.parse({
+      slug: `fixture-${suffix}`,
+      vendor,
+      model: `Fixture ${suffix}`,
+      typeSlug,
+      uHeight: 0,
+      defaultSpecs: { kind: "cloud" },
+    }),
+  );
+
+  it("goes straight past the category to what is left to ask", () => {
+    const ids = openFacets(cloud, paletteFilter(""), 99).map((f) => f.id);
+    expect(ids).not.toContain("category");
+    expect(ids).toContain("type");
+    expect(ids).toContain("vendor");
+  });
+
+  it("keeps a type picked there, though no category was", () => {
+    const after = applyChoice(cloud, {}, "type", "cloud-storage");
+    expect(after.type).toEqual(["cloud-storage"]);
+  });
+});
+
 describe("the counts beside each option", () => {
   it("adds up to the candidates, for a facet all of them answer", () => {
     const category = facetOn({}, "category")!;

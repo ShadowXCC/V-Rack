@@ -272,6 +272,19 @@ export function isRackKind(slug: string): boolean {
  */
 export const RACK_TOP_FORM_FACTOR = "rack-top";
 
+/**
+ * The form factor for somewhere off-site.
+ *
+ * Named for the same reason as the lid: the palette, the inspector and the
+ * server all have to agree on which container holds cloud services and which
+ * holds hardware, and they must not mix.
+ */
+export const CLOUD_FORM_FACTOR = "cloud";
+
+export function isCloudFormFactor(slug: string): boolean {
+  return slug === CLOUD_FORM_FACTOR;
+}
+
 export const RACK_FORM_FACTORS_BY_KIND: Record<RackKind, RackFormFactorDef[]> = {
   rack: RACK_FORM_FACTOR_SLUGS.map(rackFormFactor).filter((f) => f.kind === "rack"),
   location: RACK_FORM_FACTOR_SLUGS.map(rackFormFactor).filter(

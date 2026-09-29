@@ -661,7 +661,7 @@ export function buildDemoLab(): LabFile {
     id: "d-vps",
     rackId: "r-cloud",
     catalogModelId: "cloud-vps-generic",
-    typeSlug: "cloud-service",
+    typeSlug: "cloud-instance",
     name: "Edge VPS",
     uStart: null,
     mountStyle: "none",
