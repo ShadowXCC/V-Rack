@@ -244,6 +244,52 @@ describe("power budget", () => {
     expect(report.unpoweredDeviceIds).toContain("s0");
   });
 
+  it("does not bill the UPS feeding a PDU's inlet as one of its loads", () => {
+    // A strip plugged into a UPS: the cord lands on the strip's own plug, after
+    // its outlets, so it is the strip's supply rather than anything it feeds.
+    const content = labWith([200]);
+    content.devices.push(board("ups", "ups", { uStart: 10, powerIdleW: 20, powerMaxW: 30 }));
+    content.ports.push(
+      {
+        id: "ups-out",
+        deviceId: "ups",
+        label: "Outlet 1",
+        kind: "nema-5-15",
+        poe: "none",
+        face: "rear",
+        index: 0,
+        groupLabel: "Battery backup",
+        isUplink: false,
+        notes: "",
+      },
+      {
+        id: "pdu-in",
+        deviceId: "pdu",
+        label: "Input",
+        kind: "nema-5-15p",
+        poe: "none",
+        face: "rear",
+        index: 8,
+        groupLabel: "Input",
+        isUplink: false,
+        notes: "",
+      },
+    );
+    content.cables.push({
+      id: "c-feed",
+      aPortId: "ups-out",
+      bPortId: "pdu-in",
+      medium: "power",
+      label: "",
+      notes: "",
+      isPublic: true,
+    });
+
+    const pdu = computePower(labFromContent(content, settings)).pdus[0]!;
+    expect(pdu.unassignedDeviceIds).toHaveLength(0);
+    expect(pdu.circuits[0]!.deviceIds).toEqual(["s0"]);
+  });
+
   it("converts idle draw into a monthly cost", () => {
     const report = computePower(labFromContent(labWith([200]), settings));
     // 100W idle → 0.1kW × 24 × 30.44 ≈ 73kWh at 0.20 = ~14.6

@@ -36,7 +36,8 @@
       "powerIdleW": 0,
       "powerMaxW": 0,
       "ports": [
-        { "labelPrefix": "Outlet", "kind": "nema-5-15", "count": 6, "face": "rear", "groupLabel": "Outlets" }
+        { "labelPrefix": "Outlet", "kind": "nema-5-15", "count": 6, "face": "rear", "groupLabel": "Outlets" },
+        { "labelPrefix": "Input", "kind": "nema-5-15p", "count": 1, "face": "rear", "groupLabel": "Input" }
       ],
       "defaultSpecs": {
         "kind": "pdu",
@@ -58,7 +59,8 @@
       "powerIdleW": 0,
       "powerMaxW": 0,
       "ports": [
-        { "labelPrefix": "Outlet", "kind": "nema-5-15", "count": 4, "face": "rear", "groupLabel": "Outlets" }
+        { "labelPrefix": "Outlet", "kind": "nema-5-15", "count": 4, "face": "rear", "groupLabel": "Outlets" },
+        { "labelPrefix": "Input", "kind": "nema-5-15p", "count": 1, "face": "rear", "groupLabel": "Input" }
       ],
       "defaultSpecs": {
         "kind": "pdu",
@@ -80,7 +82,8 @@
       "powerIdleW": 0,
       "powerMaxW": 0,
       "ports": [
-        { "labelPrefix": "Outlet", "kind": "nema-5-15", "count": 8, "face": "rear", "groupLabel": "Outlets" }
+        { "labelPrefix": "Outlet", "kind": "nema-5-15", "count": 8, "face": "rear", "groupLabel": "Outlets" },
+        { "labelPrefix": "Input", "kind": "nema-5-15p", "count": 1, "face": "rear", "groupLabel": "Input" }
       ],
       "defaultSpecs": {
         "kind": "pdu",
@@ -103,7 +106,8 @@
       "powerMaxW": 0,
       "notes": "Twelve outlets on one 15 A circuit. The power view warns long before they all draw.",
       "ports": [
-        { "labelPrefix": "Outlet", "kind": "nema-5-15", "count": 12, "face": "rear", "groupLabel": "Outlets" }
+        { "labelPrefix": "Outlet", "kind": "nema-5-15", "count": 12, "face": "rear", "groupLabel": "Outlets" },
+        { "labelPrefix": "Input", "kind": "nema-5-15p", "count": 1, "face": "rear", "groupLabel": "Input" }
       ],
       "defaultSpecs": {
         "kind": "pdu",

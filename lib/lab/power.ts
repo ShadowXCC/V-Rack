@@ -1,4 +1,4 @@
-import { cableCategory } from "@/lib/specs/cabling";
+import { cableCategory, portKindDef } from "@/lib/specs/cabling";
 import { POE_PORT_WATTS } from "@/lib/specs/common";
 import { deviceType } from "@/lib/specs/deviceTypes";
 import type { Lab, LabDevice } from "./types";
@@ -140,6 +140,10 @@ export function computePower(lab: Lab): PowerReport {
     const aIsPdu = pduIds.has(aDevice);
     const bIsPdu = pduIds.has(bDevice);
     if (aIsPdu === bIsPdu) continue; // PDU-to-PDU or neither: nothing to bill
+
+    // A cord into the PDU's own inlet is its supply, not something it feeds.
+    const pduEnd = aIsPdu ? cable.a : cable.b;
+    if (portKindDef(pduEnd.portKind).family !== "outlet") continue;
 
     const pduId = aIsPdu ? aDevice : bDevice;
     const outletPortId = aIsPdu ? cable.a.portId : cable.b.portId;
