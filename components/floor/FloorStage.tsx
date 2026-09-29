@@ -30,6 +30,8 @@ export interface FloorStageProps {
   dimOthers: boolean;
   onSelectDevice: (id: string) => void;
   onSelectRack: (id: string) => void;
+  /** The device under the pointer, or null once it leaves them all. */
+  onHoverDevice?: (id: string | null) => void;
   /** Centre the racks in the viewport rather than starting them at the left. */
   centred: boolean;
   className?: string;
@@ -50,6 +52,7 @@ export function FloorStage({
   dimOthers,
   onSelectDevice,
   onSelectRack,
+  onHoverDevice,
   centred,
   className,
   children,
@@ -115,6 +118,10 @@ export function FloorStage({
     >
       <div
         ref={contentRef}
+        // One listener for every device rather than a prop threaded through
+        // each rack; the innermost device wins, so a shelf's child is itself.
+        onPointerOver={onHoverDevice ? (event) => onHoverDevice(deviceAt(event.target)) : undefined}
+        onPointerLeave={onHoverDevice ? () => onHoverDevice(null) : undefined}
         className={cn(
           "relative flex items-start gap-8 p-6 min-h-full w-max",
           centred && "mx-auto justify-center",
@@ -165,6 +172,10 @@ export function FloorStage({
       </div>
     </div>
   );
+}
+
+function deviceAt(target: EventTarget): string | null {
+  return (target as Element).closest("[data-device-id]")?.getAttribute("data-device-id") ?? null;
 }
 
 /** The zoom at which the whole floor fits the viewport's width. */

@@ -30,6 +30,10 @@ test.beforeEach(async ({ page }) => {
 const popover = (page: Page) => page.locator("[data-port-popover]");
 const status = (page: Page) => page.locator("aside [aria-live]");
 
+/** A run without sticky opens the cable it made, which proves the save landed. */
+const connected = (page: Page) =>
+  expect(page.getByRole("button", { name: /^Save cable$/ })).toBeVisible();
+
 /**
  * Opens the editor once it is live.
  *
@@ -61,7 +65,13 @@ test("a run made on the floor is a real cable", async ({ page }) => {
   await pickPort(page, "d-lab-switch");
   await expect(status(page)).toContainText("Pick the other end");
   await pickPort(page, "d-r630");
-  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+  await connected(page);
+
+  // It opens in the same panel, not a second one under it.
+  await expect(page.locator("#run-from")).toHaveValue(/^Lab switch · /);
+  // By device and port; not by name, since the setup spec renames the R630.
+  await expect(page.locator("#run-to")).toHaveValue(/\S · \S/);
+  await expect(page.locator("#armed-label")).toHaveCount(0);
 
   await page.goto("/admin/cabling/network");
   await expect(
@@ -74,8 +84,7 @@ test("copper goes straight into an SFP+ cage", async ({ page }) => {
 
   await pickPort(page, "d-lab-switch", "SFP+ 1");
   await pickPort(page, "d-r730");
-  // Undo only lights up once the save has gone through.
-  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+  await connected(page);
 });
 
 test("a DAC is never offered an RJ45 jack", async ({ page }) => {
@@ -102,7 +111,7 @@ test("a DisplayPort output takes HDMI through an adapter", async ({ page }) => {
   await expect(adapted).toBeVisible();
   await adapted.click();
   await pickPort(page, "d-rack-monitor", "HDMI");
-  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+  await connected(page);
 
   await page.goto("/admin/cabling/display");
   // Cable rows only: the sidebar lists recent devices by name too.
@@ -147,11 +156,33 @@ test("a cable on the floor can be picked and edited", async ({ page }) => {
   // c2: the fibre run between the two racks. A real click, because panning
   // used to capture the pointer on the press and the click never arrived.
   await page.locator('svg [data-cable-id="c2"]').click();
-  await expect(page.getByRole("button", { name: /^Save cable$/ })).toBeVisible();
+  await connected(page);
   await expect(page.getByRole("button", { name: /^Unplug$/ })).toBeVisible();
+  await expect(page.locator("#run-from")).toHaveValue(/^Core switch · /);
+  await expect(page.locator("#run-to")).toHaveValue(/^10G aggregation · /);
+  await expect(page.locator("#armed-type")).toHaveCount(0);
 
+  // Esc goes back to arming a new cable in the same panel.
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /^Save cable$/ })).toHaveCount(0);
+  await expect(page.locator("#armed-type")).toBeVisible();
+});
+
+test("From and To follow the pointer", async ({ page }) => {
+  await openEditor(page);
+
+  await page.locator('[data-device-id="d-lab-switch"]').first().hover();
+  await expect(page.locator("#run-from")).toHaveValue("Lab switch");
+
+  await pickPort(page, "d-lab-switch");
+  await expect(page.locator("#run-from")).toHaveValue(/^Lab switch · /);
+
+  await page.locator('[data-device-id="d-r730"]').first().hover();
+  await expect(page.locator("#run-to")).toHaveValue("Hypervisor");
+
+  // Off every device, the preview goes with it.
+  await page.getByRole("button", { name: "Select cables" }).hover();
+  await expect(page.locator("#run-to")).toHaveValue("");
 });
 
 test("a port with a cable in it can't become something the cable won't fit", async ({
@@ -189,7 +220,7 @@ test("a NIC can't drop a port that has a cable in it", async ({ page }) => {
   await openEditor(page);
   await pickPort(page, "d-lab-switch");
   await pickPort(page, "d-r730", "Uplink card 2");
-  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+  await connected(page);
 
   // One port fewer would pull that cable out, so the save is refused whole.
   await openCard();

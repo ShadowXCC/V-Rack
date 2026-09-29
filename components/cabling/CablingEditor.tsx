@@ -3,10 +3,10 @@
 import * as React from "react";
 import { deleteCable, saveCable, savePort } from "@/lib/actions/lab";
 import {
-  ADAPTER_DEFS,
   CABLE_CATEGORIES,
   CABLE_CATEGORY_INFO,
   CABLE_TYPE_DEFS,
+  adapterLabel,
   asAdapter,
   cableCategory,
   checkConnection,
@@ -17,7 +17,12 @@ import {
   type PortKind,
 } from "@/lib/specs/cabling";
 import { floorBlocks } from "@/lib/lab/floor";
-import { flattenDevices, type Lab, type LabDevice } from "@/lib/lab/types";
+import {
+  flattenDevices,
+  type CableEndpoint,
+  type Lab,
+  type LabDevice,
+} from "@/lib/lab/types";
 import {
   cablesByPort,
   endFor,
@@ -53,6 +58,8 @@ import { PortPopover, type PortChoice } from "./PortPopover";
  *
  * With sticky on, the armed cable survives each connection and its label
  * counts on, which is what patching a row of servers into a switch wants.
+ * Without it, the cable just made opens in the same panel for a second look,
+ * as does any cable picked off the floor.
  */
 
 interface UndoEntry {
@@ -60,6 +67,34 @@ interface UndoEntry {
   category: CableCategory;
   /** The label the draft had when this cable took it. */
   label: string;
+}
+
+/**
+ * The cable being edited, with its ends kept alongside rather than looked up:
+ * a run made a moment ago is not in `lab.cables` until the refresh lands, and
+ * the panel should not blink back to a new run in the meantime.
+ */
+interface Selection {
+  id: string;
+  a: RunStart;
+  b: RunStart;
+}
+
+/** What a From or To field shows, and whether it is only the pointer's guess. */
+interface EndView {
+  text: string;
+  preview: boolean;
+}
+
+const cableEnd = (end: RunStart) =>
+  endFor({ kind: end.kind }, { typeSlug: end.deviceTypeSlug }, end.adapter);
+
+function endView(end: RunStart, preview = false): EndView {
+  const adapter = adapterLabel(end.adapter);
+  return {
+    text: `${end.deviceName} · ${end.portLabel}${adapter ? ` + ${adapter}` : ""}`,
+    preview,
+  };
 }
 
 export function CablingEditor({
@@ -101,10 +136,11 @@ export function CablingEditor({
   const [uPx, setUPx] = React.useState(DEFAULT_U_PX);
   const [from, setFrom] = React.useState<RunStart | null>(null);
   const [popoverId, setPopoverId] = React.useState<string | null>(null);
-  const [selectedCableId, setSelectedCableId] = React.useState<string | null>(null);
+  const [selected, setSelected] = React.useState<Selection | null>(null);
   const [cableDraft, setCableDraft] = React.useState<CableDraft | null>(null);
   const [history, setHistory] = React.useState<UndoEntry[]>([]);
   const [hoveredCable, setHoveredCable] = React.useState<string | null>(null);
+  const [hoveredDevice, setHoveredDevice] = React.useState<string | null>(null);
 
   const blocks = React.useMemo(() => floorBlocks(lab), [lab]);
   const devices = React.useMemo(() => flattenDevices(lab), [lab]);
@@ -115,9 +151,15 @@ export function CablingEditor({
   const byPort = React.useMemo(() => cablesByPort(lab.cables), [lab.cables]);
   const typeOf = (id: string) => deviceIndex.get(id)?.typeSlug ?? "generic";
 
-  const selectedCable = selectedCableId
-    ? (lab.cables.find((c) => c.id === selectedCableId) ?? null)
-    : null;
+  const endOf = (end: CableEndpoint, adapter: string | null): RunStart => ({
+    portId: end.portId,
+    portLabel: end.portLabel,
+    kind: end.portKind,
+    deviceId: end.deviceId,
+    deviceName: end.deviceName,
+    deviceTypeSlug: typeOf(end.deviceId),
+    adapter: asAdapter(adapter),
+  });
 
   const choicesFor = React.useCallback(
     (device: LabDevice): PortChoice[] =>
@@ -141,8 +183,8 @@ export function CablingEditor({
     return ids;
   }, [devices, choicesFor]);
 
-  const highlightedIds = selectedCable
-    ? new Set([selectedCable.a.deviceId, selectedCable.b.deviceId])
+  const highlightedIds = selected
+    ? new Set([selected.a.deviceId, selected.b.deviceId])
     : reachable;
 
   const mutedIds = React.useMemo(
@@ -165,19 +207,25 @@ export function CablingEditor({
     setCategory(next);
     setFrom(null);
     setPopoverId(null);
+    setSelected(null);
   }
 
   function openDevice(id: string) {
     clear();
-    setSelectedCableId(null);
+    setSelected(null);
     setPopoverId((current) => (current === id ? null : id));
   }
 
+  /* The panel shows one cable at a time, so picking one puts down a half-made
+     run, and the category follows it so its neighbours are the ones lit. */
   function selectCable(id: string) {
     const cable = lab.cables.find((c) => c.id === id);
     if (!cable) return;
+    clear();
     setPopoverId(null);
-    setSelectedCableId(id);
+    setFrom(null);
+    setCategory(cableCategory(cable.medium));
+    setSelected({ id, a: endOf(cable.a, cable.aAdapter), b: endOf(cable.b, cable.bAdapter) });
     setCableDraft(draftFromCable(cable));
   }
 
@@ -221,6 +269,10 @@ export function CablingEditor({
             ? { ...armed, label: nextLabel(armed.label) }
             : blankDraft(armedCategory),
         }));
+        if (!sticky) {
+          setSelected({ id: saved.id, a, b });
+          setCableDraft(armed);
+        }
       },
     );
   }
@@ -250,7 +302,7 @@ export function CablingEditor({
       () => deleteCable({ id: last.cableId }),
       () => {
         setHistory((h) => h.slice(0, -1));
-        if (selectedCableId === last.cableId) setSelectedCableId(null);
+        if (selected?.id === last.cableId) setSelected(null);
         // The label goes back to what it was, so the next cable takes the
         // number the undone one had.
         if (sticky) {
@@ -264,29 +316,37 @@ export function CablingEditor({
   }
 
   function saveSelected() {
-    if (!selectedCable || !cableDraft) return;
-    const a = endFor({ kind: selectedCable.a.portKind }, { typeSlug: typeOf(selectedCable.a.deviceId) }, selectedCable.aAdapter);
-    const b = endFor({ kind: selectedCable.b.portKind }, { typeSlug: typeOf(selectedCable.b.deviceId) }, selectedCable.bAdapter);
-    const keepAdapters = checkConnection(cableDraft.medium, a, b).ok;
-    run(() =>
-      saveCable({
-        id: selectedCable.id,
-        aPortId: selectedCable.a.portId,
-        bPortId: selectedCable.b.portId,
-        aAdapter: keepAdapters ? asAdapter(selectedCable.aAdapter) : null,
-        bAdapter: keepAdapters ? asAdapter(selectedCable.bAdapter) : null,
-        ...draftPayload(cableDraft),
-      }),
+    if (!selected || !cableDraft) return;
+    const { id, a, b } = selected;
+    const keepAdapters = checkConnection(cableDraft.medium, cableEnd(a), cableEnd(b)).ok;
+    run(
+      () =>
+        saveCable({
+          id,
+          aPortId: a.portId,
+          bPortId: b.portId,
+          aAdapter: keepAdapters ? a.adapter : null,
+          bAdapter: keepAdapters ? b.adapter : null,
+          ...draftPayload(cableDraft),
+        }),
+      () => {
+        if (keepAdapters) return;
+        setSelected((current) =>
+          current?.id === id
+            ? { id, a: { ...a, adapter: null }, b: { ...b, adapter: null } }
+            : current,
+        );
+      },
     );
   }
 
   function unplugSelected() {
-    if (!selectedCable) return;
-    const id = selectedCable.id;
+    if (!selected) return;
+    const { id } = selected;
     run(
       () => deleteCable({ id }),
       () => {
-        setSelectedCableId(null);
+        setSelected(null);
         setHistory((h) => h.filter((e) => e.cableId !== id));
       },
     );
@@ -301,7 +361,7 @@ export function CablingEditor({
     if (event.key === "Escape") {
       if (popoverId) setPopoverId(null);
       else if (from) setFrom(null);
-      else if (selectedCableId) setSelectedCableId(null);
+      else if (selected) setSelected(null);
       return;
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
@@ -351,6 +411,32 @@ export function CablingEditor({
   );
 
   const typeLabel = CABLE_TYPE_DEFS[draft.medium].label;
+  const editing = selected && cableDraft ? { ...selected, draft: cableDraft } : null;
+
+  /* From and To. While editing they are that cable's ends and nothing else,
+     since the form below describes it. Otherwise they follow the run as it
+     is made, and whatever is under the pointer previews what a click would
+     put there. */
+  const hoverCable =
+    !editing && !from && selectCables && hoveredCable
+      ? lab.cables.find((c) => c.id === hoveredCable)
+      : undefined;
+  const pointedId = hoveredDevice ?? popoverId;
+  const pointed = pointedId ? deviceIndex.get(pointedId) : undefined;
+  const next: EndView | null = pointed
+    ? { text: pointed.name, preview: pointedId !== popoverId }
+    : null;
+
+  const [fromView, toView]: [EndView | null, EndView | null] = editing
+    ? [endView(editing.a), endView(editing.b)]
+    : hoverCable
+      ? [
+          endView(endOf(hoverCable.a, hoverCable.aAdapter), true),
+          endView(endOf(hoverCable.b, hoverCable.bAdapter), true),
+        ]
+      : from
+        ? [endView(from), next]
+        : [next, null];
 
   return (
     <div className="flex flex-col lg:flex-row gap-4 min-h-0">
@@ -382,87 +468,98 @@ export function CablingEditor({
           ))}
         </div>
 
-        <div className="rounded-lg border border-hairline bg-surface-1 p-3 flex flex-col gap-3">
-          <CableForm
-            value={draft}
-            onChange={setDraft}
-            types={typesIn(category)}
-            idPrefix="armed"
-            narrow
-          />
-          <div className="flex items-center gap-2 border-t border-hairline pt-3">
-            <ToolToggle
-              label="Sticky"
-              icon="lock"
-              active={sticky}
-              onClick={() => setSticky((v) => !v)}
-              title="Keep this cable armed after each connection (S)"
+        {/* One panel for both jobs: arming a new run, and editing a cable that
+            was just made or picked off the floor. */}
+        <div
+          className={cn(
+            "rounded-lg border bg-surface-1 p-3 flex flex-col gap-3",
+            editing ? "border-accent/40" : "border-hairline",
+          )}
+        >
+          <div className="flex items-center gap-2">
+            <p className="flex-1 text-xs font-medium text-ink">
+              {editing ? "Edit cable" : "New cable"}
+            </p>
+            {editing && (
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                aria-label="Close"
+                title="Back to a new cable (Esc)"
+                className="rounded p-1 text-ink-muted hover:text-ink"
+              >
+                <Icon name="close" size={12} />
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
+            <EndField id="run-from" label="From" end={fromView} placeholder="Click a device" />
+            <EndField id="run-to" label="To" end={toView} placeholder="Click the other end" />
+          </div>
+          {editing ? (
+            <CableForm
+              key={editing.id}
+              value={editing.draft}
+              onChange={setCableDraft}
+              types={fittingTypes(cableEnd(editing.a), cableEnd(editing.b))}
+              idPrefix="picked"
+              narrow
             />
-            <span className="flex-1" />
-            <Button
-              size="sm"
-              onClick={undo}
-              disabled={history.length === 0 || pending}
-              title="Unplug the last cable made here (Ctrl+Z)"
-            >
-              <Icon name="history" size={12} />
-              Undo
-            </Button>
+          ) : (
+            <CableForm
+              key="armed"
+              value={draft}
+              onChange={setDraft}
+              types={typesIn(category)}
+              idPrefix="armed"
+              narrow
+            />
+          )}
+          <div className="flex items-center gap-2 border-t border-hairline pt-3">
+            {editing ? (
+              <>
+                <Button size="sm" variant="danger" onClick={unplugSelected} disabled={pending}>
+                  Unplug
+                </Button>
+                <span className="flex-1" />
+                <Button size="sm" variant="primary" onClick={saveSelected} disabled={pending}>
+                  Save cable
+                </Button>
+              </>
+            ) : (
+              <>
+                <ToolToggle
+                  label="Sticky"
+                  icon="lock"
+                  active={sticky}
+                  onClick={() => setSticky((v) => !v)}
+                  title="Keep this cable armed after each connection (S)"
+                />
+                <span className="flex-1" />
+                <Button
+                  size="sm"
+                  onClick={undo}
+                  disabled={history.length === 0 || pending}
+                  title="Unplug the last cable made here (Ctrl+Z)"
+                >
+                  <Icon name="history" size={12} />
+                  Undo
+                </Button>
+              </>
+            )}
           </div>
         </div>
 
         {error && <Notice tone="danger">{error}</Notice>}
 
-        {selectedCable && cableDraft ? (
-          <div className="rounded-lg border border-accent/40 bg-surface-1 p-3 flex flex-col gap-3">
-            <div className="flex items-start gap-2">
-              <p className="text-xs text-ink flex-1 min-w-0">
-                {selectedCable.a.deviceName}{" "}
-                <span className="font-mono text-ink-muted">{selectedCable.a.portLabel}</span>
-                {" → "}
-                {selectedCable.b.deviceName}{" "}
-                <span className="font-mono text-ink-muted">{selectedCable.b.portLabel}</span>
-              </p>
-              <button
-                type="button"
-                onClick={() => setSelectedCableId(null)}
-                aria-label="Close"
-                className="rounded p-1 text-ink-muted hover:text-ink"
-              >
-                <Icon name="close" size={12} />
-              </button>
-            </div>
-            <CableForm
-              value={cableDraft}
-              onChange={setCableDraft}
-              types={fittingTypes(
-                endFor({ kind: selectedCable.a.portKind }, { typeSlug: typeOf(selectedCable.a.deviceId) }, selectedCable.aAdapter),
-                endFor({ kind: selectedCable.b.portKind }, { typeSlug: typeOf(selectedCable.b.deviceId) }, selectedCable.bAdapter),
-              )}
-              idPrefix="picked"
-              narrow
-            />
-            <div className="flex justify-between gap-2">
-              <Button size="sm" variant="danger" onClick={unplugSelected} disabled={pending}>
-                Unplug
-              </Button>
-              <Button size="sm" variant="primary" onClick={saveSelected} disabled={pending}>
-                Save cable
-              </Button>
-            </div>
-          </div>
-        ) : (
+        {!editing && (
           <div
             className="rounded-lg border border-hairline bg-surface-1 px-3 py-2.5 text-xs text-ink-secondary"
             aria-live="polite"
           >
             {from ? (
               <div className="flex items-center gap-2">
-                <p className="flex-1 min-w-0">
-                  From <span className="text-ink">{from.deviceName}</span>{" "}
-                  <span className="font-mono">{from.portLabel}</span>
-                  {from.adapter && ` + ${ADAPTER_DEFS[from.adapter].label}`}. Pick the other end.
-                </p>
+                <p className="flex-1 min-w-0">Pick the other end.</p>
                 <Button size="sm" onClick={() => setFrom(null)}>
                   Cancel
                 </Button>
@@ -539,6 +636,7 @@ export function CablingEditor({
           dimOthers
           onSelectDevice={openDevice}
           onSelectRack={() => {}}
+          onHoverDevice={setHoveredDevice}
           centred={false}
           className="min-h-[32rem] lg:h-[calc(100dvh-10rem)]"
         >
@@ -552,7 +650,7 @@ export function CablingEditor({
             visible
             interactive={selectCables}
             onSelectCable={selectCable}
-            selectedCableId={selectedCableId}
+            selectedCableId={selected?.id ?? null}
             mutedIds={mutedIds}
           />
           {from && <RubberBand contentRef={contentRef} from={from} revision={revision} />}
@@ -579,6 +677,44 @@ export function CablingEditor({
         />
       )}
     </div>
+  );
+}
+
+/**
+ * One end of the cable, named but never typed into: the floor is where ends
+ * are chosen. A preview, of whatever is under the pointer, is drawn muted.
+ */
+function EndField({
+  id,
+  label,
+  end,
+  placeholder,
+}: {
+  id: string;
+  label: string;
+  end: EndView | null;
+  placeholder: string;
+}) {
+  // A row of its parent's two-column grid, so "Device · Port" gets the
+  // panel's whole width rather than half of it.
+  return (
+    <>
+      <label htmlFor={id} className="text-xs font-medium text-ink-secondary">
+        {label}
+      </label>
+      <input
+        id={id}
+        readOnly
+        value={end?.text ?? ""}
+        placeholder={placeholder}
+        title={end?.text}
+        className={cn(
+          "w-full min-w-0 truncate rounded-md border border-hairline bg-surface-0 px-2.5 py-1.5 text-xs",
+          "placeholder:text-ink-muted cursor-default focus:outline-none",
+          end?.preview ? "italic text-ink-secondary" : "text-ink",
+        )}
+      />
+    </>
   );
 }
 
