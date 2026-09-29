@@ -993,6 +993,7 @@ export function DeviceInspector({
           <SpecsForm
             specs={draft.specs}
             onChange={(specs) => set("specs", specs)}
+            typeSlug={draft.typeSlug}
             fieldError={specFieldError}
             errorPaths={specErrorPaths}
           />

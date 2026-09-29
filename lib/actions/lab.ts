@@ -34,6 +34,7 @@ import {
   checkConnection,
   detailsFor,
   portCapacity,
+  portKindFits,
 } from "@/lib/specs/cabling";
 import {
   asWidthFraction,
@@ -1291,6 +1292,22 @@ export const savePort = adminAction(
   }),
   async (input) => {
     const id = input.id ?? newId();
+
+    // A cloud service takes a tunnel and nothing else. Asked only of a new
+    // kind, so a stray port left by an import can still be relabelled.
+    const device = await db
+      .select({ typeSlug: devices.typeSlug })
+      .from(devices)
+      .where(eq(devices.id, input.deviceId))
+      .get();
+    if (!device) throw new Error("That device no longer exists.");
+    const before = input.id
+      ? await db.select({ kind: ports.kind }).from(ports).where(eq(ports.id, input.id)).get()
+      : null;
+    if (before?.kind !== input.kind && !portKindFits(input.kind, device.typeSlug)) {
+      throw new Error("A cloud service only takes tunnel ports.");
+    }
+
     const values = {
       deviceId: input.deviceId,
       label: input.label,

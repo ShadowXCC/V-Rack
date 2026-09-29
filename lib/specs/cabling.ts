@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isCloudType } from "./deviceTypes";
 
 /**
  * What plugs into what.
@@ -51,7 +52,7 @@ export const CABLE_CATEGORY_INFO: Record<
     label: "Other",
     icon: "cable",
     color: "--vr-cable-other",
-    blurb: "USB, serial, SAS and the rest.",
+    blurb: "USB, serial, SAS, tunnels and the rest.",
   },
 };
 
@@ -98,6 +99,7 @@ export const PORT_KINDS = [
   "serial-rj45",
   "sff-8088",
   "sff-8644",
+  "tunnel",
   "other",
 ] as const;
 
@@ -129,6 +131,7 @@ export type PortFamily =
   | "thunderbolt"
   | "serial"
   | "sas"
+  | "tunnel"
   | "other";
 
 export interface PortKindDef {
@@ -172,6 +175,7 @@ export const PORT_KIND_DEFS: Record<PortKind, PortKindDef> = {
   "serial-rj45": { label: "Serial (RJ45)", category: "other", family: "serial" },
   "sff-8088": { label: "Mini-SAS (SFF-8088)", category: "other", family: "sas" },
   "sff-8644": { label: "Mini-SAS HD (SFF-8644)", category: "other", family: "sas" },
+  tunnel: { label: "Tunnel", category: "other", family: "tunnel" },
   other: { label: "Other", category: "other", family: "other" },
 };
 
@@ -207,7 +211,25 @@ const WIFI_HOST_TYPES = new Set(["access-point", "router", "firewall", "network-
 /** How many cables a port can hold at once. */
 export function portCapacity(kind: string, deviceTypeSlug: string): number {
   if (kind === "wifi" && WIFI_HOST_TYPES.has(deviceTypeSlug)) return Infinity;
+  // One WireGuard interface has as many peers as you give it.
+  if (portKindDef(kind).family === "tunnel") return Infinity;
   return 1;
+}
+
+/**
+ * Whether a device of this type can have a port of this kind.
+ *
+ * A cloud service has no jacks at all: a tunnel is the only thing that
+ * reaches it. Hardware can have anything, a tunnel included.
+ */
+export function portKindFits(kind: string, deviceTypeSlug: string): boolean {
+  return !isCloudType(deviceTypeSlug) || portKindDef(kind).family === "tunnel";
+}
+
+/** Whether a port is something you could point at on the chassis. */
+export function hasJack(kind: string): boolean {
+  const family = portKindDef(kind).family;
+  return family !== "wifi" && family !== "tunnel";
 }
 
 /* -------------------------------------------------------------------------- */
@@ -238,6 +260,19 @@ export const cableDetailsSchema = z.object({
   version: z.string().trim().max(20).optional(),
   dviLink: z.enum(["single", "dual"]).optional(),
   wiring: z.enum(["straight", "null-modem", "rollover"]).optional(),
+  protocol: z
+    .enum([
+      "wireguard",
+      "ipsec",
+      "openvpn",
+      "tailscale",
+      "zerotier",
+      "cloudflare",
+      "gre",
+      "ssh",
+      "other",
+    ])
+    .optional(),
 });
 
 export type CableDetails = z.infer<typeof cableDetailsSchema>;
@@ -333,6 +368,21 @@ const FIELD = {
       ["rollover", "Rollover"],
     ]),
   },
+  protocol: {
+    key: "protocol",
+    label: "Protocol",
+    options: opts([
+      ["wireguard", "WireGuard"],
+      ["ipsec", "IPsec"],
+      ["openvpn", "OpenVPN"],
+      ["tailscale", "Tailscale"],
+      ["zerotier", "ZeroTier"],
+      ["cloudflare", "Cloudflare Tunnel"],
+      ["gre", "GRE"],
+      ["ssh", "SSH"],
+      ["other", "Other"],
+    ]),
+  },
 } satisfies Record<string, DetailFieldDef>;
 
 /* -------------------------------------------------------------------------- */
@@ -369,6 +419,7 @@ export const CABLE_TYPES = [
   "serial",
   "usb-console",
   "sas",
+  "tunnel",
   "other",
 ] as const;
 
@@ -548,6 +599,21 @@ export const CABLE_TYPE_DEFS: Record<CableType, CableTypeDef> = {
     color: "--vr-cable-other",
   },
   sas: same("Mini-SAS", "other", "sas", "sff-8644"),
+  tunnel: {
+    label: "Tunnel",
+    category: "other",
+    accepts: inFamily("tunnel"),
+    // Home to the cloud, or cloud to cloud. Two boxes in the same room are
+    // what a cable is for.
+    pair: (a, b) =>
+      isCloudType(a.deviceTypeSlug) || isCloudType(b.deviceTypeSlug)
+        ? null
+        : "A tunnel needs a cloud service at one end.",
+    fields: [FIELD.protocol],
+    defaultKind: "tunnel",
+    dashed: true,
+    color: "--vr-cable-tunnel",
+  },
   other: same("Other", "other", "other", "other"),
 };
 
@@ -592,6 +658,19 @@ export function cableColor(slug: string, colorHex?: string | null): string {
 
 export function isDashed(slug: string): boolean {
   return cableType(slug).dashed === true;
+}
+
+/**
+ * The stroke pattern a type is drawn with, or undefined for a solid line.
+ *
+ * Power dashes long, a tunnel dashes longer still, and a Wi-Fi link — no run
+ * at all — dots. Shared so the floor, the topology and its export agree.
+ */
+export function dashArray(slug: string): string | undefined {
+  if (!isDashed(slug)) return undefined;
+  if (cableCategory(slug) === "power") return "4 3";
+  if (slug === "tunnel") return "6 3";
+  return "1.5 3";
 }
 
 export function detailsFor(slug: string, raw: CableDetails | null | undefined): CableDetails {
@@ -705,6 +784,9 @@ export function adapterThatFixes(slug: string, kind: string): Adapter | null {
 /** Whether one end, alone, can take this cable. */
 export function checkEnd(slug: string, end: CableEnd): Verdict {
   if (!isCableType(slug)) return no("Unknown cable type.");
+  if (!portKindFits(end.kind, end.deviceTypeSlug)) {
+    return no("A cloud service only takes a tunnel.");
+  }
   const type = CABLE_TYPE_DEFS[slug];
   const seen = view(end);
   if (typeof seen === "string") return no(seen);

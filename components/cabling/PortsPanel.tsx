@@ -4,6 +4,7 @@ import * as React from "react";
 import { deletePort, savePort } from "@/lib/actions/lab";
 import {
   CABLE_CATEGORY_INFO,
+  portKindFits,
   portKindLabel,
   portKindsIn,
   type CableCategory,
@@ -43,9 +44,19 @@ export function PortsPanel({
 }) {
   const { pending, error, fieldError, run } = useAction();
 
-  // A blanking panel has nothing to plug in. Anything that already has
-  // ports stays, though — hiding it would strand the cables on it.
-  const wirable = React.useMemo(() => devices.filter(isWirable), [devices]);
+  // A blanking panel has nothing to plug in, and a cloud service has nothing
+  // but a tunnel, so it only shows up under Other. Anything that already has
+  // ports here stays, though — hiding it would strand the cables on it.
+  const wirable = React.useMemo(
+    () =>
+      devices.filter(
+        (d) =>
+          isWirable(d) &&
+          (portsIn(d, category).length > 0 ||
+            portKindsIn(category).some((k) => portKindFits(k, d.typeSlug))),
+      ),
+    [devices, category],
+  );
   const byPort = React.useMemo(() => cablesByPort(cables), [cables]);
 
   const pick = (id: string | null) =>
@@ -133,11 +144,11 @@ function DevicePorts({
   onSave: (input: Parameters<typeof savePort>[0]) => void;
   onDelete: (id: string) => void;
 }) {
-  const kinds = portKindsIn(category);
+  const kinds = portKindsIn(category).filter((k) => portKindFits(k, device.typeSlug));
   const network = category === "network";
   const blank = {
     label: "",
-    kind: kinds[0]! as PortKind,
+    kind: (kinds[0] ?? "other") as PortKind,
     speedMbps: (network ? 1000 : null) as number | null,
     poe: "none" as PoeMode,
     face: "rear" as "front" | "rear",
@@ -208,7 +219,13 @@ function DevicePorts({
             ? `No ${noun} ports.`
             : `${ports.length} ${noun} ${ports.length === 1 ? "port" : "ports"}.`}
         </p>
-        <Button size="sm" onClick={() => (open ? close() : setAdding(true))}>
+        <Button
+          size="sm"
+          onClick={() => (open ? close() : setAdding(true))}
+          // A cloud service left with, say, an RJ45 from an import can have it
+          // edited or removed here, but not joined by more.
+          disabled={kinds.length === 0 && !open}
+        >
           <Icon name="plus" size={12} />
           Add ports
         </Button>
@@ -252,7 +269,9 @@ function DevicePorts({
                 value={draft.kind}
                 onChange={(e) => setDraft({ ...draft, kind: e.target.value as PortKind })}
               >
-                {kinds.map((k) => (
+                {/* A port being corrected keeps its own kind on the list, even
+                    one this device could no longer be given. */}
+                {(kinds.includes(draft.kind) ? kinds : [draft.kind, ...kinds]).map((k) => (
                   <option key={k} value={k}>
                     {portKindLabel(k)}
                   </option>

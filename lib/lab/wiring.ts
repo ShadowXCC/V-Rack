@@ -10,7 +10,7 @@ import {
   type CableCategory,
   type CableEnd,
 } from "@/lib/specs/cabling";
-import { deviceType } from "@/lib/specs/deviceTypes";
+import { deviceType, isCloudType } from "@/lib/specs/deviceTypes";
 import type { CableEndpoint, LabCable, LabDevice } from "./types";
 
 /**
@@ -75,8 +75,8 @@ export function portsIn(device: LabDevice, category: CableCategory): LabPort[] {
  * The category a device is mostly about, for links to "its ports".
  *
  * Whatever most of its ports are; for a device with none yet, whatever its
- * type suggests — a PDU is power, a monitor is a display, anything else is
- * most likely going on the network.
+ * type suggests — a PDU is power, a monitor is a display, a cloud service is
+ * a tunnel, anything else is most likely going on the network.
  */
 export function mainCategory(device: LabDevice): CableCategory {
   const counts = new Map<CableCategory, number>();
@@ -92,6 +92,8 @@ export function mainCategory(device: LabDevice): CableCategory {
   if (best) return best;
 
   const type = deviceType(device.typeSlug);
+  // A tunnel is the only port a cloud service can have, and tunnels are Other.
+  if (isCloudType(device.typeSlug)) return "other";
   if (type.group === "power") return "power";
   if (device.typeSlug === "monitor") return "display";
   return "network";

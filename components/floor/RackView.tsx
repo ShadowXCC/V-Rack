@@ -503,6 +503,7 @@ function CloudRack({
   uPx,
   selectedId,
   dimOthers,
+  highlightedIds,
   onSelectDevice,
 }: RackViewProps) {
   return (
@@ -526,7 +527,12 @@ function CloudRack({
               "transition-colors hover:border-accent/50",
               "focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1",
               selectedId === device.id && "border-accent ring-2 ring-accent/30",
-              dimOthers && selectedId !== device.id && "opacity-35",
+              // Dimmed like everything else on the floor: a service that can
+              // take the armed tunnel stays lit.
+              dimOthers &&
+                selectedId !== device.id &&
+                !highlightedIds?.has(device.id) &&
+                "opacity-35",
             )}
           >
             <Icon

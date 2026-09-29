@@ -6,7 +6,7 @@ import {
   CABLE_CATEGORY_INFO,
   cableCategory,
   cableColor,
-  isDashed,
+  dashArray,
   type CableCategory,
 } from "@/lib/specs/cabling";
 import { cn } from "@/lib/cn";
@@ -52,12 +52,6 @@ interface Segment {
   related: boolean;
   /** The colour recorded for this run, when the hoster gave it one. */
   colorHex: string | null;
-}
-
-/** Power runs dash long; a Wi-Fi link, which is no run at all, dots. */
-function dashFor(medium: string): string | undefined {
-  if (!isDashed(medium)) return undefined;
-  return cableCategory(medium) === "power" ? "4 3" : "1.5 3";
 }
 
 export function CableLayer({
@@ -211,7 +205,7 @@ export function CableLayer({
                 // An attribute, not a class: a CSS opacity would override it,
                 // and power runs then never dimmed with everything else.
                 opacity={active ? 0.95 : (anySelected || muted ? 0.15 : 0.45) * recede}
-                strokeDasharray={dashFor(segment.medium)}
+                strokeDasharray={dashArray(segment.medium)}
               />
             </g>
           );

@@ -3,7 +3,7 @@ import {
   CABLE_TYPES,
   cableColorToken,
   cableTypeLabel,
-  isDashed,
+  dashArray,
 } from "@/lib/specs/cabling";
 import { iconForDeviceType, iconPath } from "@/components/ui/Icon";
 import {
@@ -179,7 +179,8 @@ export function buildExportSvg(
   parts.push(`<g fill="none" stroke-linecap="round">`);
   for (const placed of layout.edges) {
     const stroke = palette.cable[placed.edge.medium] ?? palette.cableDefault;
-    const dash = isDashed(placed.edge.medium) ? ` stroke-dasharray="1.5 3"` : "";
+    const pattern = dashArray(placed.edge.medium);
+    const dash = pattern ? ` stroke-dasharray="${pattern}"` : "";
     parts.push(
       `<path d="${edgePath(placed)}" stroke="${stroke}" stroke-width="1.25" opacity="0.55"${dash}/>`,
     );

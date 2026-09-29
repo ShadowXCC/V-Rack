@@ -4,12 +4,15 @@ import {
   CABLE_TYPE_DEFS,
   CABLE_TYPES,
   checkConnection,
+  dashArray,
   describeDetails,
   detailsFor,
+  hasJack,
   nextLabel,
   PORT_KIND_DEFS,
   PORT_KINDS,
   portCapacity,
+  portKindFits,
   typesBetween,
   type CableEnd,
 } from "@/lib/specs/cabling";
@@ -154,6 +157,58 @@ describe("display and the rest", () => {
   it("lists what could join two ports", () => {
     expect(typesBetween(end("c13"), end("c14"))).toEqual(["power"]);
     expect(typesBetween(end("hdmi"), end("hdmi"))).toEqual(["hdmi"]);
+  });
+});
+
+describe("tunnels", () => {
+  const firewall = end("tunnel", null, "firewall");
+  const server = end("tunnel", null, "server");
+  const vps = end("tunnel", null, "cloud-instance");
+  const vpn = end("tunnel", null, "cloud-network");
+
+  it("runs from the room to the cloud, and between clouds", () => {
+    expect(fits("tunnel", firewall, vps)).toBe(true);
+    expect(fits("tunnel", vps, firewall)).toBe(true);
+    expect(fits("tunnel", vps, vpn)).toBe(true);
+  });
+
+  it("needs a cloud service at one end", () => {
+    expect(checkConnection("tunnel", server, firewall)).toEqual({
+      ok: false,
+      reason: "A tunnel needs a cloud service at one end.",
+    });
+  });
+
+  it("gives a cloud service no port but a tunnel", () => {
+    expect(portKindFits("tunnel", "cloud-storage")).toBe(true);
+    expect(portKindFits("rj45", "cloud-instance")).toBe(false);
+    expect(portKindFits("tunnel", "server")).toBe(true);
+    expect(portKindFits("rj45", "server")).toBe(true);
+    expect(checkConnection("cat6", end("rj45"), end("rj45", null, "cloud-instance"))).toEqual({
+      ok: false,
+      reason: "A cloud service only takes a tunnel.",
+    });
+  });
+
+  it("lets one endpoint hold any number of tunnels", () => {
+    expect(portCapacity("tunnel", "firewall")).toBe(Infinity);
+    expect(portCapacity("tunnel", "cloud-network")).toBe(Infinity);
+  });
+
+  it("is drawn as a link, not a cable", () => {
+    expect(hasJack("tunnel")).toBe(false);
+    expect(hasJack("wifi")).toBe(false);
+    expect(hasJack("rj45")).toBe(true);
+    expect(dashArray("tunnel")).toBe("6 3");
+    expect(dashArray("wireless")).toBe("1.5 3");
+    expect(dashArray("cat6")).toBeUndefined();
+  });
+
+  it("records the protocol and nothing else", () => {
+    expect(detailsFor("tunnel", { protocol: "wireguard", shielding: "utp" })).toEqual({
+      protocol: "wireguard",
+    });
+    expect(describeDetails("tunnel", { protocol: "cloudflare" })).toBe("Cloudflare Tunnel");
   });
 });
 

@@ -41,11 +41,17 @@ import { Icon } from "@/components/ui/Icon";
 export function SpecsForm({
   specs,
   onChange,
+  typeSlug,
   fieldError,
   errorPaths,
 }: {
   specs: DeviceSpecs;
   onChange: (specs: DeviceSpecs) => void;
+  /**
+   * The device's type, for the kinds that several types share and describe
+   * differently — a bucket has a capacity, not a vCPU count.
+   */
+  typeSlug?: string;
   /** Messages from the last failed save, by path relative to `specs`. */
   fieldError?: (path: string) => string[] | undefined;
   /** Every path those messages are under, relative to `specs`. */
@@ -66,7 +72,7 @@ export function SpecsForm({
 
   return (
     <SpecErrorContext value={errors}>
-      {formFor(specs, onChange)}
+      {formFor(specs, onChange, typeSlug)}
     </SpecErrorContext>
   );
 }
@@ -80,6 +86,7 @@ export function SpecsForm({
 function formFor(
   specs: DeviceSpecs,
   onChange: (specs: DeviceSpecs) => void,
+  typeSlug: string | undefined,
 ): React.ReactElement {
   switch (specs.kind) {
     case "compute":
@@ -91,7 +98,7 @@ function formFor(
     case "disk-shelf":
       return <DiskShelfSpecs specs={specs} onChange={onChange} />;
     case "cloud":
-      return <CloudSpecs specs={specs} onChange={onChange} />;
+      return <CloudSpecs specs={specs} onChange={onChange} typeSlug={typeSlug} />;
     case "generic":
       return <GenericSpecs specs={specs} onChange={onChange} />;
     case "ups":
@@ -1361,15 +1368,47 @@ function DiskShelfSpecs({
   );
 }
 
+/**
+ * Cloud types that are sized like a machine. A function, a bucket or a load
+ * balancer has no vCPU count to record; anything unknown gets every field.
+ */
+const SIZED_CLOUD_TYPES = new Set([
+  "cloud-instance",
+  "cloud-container",
+  "cloud-database",
+  "cloud-service",
+]);
+
 function CloudSpecs({
   specs,
   onChange,
+  typeSlug,
 }: {
   specs: Extract<DeviceSpecs, { kind: "cloud" }>;
   onChange: (specs: DeviceSpecs) => void;
+  typeSlug?: string;
 }) {
   const set = useSetter(specs, onChange);
   const { at } = useSpecErrors();
+  const storage = typeSlug === "cloud-storage";
+  const sized = !typeSlug || SIZED_CLOUD_TYPES.has(typeSlug);
+
+  const disk = (
+    <Field
+      label={storage ? "Capacity (GB)" : "Disk (GB)"}
+      htmlFor="cl-disk"
+      error={at("storageGb")}
+    >
+      <Input
+        id="cl-disk"
+        type="number"
+        mono
+        value={specs.storageGb ?? ""}
+        onChange={(e) => set({ storageGb: num(e.target.value) })}
+      />
+    </Field>
+  );
+
   return (
     <FieldGroup title="Cloud service">
       <div className="grid grid-cols-2 gap-3">
@@ -1407,47 +1446,39 @@ function CloudSpecs({
           onChange={(e) => set({ plan: e.target.value })}
         />
       </Field>
-      <div className="grid grid-cols-3 gap-3">
-        <Field
-          label="vCPU"
-          htmlFor="cl-cpu"
-          error={at("vcpu")}
-        >
-          <Input
-            id="cl-cpu"
-            type="number"
-            mono
-            value={specs.vcpu ?? ""}
-            onChange={(e) => set({ vcpu: num(e.target.value) })}
-          />
-        </Field>
-        <Field
-          label="RAM (GB)"
-          htmlFor="cl-ram"
-          error={at("ramGb")}
-        >
-          <Input
-            id="cl-ram"
-            type="number"
-            mono
-            value={specs.ramGb ?? ""}
-            onChange={(e) => set({ ramGb: num(e.target.value) })}
-          />
-        </Field>
-        <Field
-          label="Disk (GB)"
-          htmlFor="cl-disk"
-          error={at("storageGb")}
-        >
-          <Input
-            id="cl-disk"
-            type="number"
-            mono
-            value={specs.storageGb ?? ""}
-            onChange={(e) => set({ storageGb: num(e.target.value) })}
-          />
-        </Field>
-      </div>
+      {sized ? (
+        <div className="grid grid-cols-3 gap-3">
+          <Field
+            label="vCPU"
+            htmlFor="cl-cpu"
+            error={at("vcpu")}
+          >
+            <Input
+              id="cl-cpu"
+              type="number"
+              mono
+              value={specs.vcpu ?? ""}
+              onChange={(e) => set({ vcpu: num(e.target.value) })}
+            />
+          </Field>
+          <Field
+            label="RAM (GB)"
+            htmlFor="cl-ram"
+            error={at("ramGb")}
+          >
+            <Input
+              id="cl-ram"
+              type="number"
+              mono
+              value={specs.ramGb ?? ""}
+              onChange={(e) => set({ ramGb: num(e.target.value) })}
+            />
+          </Field>
+          {disk}
+        </div>
+      ) : (
+        storage && disk
+      )}
       <Field
         label="Monthly cost (cents)"
         htmlFor="cl-cost"

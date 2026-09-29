@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { cableColor, isDashed } from "@/lib/specs/cabling";
+import { cableColor, dashArray } from "@/lib/specs/cabling";
 import { cn } from "@/lib/cn";
 import { Icon, iconForDeviceType } from "@/components/ui/Icon";
 import { NODE_H, NODE_W, edgePath, type TopologyLayout } from "./layout";
@@ -53,8 +53,9 @@ export function TopologyGraph({
                 d={edgePath(placed)}
                 fill="none"
                 stroke={cableColor(edge.medium)}
-                // Wi-Fi is a link without a cable, and is drawn as one.
-                strokeDasharray={isDashed(edge.medium) ? "1.5 3" : undefined}
+                // Wi-Fi and tunnels are links without a cable, and are drawn
+                // as such.
+                strokeDasharray={dashArray(edge.medium)}
                 strokeWidth={active ? 2 : 1.25}
                 opacity={active ? 0.95 : selectedId ? 0.12 : 0.4}
                 strokeLinecap="round"

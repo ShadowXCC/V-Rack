@@ -61,14 +61,15 @@ const TIER_FOR_TYPE: Record<string, TopologyTier> = {
 };
 
 export function computeTopology(lab: Lab): Topology {
-  const devices = flattenDevices(lab).filter((d) => hasNetworkPorts(d));
+  const devices = flattenDevices(lab).filter((d) => onTheNetwork(d));
   const deviceIds = new Set(devices.map((d) => d.id));
 
   const dataCables = lab.cables.filter(
     (c) =>
       // Network links only: an HDMI or USB run joins two devices without
-      // putting either on the network.
-      cableCategory(c.medium) === "network" &&
+      // putting either on the network. A tunnel is filed under Other, having
+      // no cable, but it is a network link all the same.
+      (cableCategory(c.medium) === "network" || c.medium === "tunnel") &&
       deviceIds.has(c.a.deviceId) &&
       deviceIds.has(c.b.deviceId) &&
       c.a.deviceId !== c.b.deviceId,
@@ -192,9 +193,14 @@ function tierFor(device: LabDevice, degree: number): TopologyTier {
   return "endpoint";
 }
 
-/** On the network at all — a laptop with only a Wi-Fi radio still is. */
-function hasNetworkPorts(device: LabDevice): boolean {
-  return device.ports.some((p) => portCategory(p.kind) === "network");
+/**
+ * On the network at all — a laptop with only a Wi-Fi radio still is, and so is
+ * a cloud service reached by nothing but a tunnel.
+ */
+function onTheNetwork(device: LabDevice): boolean {
+  return device.ports.some(
+    (p) => portCategory(p.kind) === "network" || p.kind === "tunnel",
+  );
 }
 
 

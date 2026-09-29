@@ -59,6 +59,16 @@ export function PortPopover({
   const [position, setPosition] = React.useState<{ left: number; top: number } | null>(null);
   const [adding, setAdding] = React.useState(false);
 
+  // Only connectors this cable plugs straight into, and that this device can
+  // have at all — which for a cloud service is a tunnel and nothing else.
+  const addable = React.useMemo(
+    () =>
+      PORT_KINDS.filter(
+        (k) => checkEnd(type, { kind: k, deviceTypeSlug: device.typeSlug }).ok,
+      ),
+    [type, device.typeSlug],
+  );
+
   /* Kept beside the device through scrolling and zooming. It lives outside
      the floor's scroller so its clicks never start a pan. */
   React.useLayoutEffect(() => {
@@ -210,10 +220,12 @@ export function PortPopover({
         </Group>
       )}
 
-      {adding ? (
+      {addable.length === 0 ? (
+        <p className="px-1 text-[11px] text-ink-muted">Only takes a tunnel.</p>
+      ) : adding ? (
         <AddPortForm
           type={type}
-          device={device}
+          kinds={addable}
           pending={pending}
           onCancel={() => setAdding(false)}
           onAdd={(input) => {
@@ -242,21 +254,17 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 
 function AddPortForm({
   type,
-  device,
+  kinds,
   pending,
   onAdd,
   onCancel,
 }: {
   type: CableType;
-  device: LabDevice;
+  kinds: PortKind[];
   pending: boolean;
   onAdd: (input: { label: string; kind: PortKind; face: "front" | "rear" }) => void;
   onCancel: () => void;
 }) {
-  // Only connectors this cable plugs straight into.
-  const kinds = PORT_KINDS.filter(
-    (k) => checkEnd(type, { kind: k, deviceTypeSlug: device.typeSlug }).ok,
-  );
   const preferred = CABLE_TYPE_DEFS[type].defaultKind;
   const [kind, setKind] = React.useState<PortKind>(
     kinds.includes(preferred) ? preferred : (kinds[0] ?? "other"),

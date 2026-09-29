@@ -20,6 +20,7 @@ import {
   SOFTWARE_KINDS,
 } from "../lib/catalog/schema";
 import { DEVICE_GROUP_ORDER, deviceType } from "../lib/specs/deviceTypes";
+import { portKindFits } from "../lib/specs/cabling";
 
 const ROOT = path.join(process.cwd(), "catalog");
 const DEVICES_DIR = path.join(ROOT, "devices");
@@ -154,6 +155,17 @@ for (const rel of jsonFiles(DEVICES_DIR)) {
         rel,
         `"${model.slug}" is a ${type.label.toLowerCase()}, which has no ports`,
       );
+    }
+
+    // A cloud service has no jacks; the server would refuse these on save.
+    for (const template of model.ports) {
+      if (!portKindFits(template.kind, model.typeSlug)) {
+        fail(
+          rel,
+          `"${model.slug}" is a cloud service, which only takes tunnel ports — ` +
+            `not ${template.kind}`,
+        );
+      }
     }
 
     if (

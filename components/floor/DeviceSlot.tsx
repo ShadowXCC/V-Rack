@@ -5,6 +5,7 @@ import { asWidthFraction, deviceType, hostingOf } from "@/lib/specs/deviceTypes"
 import type { WidthFraction } from "@/lib/specs/deviceTypes";
 import { shelfBand, uStartToTopOffset, widthBounds } from "@/lib/editor/occupancy";
 import type { LabDevice, LabRack } from "@/lib/lab/types";
+import { hasJack } from "@/lib/specs/cabling";
 import { cn } from "@/lib/cn";
 import { Icon } from "@/components/ui/Icon";
 import { Faceplate, faceplateCounts } from "./Faceplate";
@@ -218,9 +219,10 @@ function attachedSuffix(device: LabDevice): string {
 }
 
 function PortAnchors({ device }: { device: LabDevice }) {
-  // A radio has no jack to draw, so a Wi-Fi link meets the device itself.
+  // A radio or a tunnel has no jack to draw, so its link meets the device
+  // itself.
   const rearPorts = device.ports
-    .filter((p) => p.face === "rear" && p.kind !== "wifi")
+    .filter((p) => p.face === "rear" && hasJack(p.kind))
     .slice(0, 32);
   if (rearPorts.length === 0) return null;
 
