@@ -5,6 +5,8 @@ Git Requirements:
 - git@github.com:ShadowXCC/V-Rack.git
 - Automatically commit at reasonable points
 
+For in app messages, prefer short and concise statements over long winded, wordy ones.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 # This is NOT the Next.js you know
