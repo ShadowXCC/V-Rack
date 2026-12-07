@@ -47,3 +47,6 @@ yarn-error.log*
 .e2e-dev-data/
 .next-e2e/
 .next-verify/
+
+# personal notes
+workspace.md
